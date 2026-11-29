@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.69.0 — 2026-11-29 (Android e Windows)
+
+- **Palavras de Jesus corrigidas.** Quando a fala de Jesus começava logo no início do versículo (o caso
+  mais comum), a limpeza dos espaços (`trim()`) apagava também a marca do início e o versículo ficava sem
+  cor — em MyBible, USX e USFM, no telemóvel e no computador. Agora fica marcado.
+- **Títulos de secção das Bíblias USX e USFM** (`<para style="s1">`, `\\s1`): antes eram deitados fora
+  (só os MyBible tinham títulos); agora ficam antes do versículo certo, sem entrar no texto.
+- No fim de importar, o Seeky diz quantos títulos e versículos com palavras de Jesus encontrou — ou que a
+  tradução não marca as palavras de Jesus.
+- É preciso importar outra vez as Bíblias já importadas.
 ## 5.68.0 — 2026-11-29 (Windows; Android só o número e as Novidades)
 
 - **Windows: Bíblia com o visual do telemóvel.** Livro e capítulo numa só cápsula (com grelha de livros

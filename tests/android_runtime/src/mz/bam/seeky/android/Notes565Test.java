@@ -52,6 +52,7 @@ public class Notes565Test {
         String red=BibleMyBible.red(raw);String clean=BibleMyBible.clean(raw);
         assertEquals("Eu sou o caminho, e a verdade, e a vida.",clean.substring(Integer.parseInt(red.split("-")[0]),Integer.parseInt(red.split("-")[1])));
         assertEquals("",BibleMyBible.red("Sem palavras de Jesus."));
+        assertEquals("5.68: Jesus no início do versículo","0-"+"Eu sou o caminho, e a verdade.".length(),BibleMyBible.red("<J>Eu sou o caminho, e a verdade.</J>"));
         long s=bible();
         try(BibleTitles t=new BibleTitles(app)){t.getWritableDatabase().delete("titles",null,null);t.getWritableDatabase().insert("titles",null,BibleTitles.row(s,"João",14,6,-1,"J:"+red));t.getWritableDatabase().insert("titles",null,BibleTitles.row(s,"João",14,5,0,"Jesus, o caminho para o Pai"));}
         assertTrue(BibleTitles.hasRed(app,s));assertEquals("as palavras de Jesus não contam como títulos",1,BibleTitles.count(app,s));

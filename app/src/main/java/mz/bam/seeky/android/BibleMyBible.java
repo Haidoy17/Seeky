@@ -31,7 +31,7 @@ final class BibleMyBible {
   */
  static String red(String raw){
   if(raw==null||raw.toUpperCase(Locale.ROOT).indexOf("<J>")<0)return "";
-  String marked;try{marked=clean(raw.replaceAll("(?i)<J>","\u0001").replaceAll("(?i)</J>","\u0002"));}catch(IOException e){return "";}
+  String marked;try{marked=clean(raw.replaceAll("(?i)<J>","\uE001").replaceAll("(?i)</J>","\uE002")).replace('\uE001','\u0001').replace('\uE002','\u0002');}catch(IOException e){return "";} // 5.68: private marks survive clean()'s trim()
   StringBuilder out=new StringBuilder(),ranges=new StringBuilder();int start=-1;
   for(int i=0;i<marked.length();i++){char ch=marked.charAt(i);
    if(ch=='\u0001'){if(start<0)start=out.length();continue;}
