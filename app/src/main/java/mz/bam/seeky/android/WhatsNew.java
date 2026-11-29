@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.63", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.64", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("audio", "Vozes do Edge gravadas em MP3 no computador", "No Seeky para Windows, sem chave do Azure: o Edge lê o capítulo e o Seeky grava o que ele diz, em tempo real (livro › Gravar em MP3)", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.63");
         panel.action("tasks", "Tarefas com hora e alarme", "Ao criar uma tarefa, toque em Adicionar lembrete: data, hora e repetição (uma vez, todos os dias, segunda a sexta, todas as semanas). À hora marcada chega uma notificação com Concluída", false, () -> a.startActivity(new android.content.Intent(a, NotepadActivity.class).putExtra("tasks", true)));
         panel.action("book", "Ler a Bíblia", "Livro, capítulo e versão no topo; Opções (tamanho, alinhamento justificado, tipo de letra, versículo por versículo, modo noturno, cor da página); Ativar 2 versões; destaques em cores; ouvir o capítulo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.action("edit", "Citação mais limpa nas notas", "A citação fica só em itálico, sem «», e com espaço por baixo antes do texto seguinte", false, () -> NotepadActivity.open(a));

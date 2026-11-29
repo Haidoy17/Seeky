@@ -1,3 +1,10 @@
+## Seeky 5.64.0
+
+No computador, o Seeky para Windows actualiza-se sozinho para a 5.64.0 (APK com o mesmo número).
+
+- Windows: as vozes naturais do Edge gravam-se em MP3 sem chave do Azure — o Edge lê e o Seeky grava em
+  tempo real (livro › Gravar em MP3 › Gravar em tempo real).
+
 ## Seeky 5.63.0
 
 Instale **Seeky_5.63.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).

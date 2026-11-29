@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009000,
-  "versionName": "5.63.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.63.0.apk",
-  "sha256": "33e4bc202e0077ec2be1b5a68609f17699ad813ba160a28a40d0d385355b07d2",
-  "bytes": 14057528,
-  "notes": "Tarefas com data, hora e alarme (notificação com Concluída); Ler a Bíblia com livro, capítulo, versão, Opções, 2 versões e destaques; citação das notas em itálico, sem «», com espaço por baixo."
+  "versionCode": 5009100,
+  "versionName": "5.64.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.64.0.apk",
+  "sha256": "a69eb3d6223517ec8ef80f121743c0ad246b7ba18bfcd025831e1e13581d49cd",
+  "bytes": 14057456,
+  "notes": "Windows: as vozes do Edge gravam-se em MP3 sem chave do Azure (gravação em tempo real). Android: só o número e as Novidades."
 }

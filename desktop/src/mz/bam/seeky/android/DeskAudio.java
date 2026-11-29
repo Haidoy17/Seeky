@@ -74,7 +74,7 @@ final class DeskAudio {
     static Node azure(DeskMain d) {
         ComboBox<String> region = new ComboBox<>(); region.getItems().addAll(DeskAzure.REGIONS); region.getSelectionModel().select(d.store.get("azure_region", "westeurope"));
         PasswordField key = new PasswordField(); key.setPromptText(d.store.get("azure_key", "").isEmpty() ? "Chave do recurso Speech (Azure)" : "Chave guardada · deixe vazio para manter"); key.setPrefWidth(320);
-        Label state = DeskUi.muted(DeskAzure.configured(d.store) ? "Ligado ao Azure Speech (" + d.store.get("azure_region", "") + "). As vozes do Edge também gravam MP3." : "Sem chave: as vozes do Edge só lêem em voz alta; para gravar MP3 use o Piper ou o Windows, ou ligue o Azure Speech.");
+        Label state = DeskUi.muted(DeskAzure.configured(d.store) ? "Ligado ao Azure Speech (" + d.store.get("azure_region", "") + "). As vozes do Edge também gravam MP3." : "Sem chave: as vozes do Edge gravam MP3 em tempo real (o Edge lê e o Seeky grava, demora o mesmo que a leitura). Com o Azure Speech gravam mais depressa.");
         Button save = DeskUi.button("Testar e guardar", true, () -> {
             String entered = key.getText().trim(), reg = region.getValue(); state.setText("A testar…");
             d.run(null, () -> { String k = entered.isEmpty() ? DeskAzure.key(d.store) : entered; if (k.length() < 16 || !k.matches("[A-Za-z0-9]+")) throw new Exception("Introduza a chave do recurso Speech do Azure."); byte[] mp3 = DeskAzure.synth(reg, k, DeskAzure.ssml("Olá.", "pt-PT-RaquelNeural", "pt-PT", 0), () -> false); if (mp3.length < 500) throw new Exception("O Azure não devolveu áudio."); if (!entered.isEmpty()) d.store.put("azure_key", DeskSecret.protect(k)); d.store.put("azure_region", reg); return true; },
@@ -82,7 +82,7 @@ final class DeskAudio {
         });
         Button forget = DeskUi.button("Esquecer a chave", false, () -> { d.store.put("azure_key", ""); d.open("settings"); });
         VBox box = new VBox(8, DeskUi.heading("Gravar com as vozes do Edge (Azure Speech)"),
-            DeskUi.muted("O Edge só toca as vozes; para as gravar em MP3 a Microsoft oferece as mesmas vozes no Azure Speech. Crie um recurso Speech gratuito (500 000 caracteres por mês) em portal.azure.com e cole aqui a chave. A chave fica protegida pelo Windows e só é enviada à Microsoft com o texto a gravar."),
+            DeskUi.muted("Opcional: sem chave, o Seeky grava a voz do Edge em tempo real. Para gravar mais depressa, a Microsoft oferece as mesmas vozes no Azure Speech. Crie um recurso Speech gratuito (500 000 caracteres por mês) em portal.azure.com e cole aqui a chave. A chave fica protegida pelo Windows e só é enviada à Microsoft com o texto a gravar."),
             DeskUi.row(region, key, save, forget), state);
         return box;
     }
@@ -152,15 +152,21 @@ final class DeskAudio {
         first.getSelectionModel().select(0); last.getSelectionModel().select(list.size() - 1); first.setPrefWidth(320); last.setPrefWidth(320);
         DeskVoices.Voice natural = DeskVoices.chosen(d.store);
         boolean edge = "edge".equals(d.store.get("voice_engine", "")) && !d.store.get("edge_voice", "").isEmpty();
+        boolean live = false;
         if (edge && !DeskAzure.configured(d.store)) {
-            Alert need = new Alert(Alert.AlertType.CONFIRMATION, "As vozes naturais do Edge só lêem em voz alta. Para as gravar em MP3, ligue o Azure Speech em Definições (chave gratuita), ou grave agora com uma voz Piper ou do Windows.", new ButtonType("Abrir Definições"), new ButtonType("Gravar com outra voz"), ButtonType.CANCEL);
+            // 5.64: without an Azure key, the Edge voice is recorded in real time while Edge reads the chapter.
+            boolean canLive = DeskEdgeRecord.available();
+            Alert need = new Alert(Alert.AlertType.CONFIRMATION, (canLive ? "Sem chave do Azure, o Seeky grava a voz do Edge em tempo real: o Edge lê o capítulo e o Seeky grava o que ele diz. Demora o mesmo que a leitura e ouve-se enquanto grava; o computador pode ser usado, mas sem tocar outros sons.\n\n" : "") + "Também pode ligar o Azure Speech em Definições (grava mais depressa), ou gravar com uma voz Piper ou do Windows.",
+                canLive ? new ButtonType("Gravar em tempo real") : new ButtonType("Abrir Definições"), canLive ? new ButtonType("Abrir Definições") : new ButtonType("Gravar com outra voz"), new ButtonType("Gravar com outra voz"), ButtonType.CANCEL);
+            if (!canLive) need.getButtonTypes().remove(2);
             need.setHeaderText("Gravar com a voz do Edge"); need.setTitle("Seeky"); DeskUi.style(need.getDialogPane());
             Optional<ButtonType> pick = need.showAndWait(); if (!pick.isPresent() || pick.get() == ButtonType.CANCEL) return;
             if (pick.get().getText().equals("Abrir Definições")) { d.open("settings"); return; }
-            edge = false;
+            if (pick.get().getText().equals("Gravar em tempo real")) live = true; else edge = false;
         }
+        boolean realTime = live;
         boolean useEdge = edge;
-        String voiceName = useEdge ? new DeskEdge.Voice(d.store.get("edge_voice", ""), d.store.get("edge_lang", "pt-PT")).label() + " (Edge, via Azure)" : natural != null ? natural.label + " (natural)" : d.store.get("voice", "").isEmpty() ? "voz predefinida do Windows" : d.store.get("voice", "") + " (Windows)";
+        String voiceName = useEdge ? new DeskEdge.Voice(d.store.get("edge_voice", ""), d.store.get("edge_lang", "pt-PT")).label() + (realTime ? " (Edge, em tempo real)" : " (Edge, via Azure)") : natural != null ? natural.label + " (natural)" : d.store.get("voice", "").isEmpty() ? "voz predefinida do Windows" : d.store.get("voice", "") + " (Windows)";
         File music = new File(System.getProperty("user.home"), "Music");
         File[] folder = {new File(new File(music.isDirectory() ? music : new File(System.getProperty("user.home")), "Seeky"), safe(title))};
         Label where = DeskUi.text(folder[0].getPath());
@@ -174,10 +180,11 @@ final class DeskAudio {
         dlg.showAndWait().filter(b -> b == go).ifPresent(b -> {
             int a = first.getSelectionModel().getSelectedIndex(), z = last.getSelectionModel().getSelectedIndex();
             if (z < a) { int t = a; a = z; z = t; }
-            record(d, book, title, list, a, z, folder[0], addToMusic.isSelected(), useEdge);
+            record(d, book, title, list, a, z, folder[0], addToMusic.isSelected(), useEdge, realTime);
         });
     }
-    static void record(DeskMain d, File book, String title, List<Part> list, int a, int z, File folder, boolean addToMusic, boolean useEdge) {
+    static void record(DeskMain d, File book, String title, List<Part> list, int a, int z, File folder, boolean addToMusic, boolean useEdge) { record(d, book, title, list, a, z, folder, addToMusic, useEdge, false); }
+    static void record(DeskMain d, File book, String title, List<Part> list, int a, int z, File folder, boolean addToMusic, boolean useEdge, boolean realTime) {
         Dialog<ButtonType> dlg = new Dialog<>(); dlg.setTitle("Seeky"); dlg.setHeaderText("A gravar · " + title); DeskUi.style(dlg.getDialogPane());
         ProgressBar bar = new ProgressBar(0); bar.setPrefWidth(460); Label line = DeskUi.muted("A preparar…");
         dlg.getDialogPane().setContent(new VBox(10, line, bar)); dlg.getDialogPane().getButtonTypes().add(new ButtonType("Parar", ButtonBar.ButtonData.CANCEL_CLOSE));
@@ -195,6 +202,13 @@ final class DeskAudio {
                     String text = DeskSpeech.prepare(p.text == null ? "" : p.text, edgeVoice != null ? edgeVoice.lang : natural != null && natural.id.length() >= 5 ? natural.id.substring(0, 5).replace('_', '-') : "pt-PT").trim();
                     if (text.length() < 2) continue;
                     final int step = n; Platform.runLater(() -> { line.setText("Capítulo " + (step + 1) + " de " + count + " · " + p.name + " · a gerar a voz"); bar.setProgress((double) step / count); });
+                    if (edgeVoice != null && realTime) {
+                        File out = new File(folder, fileName(i + 1, list.size(), p.name));
+                        Platform.runLater(() -> line.setText("Capítulo " + (step + 1) + " de " + count + " · " + p.name + " · o Edge está a ler e o Seeky a gravar"));
+                        seconds += DeskEdgeRecord.mp3(text, edgeVoice.name, DeskEdge.rate(rate), out, new Mp3Writer.Tags(p.name, title, "Seeky", i + 1, list.size()), cancel::get,
+                            (para, paras) -> Platform.runLater(() -> bar.setProgress((step + Math.min(1.0, (double) para / paras)) / count)));
+                        if (out.isFile()) made++; continue;
+                    }
                     if (edgeVoice != null) {
                         File out = new File(folder, fileName(i + 1, list.size(), p.name)); String key = DeskAzure.key(d.store);
                         seconds += DeskAzure.mp3(region, key, edgeVoice.azure(), edgeVoice.lang, rate, text, out, new Mp3Writer.Tags(p.name, title, "Seeky", i + 1, list.size()), cancel::get,

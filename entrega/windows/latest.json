@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009000,
-  "versionName": "5.63.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.63.0-app.zip",
-  "sha256": "77bf352222e768128bd900dc259271c23bbf27956541cda52086dbe6073d508c",
-  "bytes": 9422144,
+  "versionCode": 5009100,
+  "versionName": "5.64.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.64.0-app.zip",
+  "sha256": "1dfe8210fb2edeecec88a582f04f89ddff9428ce5c67a40b144a257bfaa9e22e",
+  "bytes": 9454906,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Notas: a citação fica em itálico, sem «», com espaço por baixo. O telemóvel ganha tarefas com alarme e o novo Ler a Bíblia."
+  "notes": "As vozes naturais do Edge gravam-se em MP3 sem chave do Azure: o Edge lê o capítulo e o Seeky grava em tempo real (livro › Gravar em MP3)."
 }

@@ -293,6 +293,20 @@ final class DeskSelfTest {
                 check(bridge && pieces.size() == 5 && String.join(" ", pieces).equals(longText) && pieces.stream().allMatch(x -> x.length() <= DeskAzure.PIECE) && DeskAzure.ssml("A & <b>", "pt-PT-RaquelNeural", "pt-PT", 2).contains("A &amp; &lt;b&gt;") && DeskAzure.ssml("x", "pt-PT-RaquelNeural", "pt-PT", 2).contains("rate='+16%'"), "áudio: vozes naturais do Edge (ponte local) e Azure para gravar");
                 if (DeskSecret.windows() && DeskEdge.available()) { try { List<DeskEdge.Voice> real = DeskEdge.sorted(DeskEdge.get().voices(45000), true); System.out.println("  edge: " + real.size() + " vozes naturais" + (real.isEmpty() ? "" : " (por ex. " + real.get(0).name + ")")); } catch (Exception ex) { System.out.println("  edge: " + ex.getMessage()); } finally { if (DeskEdge.instance != null) { DeskEdge.instance.close(); DeskEdge.instance = null; } } }
                 if (DeskSecret.windows()) {
+                    // 5.64: the Edge recorder is inside the Seeky and runs; then Edge really speaks and is recorded.
+                    boolean runs = false; try { java.io.File exe = DeskEdgeRecord.helper(); Process p = new ProcessBuilder(exe.getAbsolutePath()).redirectErrorStream(true).start(); p.getInputStream().readAllBytes(); runs = p.waitFor(20, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() == 2; } catch (Exception ex) { System.out.println("  edge-gravar: " + ex.getMessage()); }
+                    check(runs, "áudio: gravador da voz do Edge em tempo real presente"); System.out.println("  edge-gravar: computador " + DeskEdgeRecord.info());
+                    if (DeskEdge.available()) {
+                        java.io.File w = new java.io.File(home, "edge.wav"), m = new java.io.File(home, "edge.mp3");
+                        try { List<DeskEdge.Voice> nat = DeskEdge.sorted(DeskEdge.get().voices(45000), true); String v = nat.isEmpty() ? "" : nat.get(0).name;
+                            DeskEdgeRecord.Result rec = DeskEdgeRecord.wav("Olá. Este é o Seeky a gravar a voz do Edge em tempo real.", v, 1.0, w, () -> false, null);
+                            double edgeSecs = Mp3Writer.fromWav(w, m, new Mp3Writer.Tags("Teste", "Seeky", "Seeky", 1, 1), () -> false, null);
+                            System.out.println("  edge-gravar: modo=" + rec.mode + " voz=" + v + " segundos=" + String.format(java.util.Locale.ROOT, "%.1f", rec.seconds()) + " mp3=" + m.length() + " bytes (" + String.format(java.util.Locale.ROOT, "%.1f", edgeSecs) + " s)");
+                        } catch (Exception ex) { System.out.println("  edge-gravar: " + ex.getMessage()); }
+                        finally { if (DeskEdge.instance != null) { DeskEdge.instance.close(); DeskEdge.instance = null; } }
+                    }
+                }
+                if (DeskSecret.windows()) {
                     java.io.File spoken = new java.io.File(home, "voz.wav"), spokenMp3 = new java.io.File(home, "voz.mp3");
                     boolean voiced = false; try { DeskVoices.windowsWav("", 0, "Olá. Este é o Seeky a gravar um capítulo em áudio.", spoken, () -> false); voiced = Mp3Writer.fromWav(spoken, spokenMp3, new Mp3Writer.Tags("Teste", "Seeky", "Seeky", 1, 1), () -> false, null) > 1.0 && spokenMp3.length() > 8000; } catch (Exception e) { System.out.println("voz do Windows: " + e.getMessage()); }
                     check(voiced, "áudio: voz do Windows gravada em MP3");

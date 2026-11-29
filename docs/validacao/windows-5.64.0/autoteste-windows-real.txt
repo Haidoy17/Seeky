@@ -1,0 +1,17 @@
+CI Windows (windows-latest, Windows build 26100), run 46295989520, commit 59974d3 — sucesso
+Actualizado para 5.64.0 pelo pacote de entrega/windows (SHA-256 = latest.json)
+PASS versão 5.64.0
+PASS áudio: MP3 com etiquetas e vozes Piper verificadas
+PASS áudio: gravador da voz do Edge em tempo real presente
+  edge-gravar: computador OUTPUT none BUILD 26100
+  edge-gravar: modo process (captura só do Edge aberta), o Edge falou 5163 ms, 0 amostras:
+               esta máquina não tem saída de som, por isso o Edge não toca nada que se possa gravar.
+PASS 40 verificações do Seeky Desktop
+Edge fechado depois do autoteste
+Seeky.exe --self-test: OK
+Reiniciar depois de actualizar: OK
+Capturas: 36
+Instalador coincide com latest.json; desinstalar: OK
+CI Android: sucesso
+
+A gravação do som propriamente dita só se verifica num computador com saída de som (colunas/auscultadores).
