@@ -250,6 +250,7 @@ final class BibleLinks {
             LinearLayout actions=new LinearLayout(a);actions.setGravity(Gravity.CENTER_VERTICAL);
             HorizontalScrollView actionScroll=new HorizontalScrollView(a);actionScroll.setHorizontalScrollBarEnabled(false);actionScroll.addView(actions);
             root.addView(actionScroll,new LinearLayout.LayoutParams(-1,-2));
+            chip(actions,"book","Ler na Bíblia",false,()->{if(dialog!=null)dialog.dismiss();BibleReaderActivity.open(a,ref.book,whole?chapter:(ref.ranges.isEmpty()?ref.chapter:ref.ranges.get(0)[0]),ref.explicit&&!ref.ranges.isEmpty()?ref.ranges.get(0)[1]:0);});
             chip(actions,"copy","Copiar",false,this::copy);
             chip(actions,"share","Partilhar",false,()->ShareTools.text(a,plain));
             wholeLabel=chip(actions,"book","Capítulo inteiro",false,()->{whole=!whole;chapter=whole?ref.chapter:chapter;load();});

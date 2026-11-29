@@ -77,6 +77,7 @@ public final class NotepadActivity extends Activity {
         bookMaterial = i.getLongExtra("material", 0); bookUri = i.getStringExtra("book_uri") == null ? "" : i.getStringExtra("book_uri"); bookTitle = i.getStringExtra("book_title") == null ? "" : i.getStringExtra("book_title");
         if (bookMaterial > 0 || !bookUri.isEmpty()) filter = "book";
         long id = i.getLongExtra("note", 0);
+        if (i.getBooleanExtra("tasks", false)) tab = "tasks"; // 5.63: the task's notification opens the Tarefas
         if (id > 0) edit(id);
         else if (i.hasExtra("passage_title") || i.getBooleanExtra("new", false)) {
             NotepadStore.Note n = blank();
@@ -320,45 +321,153 @@ public final class NotepadActivity extends Activity {
     static final class Ribbon extends View { final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); Ribbon(Context c, int color) { super(c); p.setColor(color); } @Override protected void onDraw(Canvas c) { float w = getWidth(), h = getHeight(); Path path = new Path(); path.moveTo(0, 0); path.lineTo(w, 0); path.lineTo(w, h); path.lineTo(w / 2, h * .75f); path.lineTo(0, h); path.close(); c.drawPath(path, p); } }
     static int blend(int a, int b, float t) { return Color.rgb((int) (Color.red(a) + (Color.red(b) - Color.red(a)) * t), (int) (Color.green(a) + (Color.green(b) - Color.green(a)) * t), (int) (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t)); }
 
-    // ---- tasks tab: every task of every note ----
-    void drawTasks() {
-        List<View> open = new ArrayList<>(), done = new ArrayList<>();
+    // ---- tasks tab: every task of every note (5.63: with a reminder that rings, sorting and a folding "Concluídas") ----
+    static final int ALARM = 0xffd64545;
+    static final class Task { NotepadStore.Note note; int line; String text; boolean done; TaskAlarms.Alarm alarm; }
+    List<Task> tasks() {
+        List<Task> out = new ArrayList<>(); Map<String, TaskAlarms.Alarm> alarms = new HashMap<>();
+        for (TaskAlarms.Alarm a : TaskAlarms.all(this)) alarms.put(a.note + "\n" + a.text, a);
         for (NotepadStore.Note n : notes) {
             if (n.locked || !matches(n)) continue;
             String[] lines = n.body.split("\n", -1);
             for (int i = 0; i < lines.length; i++) {
                 String l = lines[i].trim().replaceFirst("^\\[[cd]\\] ", "");
                 if (!l.matches("^\\[[ xX]\\].*")) continue;
-                boolean ok = l.charAt(1) != ' '; String text = NotepadText.strip(l).trim(); if (text.isEmpty()) continue;
+                String text = NotepadText.strip(l).trim(); if (text.isEmpty()) continue;
                 if (!query.trim().isEmpty() && !BibleGame.plain(text).contains(BibleGame.plain(query))) continue;
-                final int line = i; final NotepadStore.Note owner = n;
-                LinearLayout r = s.row(); r.setPadding(dp(4), dp(10), dp(4), dp(10));
-                TextView box = s.text(ok ? "☑" : "☐", 22, s.p.accent, false); box.setContentDescription(tr(ok ? "Desmarcar" : "Marcar como feita")); box.setOnClickListener(v -> toggleTask(owner, line)); r.addView(box, new LinearLayout.LayoutParams(dp(36), -2));
-                LinearLayout col = s.column(); TextView t = s.text(text, 16, ok ? s.p.muted : s.p.ink, false); if (ok) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG); col.addView(t); TextView from = s.text(owner.shownTitle(), 12.5f, s.p.muted, false); from.setSingleLine(true); from.setEllipsize(TextUtils.TruncateAt.END); col.addView(from);
-                r.addView(col, new LinearLayout.LayoutParams(0, -2, 1)); r.setOnClickListener(v -> edit(owner.id)); Motion.touch(r);
-                (ok ? done : open).add(r);
+                Task t = new Task(); t.note = n; t.line = i; t.text = text; t.done = l.charAt(1) != ' '; t.alarm = alarms.get(n.id + "\n" + TaskAlarms.key(text)); out.add(t);
             }
         }
-        if (open.isEmpty() && done.isEmpty()) { LinearLayout e = s.card(); e.addView(s.text("Sem tarefas", 18, s.p.ink, true)); e.addView(s.text("Toque no lápis para criar uma tarefa, ou escreva \"[ ] \" numa nota. Todas as tarefas das notas aparecem aqui.", 14, s.p.muted, false)); listBox.addView(e, s.gap(8)); return; }
+        boolean byAlarm = "alarm".equals(getSharedPreferences("notepad", 0).getString("task_sort", "recent"));
+        long now = System.currentTimeMillis();
+        Collections.sort(out, (x, y) -> {
+            if (byAlarm) { long a = when(x, now), b = when(y, now); if (a != b) return a < 0 ? 1 : b < 0 ? -1 : Long.compare(a, b); }
+            if (x.note.updated != y.note.updated) return Long.compare(y.note.updated, x.note.updated);
+            return Integer.compare(y.line, x.line); // the newest task is the last one written
+        });
+        return out;
+    }
+    static long when(Task t, long now) { return t.alarm == null ? -1 : Math.max(0, TaskTime.next(t.alarm.at, t.alarm.repeat, now, TimeZone.getDefault())); }
+    String alarmLabel(TaskAlarms.Alarm a) {
+        long next = TaskTime.next(a.at, a.repeat, System.currentTimeMillis(), TimeZone.getDefault());
+        return TaskTime.label(next > 0 ? next : a.at, a.repeat, TimeZone.getDefault(), AppLanguage.english(this) ? Locale.ENGLISH : new Locale("pt", "PT")).replace(" · " + TaskTime.name(a.repeat), " · " + tr(TaskTime.name(a.repeat)));
+    }
+    void drawTasks() {
+        List<Task> all = tasks(); List<View> open = new ArrayList<>(), done = new ArrayList<>();
+        for (Task task : all) {
+            LinearLayout r = s.row(); r.setPadding(dp(4), dp(10), dp(4), dp(10)); r.setGravity(Gravity.TOP);
+            TextView box = s.text(task.done ? "☑" : "☐", 22, s.p.accent, false); box.setContentDescription(tr(task.done ? "Desmarcar" : "Marcar como feita")); box.setOnClickListener(v -> toggleTask(task)); r.addView(box, new LinearLayout.LayoutParams(dp(36), -2));
+            LinearLayout col = s.column(); TextView t = s.text(task.text, 16, task.done ? s.p.muted : s.p.ink, false); if (task.done) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG); col.addView(t);
+            if (task.alarm != null && !task.done) {
+                LinearLayout when = s.row(); when.setPadding(0, dp(3), 0, dp(1));
+                when.addView(NoteIcons.of(this, "clock", ALARM), new LinearLayout.LayoutParams(dp(14), dp(14)));
+                TextView at = s.text(alarmLabel(task.alarm), 12.5f, ALARM, false); at.setPadding(dp(5), 0, 0, 0); when.addView(at); col.addView(when);
+            }
+            TextView from = s.text(task.note.shownTitle(), 12.5f, s.p.muted, false); from.setSingleLine(true); from.setEllipsize(TextUtils.TruncateAt.END); col.addView(from);
+            r.addView(col, new LinearLayout.LayoutParams(0, -2, 1)); r.setOnClickListener(v -> taskSheet(task)); Motion.touch(r);
+            (task.done ? done : open).add(r);
+        }
+        if (open.isEmpty() && done.isEmpty()) { LinearLayout e = s.card(); e.addView(s.text("Sem tarefas", 18, s.p.ink, true)); e.addView(s.text("Toque no lápis para criar uma tarefa com lembrete, ou escreva \"[ ] \" numa nota. Todas as tarefas das notas aparecem aqui.", 14, s.p.muted, false)); listBox.addView(e, s.gap(8)); return; }
+        boolean byAlarm = "alarm".equals(getSharedPreferences("notepad", 0).getString("task_sort", "recent"));
+        LinearLayout sortRow = s.row(); sortRow.setPadding(dp(4), dp(6), dp(4), 0);
+        TextView sortBy = s.text(tr(byAlarm ? "Ordenar por hora do lembrete" : "Ordenar por mais recente") + "  ▾", 13.5f, s.p.accent, true); sortBy.setContentDescription(tr("Ordenar")); sortBy.setOnClickListener(v -> taskSort()); Motion.touch(sortBy);
+        sortRow.addView(sortBy); listBox.addView(sortRow);
+        boolean foldDone = getSharedPreferences("notepad", 0).getBoolean("tasks_done_folded", false);
         for (int part = 0; part < 2; part++) {
             List<View> rows = part == 0 ? open : done; if (rows.isEmpty()) continue;
-            TextView h = s.text(part == 0 ? tr("Por fazer") + " · " + rows.size() : tr("Concluídas") + " · " + rows.size(), 19, s.p.ink, true); h.setPadding(dp(4), dp(18), 0, dp(8)); listBox.addView(h);
+            boolean folded = part == 1 && foldDone;
+            TextView h = s.text((part == 0 ? tr("Por fazer") : tr("Concluídas")) + " · " + rows.size() + (part == 1 ? (folded ? "   ›" : "   ⌄") : ""), 19, s.p.ink, true); h.setPadding(dp(4), dp(18), 0, dp(8));
+            if (part == 1) { h.setContentDescription(tr(folded ? "Mostrar as concluídas" : "Esconder as concluídas")); h.setOnClickListener(v -> { getSharedPreferences("notepad", 0).edit().putBoolean("tasks_done_folded", !folded).apply(); drawList(); }); }
+            listBox.addView(h); if (folded) continue;
             LinearLayout group = s.column(); group.setBackground(s.round(s.p.surface, 22)); group.setPadding(dp(12), dp(2), dp(12), dp(2));
             for (int i = 0; i < Math.min(rows.size(), part == 0 ? 500 : 50); i++) { if (i > 0) { View line = new View(this); line.setBackgroundColor(s.p.line); group.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(.7f)))); } group.addView(rows.get(i)); }
             listBox.addView(group);
         }
     }
-    void toggleTask(NotepadStore.Note n, int line) { worker.execute(() -> { NotepadStore.Note fresh = NotepadStore.load(this, n.id); if (fresh == null) return; fresh.body = NotepadText.toggle(fresh.body, line); NotepadStore.save(this, fresh); List<NotepadStore.Note> all = NotepadStore.all(this); PlusUi.post(this, () -> { notes = all; drawList(); }); }); }
-    void newTask() {
-        ask("Nova tarefa", "O que precisa de fazer?", "", text -> worker.execute(() -> {
-            NotepadStore.Note target = null;
-            for (NotepadStore.Note n : NotepadStore.all(this)) if (n.title.equals(tr("Tarefas")) && !n.locked) { target = n; break; }
-            if (target == null) { target = new NotepadStore.Note(); target.title = tr("Tarefas"); target.body = ""; }
-            target.body = (target.body.isEmpty() || target.body.endsWith("\n") ? target.body : target.body + "\n") + "[ ] " + text;
-            NotepadStore.save(this, target);
-            List<NotepadStore.Note> all = NotepadStore.all(this);
-            PlusUi.post(this, () -> { notes = all; drawList(); });
+    void taskSort() {
+        android.content.SharedPreferences p = getSharedPreferences("notepad", 0); String now = p.getString("task_sort", "recent");
+        UiPanel panel = new UiPanel(this, "Ordenar tarefas", null, "filters");
+        panel.action(now.equals("recent") ? "check" : "clock", "Ordenar por mais recente", null, false, () -> { p.edit().putString("task_sort", "recent").apply(); drawList(); });
+        panel.action(now.equals("alarm") ? "check" : "timer", "Ordenar por hora do lembrete", null, false, () -> { p.edit().putString("task_sort", "alarm").apply(); drawList(); });
+        panel.show();
+    }
+    void refreshTasks() { List<NotepadStore.Note> all = NotepadStore.all(this); PlusUi.post(this, () -> { notes = all; drawList(); }); }
+    void toggleTask(NotepadStore.Note n, int line) { for (Task t : tasks()) if (t.note.id == n.id && t.line == line) { toggleTask(t); return; } }
+    void toggleTask(Task t) {
+        worker.execute(() -> {
+            NotepadStore.Note fresh = NotepadStore.load(this, t.note.id); if (fresh == null) return;
+            fresh.body = NotepadText.toggle(fresh.body, t.line); NotepadStore.save(this, fresh);
+            if (!t.done && t.alarm != null && !TaskTime.repeats(t.alarm.repeat)) TaskAlarms.remove(this, t.note.id, t.text); // done: a one-off alarm no longer rings
+            refreshTasks();
+        });
+    }
+    /** Touching a task: change its text or its reminder, open its note, or delete it. */
+    void taskSheet(Task t) {
+        UiPanel p = new UiPanel(this, t.text, t.note.shownTitle(), "tasks");
+        p.action("edit", "Editar a tarefa", null, false, () -> ask("Editar a tarefa", "O que precisa de fazer?", t.text, text -> worker.execute(() -> {
+            NotepadStore.Note fresh = NotepadStore.load(this, t.note.id); if (fresh == null) return;
+            String[] lines = fresh.body.split("\n", -1); if (t.line >= lines.length) return;
+            String old = lines[t.line]; int at = old.indexOf(']'); if (at < 0) return;
+            lines[t.line] = old.substring(0, at + 1) + " " + text.replace("\n", " "); fresh.body = String.join("\n", lines); NotepadStore.save(this, fresh);
+            TaskAlarms.rename(this, t.note.id, t.text, text); refreshTasks();
+        })));
+        p.action("clock", t.alarm == null ? "Adicionar lembrete" : "Mudar o lembrete", t.alarm == null ? tr("Uma notificação à hora que escolher") : alarmLabel(t.alarm), false, () -> chooseAlarm(t.alarm == null ? 0 : TaskTime.next(t.alarm.at, t.alarm.repeat, System.currentTimeMillis(), TimeZone.getDefault()), t.alarm == null ? TaskTime.ONCE : t.alarm.repeat, (at, repeat) -> worker.execute(() -> { TaskAlarms.set(this, t.note.id, t.text, at, repeat); refreshTasks(); })));
+        if (t.alarm != null) p.action("close", "Tirar o lembrete", null, false, () -> worker.execute(() -> { TaskAlarms.remove(this, t.note.id, t.text); refreshTasks(); }));
+        p.action("note", "Abrir a nota", t.note.shownTitle(), false, () -> edit(t.note.id));
+        p.danger("Apagar a tarefa", () -> worker.execute(() -> {
+            NotepadStore.Note fresh = NotepadStore.load(this, t.note.id); if (fresh == null) return;
+            List<String> lines = new ArrayList<>(Arrays.asList(fresh.body.split("\n", -1))); if (t.line >= lines.size()) return;
+            lines.remove(t.line); fresh.body = String.join("\n", lines); NotepadStore.save(this, fresh);
+            TaskAlarms.remove(this, t.note.id, t.text); refreshTasks();
         }));
+        p.show();
+    }
+    interface AlarmChosen { void take(long at, String repeat); }
+    /** Date, then hour, then how often: the reminder of a task. */
+    void chooseAlarm(long start, String repeat, AlarmChosen done) {
+        Calendar c = Calendar.getInstance(); if (start > 0) c.setTimeInMillis(start); else { c.add(Calendar.HOUR_OF_DAY, 1); c.set(Calendar.MINUTE, 0); }
+        new DatePickerDialog(this, (v, y, m, d) -> new TimePickerDialog(this, (tv, h, min) -> {
+            Calendar t = Calendar.getInstance(); t.set(y, m, d, h, min, 0); t.set(Calendar.MILLISECOND, 0); long at = t.getTimeInMillis();
+            String[] names = TaskTime.REPEAT_NAMES.clone();
+            int chosen = Math.max(0, Arrays.asList(TaskTime.REPEATS).indexOf(repeat));
+            new UiDialog.Builder(this).setTitle("Repetir").setSingleChoiceItems(names, chosen, (dialog, i) -> {
+                dialog.dismiss(); String r = TaskTime.REPEATS[i];
+                if (!TaskTime.repeats(r) && at <= System.currentTimeMillis()) { toast("Escolha uma hora no futuro."); return; }
+                Notify.ask(this); askExact(); done.take(at, r);
+                toast(tr("Lembrete para") + " " + TaskTime.label(TaskTime.next(at, r, System.currentTimeMillis(), TimeZone.getDefault()), r, TimeZone.getDefault(), new Locale("pt", "PT")));
+            }).setNegativeButton("Cancelar", null).show();
+        }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show(), c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+    /** Android 12+ may only ring "about" the time unless "Alarmes e lembretes" is allowed: ask once. */
+    void askExact() {
+        if (TaskAlarms.exact(this) || android.os.Build.VERSION.SDK_INT < 31) return;
+        android.content.SharedPreferences p = getSharedPreferences("notepad", 0); if (p.getBoolean("asked_exact", false)) return; p.edit().putBoolean("asked_exact", true).apply();
+        new UiDialog.Builder(this).setTitle("Lembretes à hora certa").setMessage("Para a notificação chegar exatamente à hora marcada, permita \"Alarmes e lembretes\" ao Seeky.")
+            .setPositiveButton("Permitir", (d, w) -> { try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { toast("Abra Definições › Apps › Seeky › Alarmes e lembretes."); } })
+            .setNegativeButton("Agora não", null).show();
+    }
+    /** A new task with, if wanted, the hour of its reminder (a notification rings then, even with the Seeky closed). */
+    void newTask() {
+        LinearLayout form = PlusUi.column(this);
+        EditText input = PlusUi.input(this, "O que precisa de fazer?", "", 200); form.addView(input);
+        long[] at = {0}; String[] repeat = {TaskTime.ONCE};
+        TextView when = s.text("", 14, s.p.accent, true); when.setPadding(dp(4), dp(14), dp(4), dp(6)); Motion.touch(when);
+        Runnable show = () -> when.setText(at[0] <= 0 ? "⏰  " + tr("Adicionar lembrete (data e hora)") : "⏰  " + TaskTime.label(at[0], repeat[0], TimeZone.getDefault(), new Locale("pt", "PT")));
+        show.run(); when.setTextColor(at[0] <= 0 ? s.p.accent : ALARM);
+        when.setOnClickListener(v -> chooseAlarm(at[0], repeat[0], (t, r) -> { at[0] = t; repeat[0] = r; show.run(); when.setTextColor(ALARM); }));
+        form.addView(when);
+        new UiDialog.Builder(this).setTitle("Nova tarefa").setView(form).setPositiveButton("Guardar", (d, w) -> {
+            String text = input.getText().toString().trim().replace("\n", " "); if (text.isEmpty()) return;
+            worker.execute(() -> {
+                NotepadStore.Note target = null;
+                for (NotepadStore.Note n : NotepadStore.all(this)) if (n.title.equals(tr("Tarefas")) && !n.locked) { target = n; break; }
+                if (target == null) { target = new NotepadStore.Note(); target.title = tr("Tarefas"); target.body = ""; }
+                target.body = (target.body.isEmpty() || target.body.endsWith("\n") ? target.body : target.body + "\n") + "[ ] " + text;
+                long id = NotepadStore.save(this, target);
+                if (at[0] > 0) TaskAlarms.set(this, id, text, at[0], repeat[0]);
+                refreshTasks();
+            });
+        }).setNegativeButton("Cancelar", null).show();
     }
     interface Chosen<T> { void take(T value); }
     void ask(String title, String hint, String value, Chosen<String> done) {

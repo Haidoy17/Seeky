@@ -29,7 +29,7 @@ public final class NotepadText538Test {
         check(NotepadText.prefix("# Velho", 0, 0, "[ ] ").text.equals("[ ] Velho"), "trocar título por tarefa");
         NotepadText.Edit ins = NotepadText.insert("antesdepois", 5, "> João 3:16", true);
         check(ins.text.equals("antes\n> João 3:16\ndepois") && ins.start == 18, "passagem numa linha própria: " + ins.text);
-        check(NotepadText.passage("João 3:16", "Porque Deus amou  o mundo", "Almeida").equals("> João 3:16 (Almeida)\n> «Porque Deus amou o mundo»"), "bloco da passagem");
+        check(NotepadText.passage("João 3:16", "Porque Deus amou  o mundo", "Almeida").equals("> João 3:16 (Almeida)\n> Porque Deus amou o mundo"), "bloco da passagem");
         check(NotepadText.markdown("T", "[ ] a\n[x] b\n==c==").equals("# T\n\n- [ ] a\n- [x] b\n**c**\n"), "exportar Markdown: " + NotepadText.markdown("T", "[ ] a\n[x] b\n==c=="));
         check(NotepadText.tags("#fé, oração; fé\n família").equals(Arrays.asList("fé", "oração", "família")), "etiquetas");
         check(NotepadText.TEMPLATES.length == 5 && NotepadText.TEMPLATES[0][1].contains("Observação"), "modelos (estudo OIA, sermão…)");

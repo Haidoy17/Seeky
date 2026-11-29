@@ -47,7 +47,20 @@ final class NotepadRender {
     static final class Mark extends BackgroundColorSpan implements Mine { Mark(int c) { super(c); } }
     static final class Ink extends ForegroundColorSpan implements Mine { Ink(int c) { super(c); } }
     static final class Size extends RelativeSizeSpan implements Mine { Size(float s) { super(s); } }
-    static final class Quote extends QuoteSpan implements Mine { Quote(int c) { super(c); } }
+    /** The stripe beside a quote; 5.63: it covers only the text, not the room left under the block. */
+    static final class Quote implements LeadingMarginSpan, Mine {
+        final int color, stripe, gap; Quote(int c) { this(c, 3, 10); } Quote(int c, int stripe, int gap) { color = c; this.stripe = stripe; this.gap = gap; }
+        int getColor() { return color; }
+        @Override public int getLeadingMargin(boolean first) { return stripe + gap; }
+        @Override public void drawLeadingMargin(Canvas c, Paint p, int x, int dir, int top, int baseline, int bottom, CharSequence text, int start, int end, boolean first, Layout layout) {
+            Paint.Style style = p.getStyle(); int old = p.getColor();
+            p.setStyle(Paint.Style.FILL); p.setColor(color);
+            int from = top, to = bottom; // the room a Gap adds before or after the block is left without the stripe
+            if (text instanceof Spanned) { Spanned sp = (Spanned) text; for (Gap g : sp.getSpans(start, Math.max(start, end - 1), Gap.class)) { if (start <= sp.getSpanStart(g)) from += g.before; if (end >= sp.getSpanEnd(g)) to -= g.after; } }
+            c.drawRect(x, from, x + dir * stripe, Math.max(from, to), p);
+            p.setStyle(style); p.setColor(old);
+        }
+    }
     static final class Align extends AlignmentSpan.Standard implements Mine { Align(Layout.Alignment a) { super(a); } }
     static final class Margin extends LeadingMarginSpan.Standard implements Mine { Margin(int px) { super(px); } }
     static final class Picture extends ImageSpan implements Mine { Picture(Bitmap b) { super(b, ImageSpan.ALIGN_BOTTOM); } }
@@ -82,6 +95,15 @@ final class NotepadRender {
             float mid = (top + bottom) / 2f; c.drawLine(x + width * 0.08f, mid, x + width * 0.92f, mid, p); p.setColor(old); p.setStrokeWidth(stroke);
         }
     }
+    /** 5.63: room before and after a quote block, so it does not touch the text below. */
+    static final class Gap implements LineHeightSpan, android.text.style.UpdateLayout, Mine {
+        final int before, after; Gap(int before, int after) { this.before = before; this.after = after; }
+        @Override public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight, Paint.FontMetricsInt fm) {
+            Spanned s = (Spanned) text; int a = s.getSpanStart(this), z = s.getSpanEnd(this);
+            if (start <= a && before > 0) { fm.ascent -= before; fm.top -= before; }
+            if (end >= z && after > 0) { fm.descent += after; fm.bottom += after; }
+        }
+    }
     /** A Bible passage written in the note (a touch shows it). */
     static final class Passage extends UnderlineSpan implements Mine { final BibleReferences.Reference ref; Passage(BibleReferences.Reference ref) { this.ref = ref; } }
     /** A voice recording (a touch plays it). */
@@ -93,8 +115,9 @@ final class NotepadRender {
         for (Object o : e.getSpans(0, e.length(), Mine.class)) e.removeSpan(o);
         String text = e.toString();
         float d = c.getResources().getDisplayMetrics().density;
-        int start = 0, number = 0;
-        for (String line : text.split("\n", -1)) {
+        int start = 0, number = 0; String[] all = text.split("\n", -1);
+        for (int li = 0; li < all.length; li++) {
+            String line = all[li], previous = li > 0 ? all[li - 1] : null, next = li + 1 < all.length ? all[li + 1] : null;
             int end = start + line.length();
             Matcher m = NotepadText.LINE.matcher(line);
             if (line.trim().equals("---")) { e.setSpan(new Rule(Math.max(1, imageWidth), (muted & 0x00ffffff) | 0x88000000), start, end, 33); number++; start = end + 1; continue; }
@@ -106,7 +129,15 @@ final class NotepadRender {
                 if (!prefix.isEmpty()) {
                     int z = at + prefix.length();
                     if (prefix.startsWith("#")) { int level = prefix.trim().length(); e.setSpan(new Hide(), at, z, 33); if (z < end) { e.setSpan(new Size(level == 1 ? 1.55f : level == 2 ? 1.35f : level == 3 ? 1.2f : 1.08f), z, end, 33); e.setSpan(new Bold(), z, end, 33); if (level <= 2) e.setSpan(new Ink(level == 2 ? p.accent : ink), z, end, 33); } }
-                    else if (prefix.startsWith(">")) { e.setSpan(new Hide(), at, z, 33); e.setSpan(new Quote(p.accent), start, end, 33); if (z < end) { e.setSpan(new Italic(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); } }
+                    else if (prefix.startsWith(">")) {
+                        e.setSpan(new Hide(), at, z, 33); e.setSpan(new Quote(p.accent, Math.max(2, (int) (3 * d)), (int) (10 * d)), start, end, 33);
+                        if (z < end) { e.setSpan(new Italic(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); }
+                        // 5.63: no «» around the quoted text (it is already in italics) and room around the block.
+                        if (z < end && line.charAt(z - start) == '«') e.setSpan(new Hide(), z, z + 1, 33);
+                        if (end > z && line.charAt(line.length() - 1) == '»') e.setSpan(new Hide(), end - 1, end, 33);
+                        boolean first = previous == null || !previous.trim().startsWith(">"), last = next == null || !next.trim().startsWith(">");
+                        if ((first || last) && end > start) e.setSpan(new Gap(first ? (int) (8 * d) : 0, last ? (int) (22 * d) : 0), start, end, Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+                    }
                     else if (prefix.startsWith("[")) { boolean done = prefix.matches("\\[[xX]\\] "); e.setSpan(new Glyph(done ? "☑" : "☐", p.accent, true, number), at, z, 33); if (done && z < end) { e.setSpan(new Strike(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); } }
                     else if (prefix.matches("[-•] ")) e.setSpan(new Glyph(indent >= 2 ? "◦" : "•", p.accent, false, number), at, z, 33);
                     else { e.setSpan(new Ink(p.accent), at, z, 33); e.setSpan(new Bold(), at, z, 33); }

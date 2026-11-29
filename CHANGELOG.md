@@ -1,5 +1,25 @@
 # Registo de alterações
 
+## 5.63.0 — 2026-11-29 (Android; Windows: citação nas notas e o número)
+
+- **Android: tarefas com hora e alarme.** Ao criar uma tarefa (ou tocando numa tarefa já criada) há
+  *Adicionar lembrete*: data, hora e repetição — uma vez, todos os dias, segunda a sexta ou todas as
+  semanas. À hora marcada chega uma notificação (mesmo com o Seeky fechado e depois de reiniciar o
+  telemóvel) com o botão **Concluída**, que marca a tarefa na nota. Debaixo de cada tarefa aparece a hora
+  em vermelho ("quinta, 26/11/2026 12:56 · Segunda a sexta"). Novo menu *Ordenar por mais recente* /
+  *Ordenar por hora do lembrete*; a secção *Concluídas* recolhe-se com um toque. Tocar numa tarefa permite
+  editá-la, mudar ou tirar o lembrete, abrir a nota ou apagá-la. No Android 12+ o Seeky pede uma vez a
+  permissão *Alarmes e lembretes* para tocar à hora exacta.
+- **Android: Ler a Bíblia**, como numa aplicação de Bíblia: no topo o livro, o capítulo e a versão (cada um
+  abre a sua lista), *Ouvir* e ⋮ com **Opções** (tamanho da letra, alinhamento à esquerda/centro/direita/
+  justificado, tipo de letra, versículo por versículo ou parágrafos clássicos, modo noturno e cor da
+  página) e **Ativar 2 versões** (o ecrã divide-se, a segunda versão por baixo). Títulos de secção,
+  botões ‹ › para mudar de capítulo, destaques em cores ao tocar num versículo (com Copiar, Partilhar,
+  Anotar e Ouvir daqui) e o sítio onde ficou é lembrado. Abre-se em *Mais › Ler a Bíblia*, no Estudo
+  bíblico, nas Bíblias das Ferramentas e com *Ler na Bíblia* na janela de uma passagem (abre no versículo,
+  marcado).
+- **Notas: citação** só em itálico, sem «», com espaço antes e por baixo do bloco (Android e Windows); as
+  notas antigas com «» também deixam de os mostrar.
 ## 5.62.0 — 2026-11-29 (Android; Windows só o número)
 
 - **Android: notas com uma só aparência**, como no Windows. As marcas (`{cor:azul}`, `**`, `> `, `## `,

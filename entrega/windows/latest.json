@@ -1,10 +1,10 @@
 {
-  "versionCode": 5008900,
-  "versionName": "5.62.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.62.0-app.zip",
-  "sha256": "c5ffc90a5a82d1ca7634ff384cc67ddc6bc40955ed5a99fd23e99f755791bcf1",
-  "bytes": 9419330,
+  "versionCode": 5009000,
+  "versionName": "5.63.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.63.0-app.zip",
+  "sha256": "77bf352222e768128bd900dc259271c23bbf27956541cda52086dbe6073d508c",
+  "bytes": 9422144,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Versão 5.62.0 (as novidades desta versão são do telemóvel: notas com uma só aparência)."
+  "notes": "Notas: a citação fica em itálico, sem «», com espaço por baixo. O telemóvel ganha tarefas com alarme e o novo Ler a Bíblia."
 }

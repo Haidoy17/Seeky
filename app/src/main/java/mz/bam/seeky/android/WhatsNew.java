@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.62", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.63", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("tasks", "Tarefas com hora e alarme", "Ao criar uma tarefa, toque em Adicionar lembrete: data, hora e repetição (uma vez, todos os dias, segunda a sexta, todas as semanas). À hora marcada chega uma notificação com Concluída", false, () -> a.startActivity(new android.content.Intent(a, NotepadActivity.class).putExtra("tasks", true)));
+        panel.action("book", "Ler a Bíblia", "Livro, capítulo e versão no topo; Opções (tamanho, alinhamento justificado, tipo de letra, versículo por versículo, modo noturno, cor da página); Ativar 2 versões; destaques em cores; ouvir o capítulo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.action("edit", "Citação mais limpa nas notas", "A citação fica só em itálico, sem «», e com espaço por baixo antes do texto seguinte", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.62");
         panel.action("note", "Notas com uma só aparência", "Escreve e vê logo a nota final: sem **, {cor}, > nem ---, e sem o olho de Ver / editar. Toque na caixa para marcar a tarefa e numa passagem para a ler", false, () -> NotepadActivity.open(a));
         panel.action("pdfbook", "Ligar a um livro corrigido", "Toque no livro para o escolher; Anterior e Seguinte só aparecem quando há mais páginas", false, () -> NotepadActivity.open(a));
         panel.section("Da 5.61");

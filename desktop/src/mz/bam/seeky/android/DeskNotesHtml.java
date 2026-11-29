@@ -56,7 +56,7 @@ final class DeskNotesHtml {
         b.append("html,body{margin:0;background:").append(bg).append("}body{font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;color:").append(ink).append(";line-height:1.55}")
          .append("#doc{outline:none;min-height:calc(100vh - 60px);padding:18px 34px 40px;caret-color:").append(accent).append("}#doc:empty:before{content:'Escreva aqui… Passagens como João 3:16 são reconhecidas.';color:").append(muted).append("}")
          .append("p{margin:0 0 6px}h1{font-size:28px;margin:14px 0 6px}h2{font-size:23px;margin:12px 0 6px}h3{font-size:19px;margin:10px 0 4px}h4{font-size:17px;margin:8px 0 4px}")
-         .append("blockquote{border-left:4px solid ").append(accent).append(";margin:8px 0;padding:4px 14px;color:").append(muted).append("}")
+         .append("blockquote{border-left:4px solid ").append(accent).append(";margin:10px 0 18px;padding:4px 14px;font-style:italic;color:").append(muted).append("}blockquote+blockquote{margin-top:-18px;padding-top:0}")
          .append("mark{background:#f6d36566;color:inherit}span.passage{color:").append(accent).append(";border-bottom:1px dotted ").append(accent).append(";cursor:pointer}")
          .append("table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid ").append(line).append(";padding:6px 10px;min-width:60px}th{background:").append(DeskThemes.hex(t.raised())).append("}")
          .append("hr{border:none;border-top:1px solid ").append(line).append(";margin:14px 0}img{max-width:100%;border-radius:8px}a.audio{color:").append(accent).append("}")
@@ -72,7 +72,7 @@ final class DeskNotesHtml {
                 case "h1": case "h2": case "h3": case "h4": b.append("<").append(k.kind).append(attrs).append(">").append(inner.isEmpty() ? "<br>" : inner).append("</").append(k.kind).append(">"); break;
                 case "bullet": case "number": b.append("<li").append(attrs).append(">").append(inner.isEmpty() ? "<br>" : inner).append("</li>"); break;
                 case "task": b.append("<li class=\"task\" data-done=\"").append(k.done ? "1" : "0").append("\"").append(attrs).append(">").append(inner.isEmpty() ? "<br>" : inner).append("</li>"); break;
-                case "quote": b.append("<blockquote>").append(inner.isEmpty() ? "<br>" : inner).append("</blockquote>"); break;
+                case "quote": { String q = inner.replaceFirst("^«", "").replaceFirst("»$", ""); b.append("<blockquote>").append(q.isEmpty() ? "<br>" : q).append("</blockquote>"); break; } // 5.63: italics, no «»
                 case "rule": b.append("<hr>"); break;
                 case "image": { File f = new File(media, k.ref); b.append("<p").append(levelAttr(0, k.align)).append("><img data-ref=\"").append(esc(k.ref)).append("\" data-label=\"").append(esc(k.label)).append("\" src=\"").append(f.toURI()).append("\" alt=\"").append(esc(k.label)).append("\"></p>"); break; }
                 case "audio": b.append("<p><a class=\"audio\" href=\"#\" contenteditable=\"false\" data-ref=\"").append(esc(k.ref)).append("\" data-label=\"").append(esc(k.label)).append("\">").append(esc(k.label)).append("</a></p>"); break;
@@ -97,7 +97,7 @@ final class DeskNotesHtml {
         String ink = DeskThemes.hex(t.ink), muted = DeskThemes.hex(t.muted), accent = DeskThemes.hex(t.accent), bg = DeskThemes.hex(t.surface), line = DeskThemes.hex(t.line);
         b.append("body{font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;color:").append(ink).append(";background:").append(bg).append(";padding:22px 30px;line-height:").append(spacing > 0 ? spacing / 100.0 * 1.25 : 1.5).append("}")
          .append("h1{font-size:28px;margin:14px 0 6px}h2{font-size:23px;margin:12px 0 6px}h3{font-size:19px}h4{font-size:17px}")
-         .append("blockquote{border-left:4px solid ").append(accent).append(";margin:8px 0;padding:4px 14px;color:").append(muted).append("}")
+         .append("blockquote{border-left:4px solid ").append(accent).append(";margin:10px 0 18px;padding:4px 14px;font-style:italic;color:").append(muted).append("}blockquote+blockquote{margin-top:-18px;padding-top:0}")
          .append("mark{background:#f6d36555;color:inherit}a.passage{color:").append(accent).append(";text-decoration:none;border-bottom:1px dotted}")
          .append("table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid ").append(line).append(";padding:6px 10px}th{background:").append(DeskThemes.hex(t.raised())).append("}")
          .append("hr{border:none;border-top:1px solid ").append(line).append(";margin:14px 0}img{max-width:100%;border-radius:8px}.task{list-style:none;margin-left:-22px}.done{color:").append(muted).append(";text-decoration:line-through}")

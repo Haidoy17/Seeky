@@ -73,6 +73,7 @@ public final class BibleStudyActivity extends Activity {
         if(d.next.isEmpty()&&d.today.size()>=d.daily){TextView done=s.text("✓ "+AppLanguage.text(this,"Leitura de hoje concluída. Pode adiantar o plano."),14,s.p.accent,true);done.setPadding(0,s.dp(6),0,0);reading.addView(done);}
         if(!d.bible){TextView note=s.text("Sem Bíblia importada: leia na sua Bíblia (PDF ou papel) e marque aqui o capítulo. Para ler dentro do Seeky, descarregue uma Bíblia.",13,s.p.muted,false);note.setPadding(0,s.dp(10),0,s.dp(6));reading.addView(note);reading.addView(s.button("Descarregar uma Bíblia",false,()->BibleCatalog.show(this)),s.gap(4));}
         LinearLayout planRow=s.row();
+        s.addChip(planRow,s.chip("book","Ler a Bíblia",true,()->BibleReaderActivity.open(this,null,0,0)));
         s.addChip(planRow,s.chip("calendar",AppLanguage.text(this,"Plano")+": "+AppLanguage.text(this,BibleStudyCore.plan(d.plan)[1]),false,this::choosePlan));
         reading.addView(s.scroller(planRow),s.gap(10));
         content.addView(reading,new LinearLayout.LayoutParams(-1,-2));

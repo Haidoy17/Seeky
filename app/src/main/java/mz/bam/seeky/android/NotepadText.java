@@ -125,7 +125,7 @@ final class NotepadText {
     }
     /** A passage written into a note: the reference, the text and the version. */
     static String passage(String title, String text, String version) {
-        return "> " + title + (version == null || version.isEmpty() ? "" : " (" + version + ")") + "\n> «" + text.trim().replaceAll("\\s+", " ") + "»";
+        return "> " + title + (version == null || version.isEmpty() ? "" : " (" + version + ")") + "\n> " + text.trim().replaceAll("\\s+", " "); // 5.63: the quote is in italics, without «»
     }
     /** Ready-made notes. */
     static final String[][] TEMPLATES = {
