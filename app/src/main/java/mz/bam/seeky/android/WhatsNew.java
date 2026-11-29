@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.67", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.68", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Bíblia nova também no computador", "No Seeky para Windows: o mesmo visual (livro e capítulo numa cápsula, número grande, títulos na cor de destaque, livros em grelha) e as palavras de Jesus em cor, com a cor à escolha", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.67");
         panel.action("book", "Bíblia com novo visual", "Livro e capítulo numa cápsula, número do capítulo grande, títulos na cor de destaque, letra serifada, barra ‹ Capítulo › em baixo e livros em grelha (Antigo e Novo Testamento)", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.action("star", "Palavras de Jesus em cor em mais Bíblias", "Também nas Bíblias USX (como ARA e ARC) e nas descarregadas do catálogo (USFM). Importe a Bíblia outra vez para as ver", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.section("Da 5.66");

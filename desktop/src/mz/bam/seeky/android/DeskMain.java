@@ -102,7 +102,7 @@ public final class DeskMain extends Application {
         if ("1".equals(store.get("maximized", "0"))) window.maximize();
         stage.setOnHidden(e -> store.put("maximized", window.maximized ? "1" : "0"));
         String shots = getParameters().getNamed().get("screenshots");
-        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "phone", "settings", "settings-voices", "dialog"))); return; }
+        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
         worker.execute(() -> DeskUpdates.check(this, false));
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
@@ -188,6 +188,7 @@ public final class DeskMain extends Application {
         else if (id.equals("flash-passage")) { flash.open(""); flash.input.setText("Deus disse que houvesse luz e houve luz"); }
         else if (id.equals("ai-find")) ai.findPassage("Deus disse que houvesse luz e houve luz");
         else if (id.equals("bible-target")) DeskFindPassage.openInBible(this, BibleReferences.lookup("Génesis 1:3"));
+        else if (id.equals("bible-jesus")) { bible.book = "João"; bible.chapter = 3; bible.targetBook = ""; store.put("bible_book", "João"); store.put("bible_chapter", "3"); open("bible"); }
         else if (id.equals("book")) reader.open(demoBook, 0, 0);
         else if (id.startsWith("reader-")) { store.put("books_mode", id.endsWith("grid") ? "1" : "2"); open("reader"); store.put("books_mode", "0"); }
         else if (id.equals("settings-voices")) { open("settings"); javafx.application.Platform.runLater(() -> { javafx.scene.Node n = scene.lookup(".page-scroll"); if (n instanceof javafx.scene.control.ScrollPane) ((javafx.scene.control.ScrollPane) n).setVvalue(0.74); }); }

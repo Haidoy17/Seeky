@@ -1,0 +1,3 @@
+c6d497e62168727f2dc8c374b5dc3fe6d8cf942eecc4123510eda7835913e80f  entrega/windows/Seeky-Desktop-5.68.0-app.zip
+0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe  entrega/windows/Seeky-Setup-5.45.0-x64.exe
+d581c788747355a5d8ced47bb980ff640c14b8894171b474aeecfb69a7307013  entrega/windows/latest.json

@@ -25,6 +25,8 @@ final class DeskMyBible {
         m.appendTail(out);
         return out.toString().replaceAll("[\\s\\p{Zs}]+", " ").trim();
     }
+    /** 5.67: the marks of the words of Jesus survive the cleaning as private characters, then become BibleText marks. */
+    static String jesus(String s) { return s == null ? null : s.replace('\uE001', BibleText.JESUS_ON).replace('\uE002', BibleText.JESUS_OFF); }
     static boolean table(Connection db, String name) throws SQLException { try (PreparedStatement p = db.prepareStatement("SELECT sql FROM sqlite_master WHERE type='table' AND name=?")) { p.setString(1, name); try (ResultSet r = p.executeQuery()) { return r.next() && r.getString(1) != null && !r.getString(1).toUpperCase(Locale.ROOT).contains("VIRTUAL TABLE"); } } }
     static Set<String> columns(Connection db, String table) throws SQLException { Set<String> out = new HashSet<>(); try (Statement s = db.createStatement(); ResultSet r = s.executeQuery("PRAGMA table_info(\"" + table + "\")")) { while (r.next()) out.add(r.getString("name").toLowerCase(Locale.ROOT)); } return out; }
     static int read(File file, BibleText.Sink sink, BooleanSupplier stop) throws Exception {
@@ -47,7 +49,7 @@ final class DeskMyBible {
                     if (book.isEmpty()) throw new IOException("Livro MyBible desconhecido: " + number + ".");
                     Object text = r.getObject(4); if (text != null && !(text instanceof String)) throw new IOException("O módulo usa versículos comprimidos ou num formato não suportado.");
                     if (count >= 200000) throw new IOException("A Bíblia excede 200000 versículos.");
-                    if (BibleText.emit(sink, book, chapter, verse, clean((String) text))) count++;
+                    if (BibleText.emit(sink, book, chapter, verse, jesus(text == null ? null : clean(((String) text).replaceAll("(?i)<J>", "\uE001").replaceAll("(?i)</J>", "\uE002"))))) count++; // 5.67: words of Jesus
                 }
             }
             if (count == 0) throw new IOException("O módulo MyBible não contém versículos de texto.");

@@ -1,3 +1,9 @@
+## Seeky 5.68.0
+
+No computador, o Seeky para Windows actualiza-se sozinho para a 5.68.0 (APK com o mesmo número).
+
+- Windows: a Bíblia com o novo visual do telemóvel e as palavras de Jesus em cor (importe de novo a Bíblia).
+
 ## Seeky 5.67.0
 
 Instale **Seeky_5.67.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).

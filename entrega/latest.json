@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009400,
-  "versionName": "5.67.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.67.0.apk",
-  "sha256": "b6038646d1b089ce2a820a8d21b45d13ef5804e9d4fde3bb107f0c52806eda8b",
-  "bytes": 14074353,
-  "notes": "Ler a Bíblia com novo visual; palavras de Jesus em cor também nas Bíblias USX (ARA, ARC) e USFM — importe de novo."
+  "versionCode": 5009500,
+  "versionName": "5.68.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.68.0.apk",
+  "sha256": "86759e386439f0b7c13ec1078faa46264ceb1b0137f229a669a3ef5e9a2b8fc7",
+  "bytes": 14074515,
+  "notes": "Windows: Bíblia com o novo visual e palavras de Jesus em cor. Android: só o número e as Novidades."
 }

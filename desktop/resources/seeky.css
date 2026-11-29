@@ -225,3 +225,21 @@
 /* 5.60: the verse found (Flash, Seeky IA, passage window) is marked when the Bible opens */
 .root-pane .verse-target { -fx-fill: -seeky-accent; -fx-font-weight: bold; -fx-underline: true; }
 .root-pane .verse-target-number { -fx-fill: -seeky-accent; }
+
+/* 5.67 · Bíblia com novo visual */
+.root-pane .chapter-book { -fx-text-fill: -seeky-muted; -fx-font-size: 13px; -fx-font-weight: bold; }
+.root-pane .chapter-number { -fx-text-fill: -seeky-accent; -fx-font-family: "Georgia", "Cambria", serif; -fx-font-size: 54px; }
+.root-pane .chapter-of { -fx-text-fill: -seeky-muted; -fx-font-size: 12px; }
+.root-pane .chapter-track { -fx-background-color: -seeky-line; -fx-background-radius: 2; }
+.root-pane .chapter-progress { -fx-background-color: -seeky-accent; -fx-background-radius: 2; }
+.scripture .verse-heading { -fx-fill: -seeky-accent; -fx-font-size: 15px; }
+.scripture .verse-jesus { -fx-fill: #d32f2f; }
+.root-pane .bible-capsule { -fx-background-color: -seeky-raised; -fx-background-radius: 21; -fx-border-color: -seeky-line; -fx-border-radius: 21; -fx-padding: 2 4; }
+.root-pane .bible-capsule .button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-font-weight: bold; -fx-padding: 7 12; }
+.root-pane .bible-capsule-book { -fx-text-fill: -seeky-ink; -fx-font-size: 15px; }
+.root-pane .bible-capsule-chapter { -fx-text-fill: -seeky-accent; -fx-font-size: 15px; }
+.root-pane .bible-grid-head, .bible-grid-head { -fx-text-fill: -seeky-muted; -fx-font-size: 12px; -fx-font-weight: bold; }
+.bible-tile { -fx-background-color: -seeky-raised; -fx-text-fill: -seeky-ink; -fx-background-radius: 12; -fx-padding: 9 8; -fx-cursor: hand; }
+.bible-tile:hover { -fx-background-color: -seeky-line; }
+.bible-tile-on { -fx-background-color: -seeky-accent; -fx-text-fill: -seeky-on-accent; -fx-background-radius: 12; -fx-padding: 9 8; -fx-font-weight: bold; }
+.bible-grid, .bible-grid-scroll, .bible-grid-scroll > .viewport { -fx-background-color: -seeky-surface; }
