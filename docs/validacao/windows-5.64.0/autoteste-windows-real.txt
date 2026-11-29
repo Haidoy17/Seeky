@@ -1,0 +1,26 @@
+CI Windows (windows-latest), run 46295989520, commit 59974d3 — sucesso
+##[group]Run # O mesmo que DefiniÃ§Ãµes â Procurar actualizaÃ§Ãµes: verifica o SHA-256, instala em
+[36;1m# O mesmo que DefiniÃ§Ãµes â Procurar actualizaÃ§Ãµes: verifica o SHA-256, instala em[0m
+[36;1mif (-not ($out -match "^PASS vers\S+ $([regex]::Escape($manifest.versionName))$")) { throw "A versÃ£o actualizada nÃ£o Ã© $($manifest.versionName)" }[0m
+[36;1mWrite-Host "Actualizado para $($manifest.versionName)"[0m
+[36;1mWrite-Host "Edge fechado depois do autoteste"[0m
+PASS versï¿½o 5.64.0
+PASS ï¿½udio: MP3 com etiquetas e vozes Piper verificadas
+PASS ï¿½udio: gravador da voz do Edge em tempo real presente
+  edge-gravar: computador OUTPUT none BUILD 26100
+  edge-gravar: Este computador nï¿½o tem saï¿½da de som (colunas ou auscultadores): o Edge nï¿½o toca a voz e nï¿½o hï¿½ nada para gravar. Nï¿½o se ouviu nada do Edge (modo process, fala 5163 ms). Verifique se o som do computador nï¿½o estï¿½ desligado e se a voz do Edge lï¿½ em voz alta.
+PASS 40 verificaï¿½ï¿½es do Seeky Desktop
+Actualizado para 5.64.0
+Edge fechado depois do autoteste
+[36;1mif ($p.ExitCode -ne 0) { throw "Seeky.exe --self-test terminou com $($p.ExitCode)" }[0m
+[36;1mWrite-Host "Seeky.exe --self-test: OK"[0m
+PASS versï¿½o 5.45.0
+PASS 13 verificaï¿½ï¿½es do Seeky Desktop
+Seeky.exe --self-test: OK
+[36;1mWrite-Host "Reiniciar: o Seeky novo abriu depois de o antigo fechar (pid $($new[0].Id))"[0m
+Reiniciar: o Seeky novo abriu depois de o antigo fechar (pid 3616)
+[36;1mWrite-Host "Capturas: $n"[0m
+Capturas: 36
+
+Nota: a máquina da CI não tem saída de som (OUTPUT none); o gravador abriu a captura só do Edge (modo process)
+e o Edge falou 5,1 s, mas sem saída de som não há áudio para gravar. A gravação verifica-se num computador com som.
