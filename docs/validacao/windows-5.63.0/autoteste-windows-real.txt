@@ -1,0 +1,12 @@
+CI Windows (windows-latest), run 46293535240, commit 28f4ff3 — sucesso
+Instalar sem perguntas: OK
+Actualizar para 5.63.0 pelo pacote de entrega/windows (SHA-256 = latest.json): OK
+PASS versão 5.63.0 … PASS 39 verificações do Seeky Desktop (autoteste completo da versão actualizada)
+Edge fechado depois do autoteste
+Editor de notas (--note-test): notas voltam iguais, passagens marcadas: 2, negrito/tarefa/título pela barra, parágrafo lido realçado, procurar no livro, respostas da IA sem marcas soltas: PASS
+Seeky.exe --self-test: OK
+Reiniciar depois de actualizar: o Seeky novo abriu depois de o antigo fechar
+Capturas: 36 (janelas abertas no Windows)
+Instalador publicado coincide com latest.json
+Desinstalar: OK
+CI Android, run 46293535156: sucesso
