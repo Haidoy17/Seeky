@@ -1,0 +1,3 @@
+Time: 111.298
+OK (503 tests)
+Classes: 72 (inclui Tasks563Test)

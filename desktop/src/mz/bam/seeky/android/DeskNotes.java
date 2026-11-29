@@ -221,7 +221,7 @@ final class DeskNotes {
         String q = DeskUi.ask("Inserir passagem", "Por exemplo: João 3:16-18 ou Salmo 23", ""); if (q == null) return;
         BibleReferences.Reference r = BibleReferences.lookup(q); if (r == null) { DeskUi.info("Passagem não reconhecida", "Escreva o livro, o capítulo e o versículo."); return; }
         String text = ""; try { text = d.store.passage(d.store.bible(), r).replaceAll("\\[\\d+\\] ", ""); } catch (SQLException ignored) {}
-        String html = "<blockquote>" + DeskNotesHtml.esc(r.title) + "</blockquote>" + (text.isEmpty() ? "" : "<blockquote>«" + DeskNotesHtml.esc(text.trim().replaceAll("\\s+", " ")) + "»</blockquote>") + "<p><br></p>";
+        String html = "<blockquote>" + DeskNotesHtml.esc(r.title) + "</blockquote>" + (text.isEmpty() ? "" : "<blockquote>" + DeskNotesHtml.esc(text.trim().replaceAll("\\s+", " ")) + "</blockquote>") + "<p><br></p>";
         cmd.accept("html", html);
     }
     void insertImage(java.util.function.BiConsumer<String, String> cmd) {

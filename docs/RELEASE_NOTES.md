@@ -1,3 +1,12 @@
+## Seeky 5.63.0
+
+Instale **Seeky_5.63.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
+No computador, o Seeky para Windows actualiza-se sozinho para a 5.63.0.
+
+- Tarefas com data, hora e repetição: à hora marcada chega uma notificação com *Concluída*.
+- Ler a Bíblia: livro, capítulo e versão no topo, Opções, 2 versões lado a lado, destaques e ouvir.
+- Notas: a citação fica só em itálico, sem «», e com espaço por baixo.
+
 ## Seeky 5.62.0
 
 Instale **Seeky_5.62.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
