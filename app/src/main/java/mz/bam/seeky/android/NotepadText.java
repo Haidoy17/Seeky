@@ -54,6 +54,8 @@ final class NotepadText {
     /** Puts marks around the selection, or removes them if already there; with no selection, places the cursor between them. */
     static Edit wrap(String body, int start, int end, String mark) {
         int s = Math.max(0, Math.min(start, end)), e = Math.min(body.length(), Math.max(start, end));
+        if (s == e) { int[] w = word(body, s); s = w[0]; e = w[1]; } // 5.65: no selection: the word under the cursor
+        if (s == e) return null; // never empty marks (they showed as **** in the note)
         if (s >= mark.length() && e + mark.length() <= body.length() && body.startsWith(mark, s - mark.length()) && body.startsWith(mark, e))
             return new Edit(body.substring(0, s - mark.length()) + body.substring(s, e) + body.substring(e + mark.length()), s - mark.length(), e - mark.length());
         String inner = body.substring(s, e);
@@ -95,6 +97,7 @@ final class NotepadText {
     /** Colours the selection ({cor:azul}…{/cor}); a null key removes the colour around it. */
     static Edit color(String body, int start, int end, String key) {
         int s = Math.max(0, Math.min(start, end)), e = Math.min(body.length(), Math.max(start, end));
+        if (s == e) { int[] w = word(body, s); s = w[0]; e = w[1]; }
         int open = body.lastIndexOf("{cor:", s), close = open < 0 ? -1 : body.indexOf("{/cor}", open);
         if (open >= 0 && close >= e - 6 && body.indexOf('}', open) < s + 1 && close >= s) {
             int openEnd = body.indexOf('}', open) + 1;
@@ -105,8 +108,22 @@ final class NotepadText {
             return new Edit(text, open + shift, open + shift + inner.length());
         }
         if (key == null) return new Edit(body, s, e);
+        if (s == e) return null; // never an empty {cor:…}{/cor}
         String tag = "{cor:" + key + "}";
         return new Edit(body.substring(0, s) + tag + body.substring(s, e) + "{/cor}" + body.substring(e), s + tag.length(), e + tag.length());
+    }
+    /** 5.65 · The word at (or just before) {@code at}: {start, end}, empty when there is none. */
+    static int[] word(String body, int at) {
+        int p = Math.max(0, Math.min(at, body.length())), a = p, z = p;
+        while (a > 0 && wordChar(body.charAt(a - 1))) a--;
+        while (z < body.length() && wordChar(body.charAt(z))) z++;
+        return new int[]{a, z};
+    }
+    static boolean wordChar(char c) { return Character.isLetterOrDigit(c) || c == '-' || c == '\'' || c == '’'; }
+    /** 5.65 · Marks left empty by older versions ({cor:azul}{/cor}, ****) are taken out. */
+    static String clean(String body) {
+        if (body == null) return "";
+        return body.replaceAll("\\{cor:[a-z]+\\}\\{/cor\\}", "").replaceAll("(?<![*])\\*\\*\\*\\*(?![*])", "").replaceAll("(?<!_)____(?!_)", "").replaceAll("(?<!~)~~~~(?!~)", "").replaceAll("(?<!=)====(?!=)", "");
     }
     static String table(int columns, int rows) {
         StringBuilder b = new StringBuilder("|");

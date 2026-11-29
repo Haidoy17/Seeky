@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.64", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.65", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("note", "Notas: cor, negrito e itálico corrigidos", "Seleccione o texto (ou toque numa palavra) e escolha a cor ou o estilo: aplica-se ao texto, sem {cor:…} nem ****. A nota abre para ler e trabalhar sem teclado; toque duas vezes para escrever. A barra da selecção tem Negrito, Cor, Citação, Tarefa, Encontrar passagem, Ler em voz alta e mais", false, () -> NotepadActivity.open(a));
+        panel.action("settings", "Configurações da Bíblia", "Palavras de Jesus em cor, remover títulos, número do versículo, espaço inicial, 💬 dos comentários, ocultar menus ao rolar, tela ligada e tela cheia (Ler a Bíblia › ⋮ › Configurações)", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.action("calendar", "Versículo do dia e lembretes", "Versículo do dia à hora que escolher, lembrete do plano de leitura e passagem do domingo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.section("Da 5.64");
         panel.action("audio", "Vozes do Edge gravadas em MP3 no computador", "No Seeky para Windows, sem chave do Azure: o Edge lê o capítulo e o Seeky grava o que ele diz, em tempo real (livro › Gravar em MP3)", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
         panel.section("Da 5.63");
         panel.action("tasks", "Tarefas com hora e alarme", "Ao criar uma tarefa, toque em Adicionar lembrete: data, hora e repetição (uma vez, todos os dias, segunda a sexta, todas as semanas). À hora marcada chega uma notificação com Concluída", false, () -> a.startActivity(new android.content.Intent(a, NotepadActivity.class).putExtra("tasks", true)));

@@ -25,6 +25,30 @@ final class BibleMyBible {
    return 0;
   }catch(SQLiteException e){throw new IOException("Não foi possível ler o módulo MyBible SQLite3: "+e.getMessage(),e);}
  }
+ /**
+  * 5.65 · Palavras de Jesus: where the &lt;J&gt;…&lt;/J&gt; of a MyBible verse fall in its clean text, as "a-b,c-d"
+  * ("" when none, or when they cannot be placed exactly).
+  */
+ static String red(String raw){
+  if(raw==null||raw.toUpperCase(Locale.ROOT).indexOf("<J>")<0)return "";
+  String marked;try{marked=clean(raw.replaceAll("(?i)<J>","\u0001").replaceAll("(?i)</J>","\u0002"));}catch(IOException e){return "";}
+  StringBuilder out=new StringBuilder(),ranges=new StringBuilder();int start=-1;
+  for(int i=0;i<marked.length();i++){char ch=marked.charAt(i);
+   if(ch=='\u0001'){if(start<0)start=out.length();continue;}
+   if(ch=='\u0002'){if(start>=0){int a=start,z=out.length();while(a<z&&out.charAt(a)==' ')a++;while(z>a&&out.charAt(z-1)==' ')z--;if(z>a){if(ranges.length()>0)ranges.append(',');ranges.append(a).append('-').append(z);}start=-1;}continue;}
+   if(ch==' '&&(out.length()==0||out.charAt(out.length()-1)==' '))continue;out.append(ch);}
+  if(start>=0){int z=out.length();while(z>start&&out.charAt(z-1)==' ')z--;if(z>start){if(ranges.length()>0)ranges.append(',');ranges.append(start).append('-').append(z);}}
+  try{if(!out.toString().trim().equals(clean(raw)))return "";}catch(IOException e){return "";}
+  return ranges.toString();
+ }
+ /** The verses with words of Jesus, as titles with order -1 and the value "J:a-b,…" (kept with the section titles). */
+ static int jesus(File file,Titles sink,BooleanSupplier stop)throws Exception{try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS)){
+   if(!table(db,"verses"))return 0;
+   Map<Integer,String> names=new HashMap<>();if(table(db,"books")&&columns(db,"books").contains("book_number")){Set<String> fields=columns(db,"books");String longName=fields.contains("long_name")?"long_name":"''",shortName=fields.contains("short_name")?"short_name":"''";try(Cursor c=db.rawQuery("SELECT book_number,"+longName+","+shortName+" FROM books",null)){while(c.moveToNext()){String name=BibleText.code(clean(c.isNull(1)?"":c.getString(1)));if(name.isEmpty())name=BibleText.code(clean(c.isNull(2)?"":c.getString(2)));if(!name.isEmpty())names.put(c.getInt(0),name);}}}
+   int count=0;try(Cursor c=db.rawQuery("SELECT book_number,chapter,verse,text FROM verses WHERE text LIKE '%<J>%' ORDER BY book_number,chapter,verse",null)){while(c.moveToNext()){if(stop.getAsBoolean())throw new InterruptedIOException("Importação cancelada.");String book=names.getOrDefault(c.getInt(0),standard(c.getInt(0)));if(book.isEmpty()||c.getType(3)!=Cursor.FIELD_TYPE_STRING)continue;String r=red(c.getString(3));if(r.isEmpty())continue;if(++count>40000)break;sink.title(book,Math.max(1,c.getInt(1)),Math.max(1,c.getInt(2)),-1,"J:"+r);}}
+   return count;
+  }catch(SQLiteException e){return 0;}
+ }
  interface Comments{void comment(String book,int chapter,int verse,int chapterTo,int verseTo,String text)throws Exception;}
  /** A MyBible commentary module (.commentaries.SQLite3). Returns how many comments. */
  static int comments(File file,Comments sink,BooleanSupplier stop)throws Exception{try(InputStream in=new FileInputStream(file)){byte[] head=new byte[16];if(in.read(head)!=16||!Arrays.equals(head,"SQLite format 3\000".getBytes("US-ASCII")))throw new IOException("O ficheiro não é um módulo MyBible SQLite3.");}

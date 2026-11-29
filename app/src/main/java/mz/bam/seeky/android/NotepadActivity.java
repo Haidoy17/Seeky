@@ -90,6 +90,8 @@ public final class NotepadActivity extends Activity {
     }
     NotepadStore.Note blank() { NotepadStore.Note n = new NotepadStore.Note(); n.material = bookMaterial; if (bookMaterial <= 0) { n.source = bookUri; n.sourceTitle = bookTitle; } else n.bookTitle = bookTitle; return n; }
     @Override protected void onPause() { super.onPause(); if (screen.equals("edit")) saveNow(); NotepadMedia.stop(); }
+    /** 5.65: coming back to a note shows it to read again; a double touch writes. */
+    @Override protected void onRestart() { super.onRestart(); if (screen.equals("edit") && body != null && body.length() > 0) stopTyping(); }
     @Override protected void onDestroy() { PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.removeCallbacks(restyle); if (voice != null) voice.shutdown(); worker.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { if (screen.equals("edit") && formatSheet != null && formatSheet.getVisibility() == View.VISIBLE) { formatSheet.setVisibility(View.GONE); return; } if (screen.equals("edit") || screen.equals("trash")) { if (screen.equals("edit")) saveNow(); list(); } else super.onBackPressed(); }
     void toast(String t) { PlusUi.toast(this, t); }
@@ -600,14 +602,21 @@ public final class NotepadActivity extends Activity {
         title = new EditText(this); title.setHint(tr("Título")); title.setText(n.title); title.setTextSize(28); title.setTypeface(ThemeStyle.BOLD); title.setTextColor(ink); title.setHintTextColor((muted & 0xffffff) | 0xaa000000); title.setBackground(null); title.setPadding(0, dp(8), 0, dp(4));
         title.addTextChangedListener(new SimpleWatcher(t -> changed()));
         page.addView(title);
-        body = new EditText(this); body.setText(n.body); body.setHint(tr("Escreva aqui… Passagens como João 3:16 são reconhecidas.")); body.setGravity(Gravity.TOP); body.setMinLines(12); body.setTextSize(17); body.setTextColor(ink); body.setHintTextColor((muted & 0xffffff) | 0xaa000000);
+        body = new NoteField(this); body.setText(NotepadText.clean(n.body)); body.setHint(tr("Escreva aqui… Passagens como João 3:16 são reconhecidas.")); body.setGravity(Gravity.TOP); body.setMinLines(12); body.setTextSize(17); body.setTextColor(ink); body.setHintTextColor((muted & 0xffffff) | 0xaa000000);
         body.setPadding(0, dp(6), 0, dp(40)); body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         body.setBackground(pp[4] != 0 ? new Pattern(n.paper, pp[4], body) : null);
         body.addTextChangedListener(new SimpleWatcher(t -> { if (!applying) { remember(); changed(); PlusUi.MAIN.removeCallbacks(restyle); PlusUi.MAIN.postDelayed(restyle, 160); } }));
         body.addTextChangedListener(NotepadRender.eraser());
         // A touch on a task box ticks it; on a recording plays it; on a passage shows it (the marks are hidden).
         final float[] down = new float[2];
+        // 5.65: an existing note opens to be read and worked on (select, format, tick) without the keyboard;
+        // a double touch anywhere starts writing there.
+        typing = n.id == 0 && n.body.trim().isEmpty(); body.setShowSoftInputOnFocus(typing);
+        final android.view.GestureDetector taps = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDoubleTap(android.view.MotionEvent e) { if (!typing) { startTyping(body.getOffsetForPosition(e.getX(), e.getY())); return true; } return false; }
+        });
         body.setOnTouchListener((v, ev) -> {
+            if (taps.onTouchEvent(ev)) return true;
             if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { down[0] = ev.getX(); down[1] = ev.getY(); return false; }
             if (ev.getActionMasked() != android.view.MotionEvent.ACTION_UP || Math.abs(ev.getX() - down[0]) > dp(10) || Math.abs(ev.getY() - down[1]) > dp(10) || ev.getEventTime() - ev.getDownTime() > 450) return false;
             Object hit = NotepadRender.touched(body.getText(), body.getOffsetForPosition(ev.getX(), ev.getY()));
@@ -632,7 +641,46 @@ public final class NotepadActivity extends Activity {
         editorRoot.addView(bar);
         styleNow(); updateContext(); updateInfo();
         PlusUi.MAIN.post(refreshPassages);
-        if (n.id == 0 && n.body.isEmpty()) body.requestFocus();
+        if (typing) body.requestFocus();
+        else { hideKeyboard(); body.setCustomInsertionActionModeCallback(null); if (getSharedPreferences("notepad", 0).getInt("double_tap_hint", 0) < 3) { getSharedPreferences("notepad", 0).edit().putInt("double_tap_hint", getSharedPreferences("notepad", 0).getInt("double_tap_hint", 0) + 1).apply(); toast("Toque duas vezes no texto para escrever."); } }
+        body.setCustomSelectionActionModeCallback(selectionBar());
+    }
+    boolean typing;
+    void startTyping(int at) {
+        typing = true; body.setShowSoftInputOnFocus(true); body.requestFocus();
+        body.setSelection(Math.max(0, Math.min(at, body.length())));
+        InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(body, InputMethodManager.SHOW_IMPLICIT);
+    }
+    void stopTyping() { typing = false; if (body != null) { body.setShowSoftInputOnFocus(false); hideKeyboard(); } }
+    void hideKeyboard() { InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null && body != null) im.hideSoftInputFromWindow(body.getWindowToken(), 0); }
+    /** 5.65 · More in the bar over a selection: formats, colour, quote, task, list, passage, look up, read aloud, to-do. */
+    android.view.ActionMode.Callback selectionBar() {
+        String[][] items = {{"bold", "Negrito"}, {"italic", "Itálico"}, {"under", "Sublinhar"}, {"mark", "Realçar"}, {"color", "Cor…"}, {"strike", "Riscar"}, {"quote", "Citação"}, {"task", "Tarefa"}, {"list", "Lista"}, {"h2", "Título"}, {"nocolor", "Limpar formato"}, {"find", "Encontrar passagem"}, {"search", "Procurar na nota"}, {"speak", "Ler em voz alta"}, {"newtask", "Criar tarefa"}};
+        return new android.view.ActionMode.Callback() {
+            public boolean onCreateActionMode(android.view.ActionMode m, android.view.Menu menu) { for (int i = 0; i < items.length; i++) menu.add(0, 9000 + i, 100 + i, tr(items[i][1])); return true; }
+            public boolean onPrepareActionMode(android.view.ActionMode m, android.view.Menu menu) { return false; }
+            public boolean onActionItemClicked(android.view.ActionMode m, android.view.MenuItem item) {
+                int i = item.getItemId() - 9000; if (i < 0 || i >= items.length) return false;
+                selectionAction(items[i][0]); m.finish(); return true;
+            }
+            public void onDestroyActionMode(android.view.ActionMode m) {}
+        };
+    }
+    void selectionAction(String what) {
+        int[] r = range(); String text = body.getText().toString(); String chosen = text.substring(Math.min(r[0], text.length()), Math.min(r[1], text.length()));
+        String plain = NotepadText.strip(chosen).replaceAll("\\{/?cor(:[a-z]+)?\\}|\\*\\*|__|~~|==", "").trim();
+        switch (what) {
+            case "color": {
+                String[] names = new String[NotepadDoc.COLOR_KEYS.length]; for (int i = 0; i < names.length; i++) names[i] = NotepadDoc.COLOR_NAMES[i];
+                new UiDialog.Builder(this).setTitle("Cor do texto").setItems(names, (d, i) -> applyEdit(NotepadText.color(body.getText().toString(), r[0], r[1], NotepadDoc.COLOR_KEYS[i]))).setNegativeButton("Cancelar", null).show(); return;
+            }
+            case "nocolor": { String t = text.substring(0, r[0]) + chosen.replaceAll("\\{/?cor(:[a-z]+)?\\}|\\*\\*|(?<![*])\\*(?![*])|__|~~|==", "") + text.substring(r[1]); undo.push(text); setBody(t, r[0], r[0] + chosen.replaceAll("\\{/?cor(:[a-z]+)?\\}|\\*\\*|(?<![*])\\*(?![*])|__|~~|==", "").length()); return; }
+            case "find": if (!plain.isEmpty()) BibleFind.find(this, plain, false, null); return;
+            case "search": if (!plain.isEmpty()) { int next = text.indexOf(chosen, r[1]); if (next < 0) next = text.indexOf(chosen); if (next >= 0 && next != r[0]) { body.requestFocus(); body.setSelection(next, next + chosen.length()); } else toast("Só aparece uma vez nesta nota."); } return;
+            case "speak": if (!plain.isEmpty()) { if (voice != null) voice.shutdown(); voice = SpeechEngines.create(this, st -> { if (st == TextToSpeech.SUCCESS && voice != null) voice.speak(plain, TextToSpeech.QUEUE_FLUSH, null, "sel"); }, null); } return;
+            case "newtask": if (!plain.isEmpty()) worker.execute(() -> { NotepadStore.Note target = null; for (NotepadStore.Note x : NotepadStore.all(this)) if (x.title.equals(tr("Tarefas")) && !x.locked) { target = x; break; } if (target == null) { target = new NotepadStore.Note(); target.title = tr("Tarefas"); target.body = ""; } target.body = (target.body.isEmpty() || target.body.endsWith("\n") ? target.body : target.body + "\n") + "[ ] " + plain.replace("\n", " "); NotepadStore.save(this, target); PlusUi.post(this, () -> toast("Tarefa criada em Tarefas.")); }); return;
+            default: tool(what);
+        }
     }
     LinearLayout formatPanel() {
         LinearLayout sheet = s.column(); sheet.setBackground(s.round(s.p.surface, 26)); sheet.setPadding(dp(14), dp(14), dp(14), dp(10)); sheet.setElevation(dp(8));
@@ -655,7 +703,7 @@ public final class NotepadActivity extends Activity {
         LinearLayout colors = s.row(); colors.setPadding(0, dp(10), 0, 0);
         for (int i = 0; i < NotepadDoc.COLOR_KEYS.length; i++) {
             final String key = NotepadDoc.COLOR_KEYS[i]; TextView a = s.text("A", 18, NotepadDoc.COLOR_VALUES[i], true); a.setGravity(Gravity.CENTER); a.setBackground(s.round((NotepadDoc.COLOR_VALUES[i] & 0xffffff) | 0x26000000, 12)); a.setContentDescription(tr("Cor") + " " + tr(NotepadDoc.COLOR_NAMES[i]));
-            a.setOnClickListener(v -> applyEdit(NotepadText.color(body.getText().toString(), body.getSelectionStart(), body.getSelectionEnd(), key))); Motion.touch(a);
+            a.setOnClickListener(v -> { int[] r = range(); applyEdit(NotepadText.color(body.getText().toString(), r[0], r[1], key)); }); Motion.touch(a);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1); lp.rightMargin = dp(6); colors.addView(a, lp);
         }
         sheet.addView(colors);
@@ -734,11 +782,23 @@ public final class NotepadActivity extends Activity {
     void setBody(String text, int start, int end) {
         applying = true; body.setText(text); body.setSelection(Math.max(0, Math.min(start, text.length())), Math.max(0, Math.min(end, text.length()))); applying = false; lastSnapshot = text; styleNow(); changed(); if (readMode) render();
     }
-    void applyEdit(NotepadText.Edit e) { if (e == null) return; undo.push(body.getText().toString()); redo.clear(); if (readMode) { readMode = false; showMode(); } setBody(e.text, e.start, e.end); body.requestFocus(); }
+    // ---- 5.65: the selection is kept when a format button is touched (before, the colour / bold went in empty)
+    int selA = -1, selB = -1; String selText = "";
+    final class NoteField extends EditText {
+        NoteField(Context c) { super(c); }
+        @Override protected void onSelectionChanged(int a, int b) { super.onSelectionChanged(a, b); if (a != b && a >= 0) { selA = Math.min(a, b); selB = Math.max(a, b); selText = getText().toString(); } }
+    }
+    /** The selection to format: the current one, the last one if it was lost on the way, or the word under the cursor. */
+    int[] range() {
+        String text = body.getText().toString(); int a = Math.max(0, body.getSelectionStart()), b = Math.max(0, body.getSelectionEnd());
+        if (a == b && selA >= 0 && selB <= text.length() && text.equals(selText)) { a = selA; b = selB; }
+        return new int[]{Math.min(a, b), Math.max(a, b)};
+    }
+    void applyEdit(NotepadText.Edit e) { if (e == null) { toast("Seleccione o texto (ou toque numa palavra) para o formatar."); return; } undo.push(body.getText().toString()); redo.clear(); if (readMode) { readMode = false; showMode(); } setBody(e.text, e.start, e.end); body.requestFocus(); }
     void tool(String what) {
         if (body == null) return;
         String text = body.getText().toString();
-        int a = Math.max(0, body.getSelectionStart()), b = Math.max(0, body.getSelectionEnd());
+        int[] sel = range(); int a = sel[0], b = sel[1];
         switch (what) {
             case "read": readMode = !readMode; showMode(); return;
             case "format": formatSheet.setVisibility(formatSheet.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); if (readMode) { readMode = false; showMode(); } return;

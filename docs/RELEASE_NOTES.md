@@ -1,3 +1,12 @@
+## Seeky 5.65.0
+
+Instale **Seeky_5.65.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
+
+- Notas: cor, negrito e itálico aplicam-se ao texto (sem {cor:…} nem ****); a nota abre para ler e toque
+  duas vezes para escrever; mais opções na barra da selecção.
+- Bíblia: Configurações (palavras de Jesus em cor, títulos, números, ecrã) e notificações (versículo do
+  dia, plano de leitura, passagem do domingo).
+
 ## Seeky 5.64.0
 
 No computador, o Seeky para Windows actualiza-se sozinho para a 5.64.0 (APK com o mesmo número).

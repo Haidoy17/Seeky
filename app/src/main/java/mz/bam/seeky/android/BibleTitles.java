@@ -42,7 +42,8 @@ final class BibleTitles extends SQLiteOpenHelper {
             try {
                 db.delete("titles", "source=?", new String[]{"" + source});
                 int n = BibleMyBible.titles(module, (b, ch, v, o, text) -> db.insertWithOnConflict("titles", null, row(source, b, ch, v, o, text), SQLiteDatabase.CONFLICT_REPLACE), stop);
-                if (n == 0) throw new java.io.IOException("Este módulo não tem títulos de secção (tabelas stories ou subheadings).");
+                int red = BibleMyBible.jesus(module, (b, ch, v, o, text) -> db.insertWithOnConflict("titles", null, row(source, b, ch, v, o, text), SQLiteDatabase.CONFLICT_REPLACE), stop); // 5.65
+                if (n == 0 && red == 0) throw new java.io.IOException("Este módulo não tem títulos de secção (tabelas stories ou subheadings).");
                 db.setTransactionSuccessful(); return n;
             } finally { db.endTransaction(); }
         }
@@ -50,11 +51,20 @@ final class BibleTitles extends SQLiteOpenHelper {
     /** Titles of some chapters of a book: "chapter:verse" → titles in order. */
     static Map<String, List<String>> chapters(Context c, long source, String book, int from, int to) {
         Map<String, List<String>> out = new HashMap<>();
-        try (BibleTitles t = new BibleTitles(c); Cursor r = t.getReadableDatabase().rawQuery("SELECT chapter,verse,value FROM titles WHERE source=? AND book=? AND chapter BETWEEN ? AND ? ORDER BY chapter,verse,ord", new String[]{"" + source, book, "" + from, "" + to})) {
+        try (BibleTitles t = new BibleTitles(c); Cursor r = t.getReadableDatabase().rawQuery("SELECT chapter,verse,value FROM titles WHERE source=? AND book=? AND chapter BETWEEN ? AND ? AND ord>=0 ORDER BY chapter,verse,ord", new String[]{"" + source, book, "" + from, "" + to})) {
             while (r.moveToNext()) out.computeIfAbsent(r.getInt(0) + ":" + r.getInt(1), k -> new ArrayList<>()).add(r.getString(2));
         } catch (Exception ignored) {}
         return out;
     }
-    static long count(Context c, long source) { try (BibleTitles t = new BibleTitles(c)) { return android.database.DatabaseUtils.longForQuery(t.getReadableDatabase(), "SELECT COUNT(*) FROM titles WHERE source=?", new String[]{"" + source}); } catch (Exception e) { return 0; } }
+    /** 5.65 · Words of Jesus in a chapter: verse → {start, end, start, end…} in the verse's text. */
+    static Map<Integer, int[]> red(Context c, long source, String book, int chapter) {
+        Map<Integer, int[]> out = new HashMap<>();
+        try (BibleTitles t = new BibleTitles(c); Cursor r = t.getReadableDatabase().rawQuery("SELECT verse,value FROM titles WHERE source=? AND book=? AND chapter=? AND ord=-1", new String[]{"" + source, book, "" + chapter})) {
+            while (r.moveToNext()) { String v = r.getString(1); if (!v.startsWith("J:")) continue; String[] parts = v.substring(2).split("[,-]"); int[] n = new int[parts.length - parts.length % 2]; for (int i = 0; i < n.length; i++) n[i] = Integer.parseInt(parts[i]); out.put(r.getInt(0), n); }
+        } catch (Exception ignored) {}
+        return out;
+    }
+    static boolean hasRed(Context c, long source) { try (BibleTitles t = new BibleTitles(c)) { return android.database.DatabaseUtils.longForQuery(t.getReadableDatabase(), "SELECT COUNT(*) FROM titles WHERE source=? AND ord=-1", new String[]{"" + source}) > 0; } catch (Exception e) { return false; } }
+    static long count(Context c, long source) { try (BibleTitles t = new BibleTitles(c)) { return android.database.DatabaseUtils.longForQuery(t.getReadableDatabase(), "SELECT COUNT(*) FROM titles WHERE source=? AND ord>=0", new String[]{"" + source}); } catch (Exception e) { return 0; } }
     static void delete(Context c, long source) { try (BibleTitles t = new BibleTitles(c)) { t.getWritableDatabase().delete("titles", "source=?", new String[]{"" + source}); } catch (Exception ignored) {} }
 }
