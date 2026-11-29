@@ -1,5 +1,14 @@
 # Registo de alterações
 
+## 5.64.0 — 2026-11-29 (Windows; Android só o número e as Novidades)
+
+- **Windows: gravar com as vozes do Edge em MP3, sem chave do Azure.** Em *livro › Gravar em MP3* com uma voz
+  do Edge escolhe-se **Gravar em tempo real**: o Edge lê o capítulo (a mesma voz natural da leitura) e o
+  Seeky grava o que ele diz, capítulo a capítulo, em MP3 com título, livro e número da faixa. No Windows 10
+  21H2+ e no Windows 11 grava só o som do Edge (outros sons do computador não entram); em Windows mais
+  antigos grava o som do computador, por isso convém não tocar outros sons. As pausas da leitura ficam;
+  o silêncio antes da primeira palavra não. Demora o mesmo que a leitura. O Azure Speech continua opcional,
+  para gravar mais depressa. O gravador (`seeky-captura.exe`, WASAPI) vem dentro do Seeky e só usa o Windows.
 ## 5.63.0 — 2026-11-29 (Android; Windows: citação nas notas e o número)
 
 - **Android: tarefas com hora e alarme.** Ao criar uma tarefa (ou tocando numa tarefa já criada) há

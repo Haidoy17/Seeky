@@ -10,8 +10,8 @@ android {
         applicationId 'mz.bam.seeky.v51'
         minSdk 26
         targetSdk 36
-        versionCode 5009000
-        versionName '5.63.0'
+        versionCode 5009100
+        versionName '5.64.0'
         manifestPlaceholders = [appLabel: 'Seeky']
     }
 

@@ -79,6 +79,10 @@ def main():
     run(['javac', '--release', '21', '-encoding', 'UTF-8', '-nowarn', '-proc:none', '-d', out / 'classes', '--module-path', os.pathsep.join(map(str, fxlinux)),
          '--add-modules', 'javafx.controls,javafx.web,javafx.media,javafx.swing', '-cp', cp] + sources)
     for r in (DESK / 'resources').iterdir(): shutil.copy(r, out / 'classes' / r.name)
+    # 5.64: o gravador do som do Edge (WASAPI) vai dentro do jar; o Seeky tira-o para %APPDATA%\Seeky\bin.
+    if shutil.which('x86_64-w64-mingw32-gcc'):
+        run(['x86_64-w64-mingw32-gcc', '-O2', '-municode', '-s', '-o', out / 'classes/seeky-captura.exe', DESK / 'launcher/seeky_captura.c', '-lole32'])
+    elif args.package: raise SystemExit('Falta o mingw-w64 para compilar o gravador do Edge (seeky-captura.exe).')
     app = out / 'app'; app.mkdir()
     with zipfile.ZipFile(app / 'seeky-desktop.jar', 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('META-INF/MANIFEST.MF', f'Manifest-Version: 1.0\nMain-Class: mz.bam.seeky.android.DeskLauncher\nImplementation-Version: {name}\n')
