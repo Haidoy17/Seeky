@@ -71,6 +71,12 @@ public class Notes565Test {
         r.prefs.edit().putBoolean("screen_on",true).apply();r.window();assertTrue((r.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0);
     }
 
+    @Test public void macCopiesInAUsxFolderAreSkipped()throws Exception{
+        assertTrue(BibleModuleWork.junk("USX_1/._GEN.usx"));assertTrue(BibleModuleWork.junk("__MACOSX/USX_1/GEN.usx"));assertFalse(BibleModuleWork.junk("USX_1/GEN.usx"));
+        byte[] apple={0,5,22,7,0,2,0,0,'M','a','c',' ','O','S',' ','X'};
+        assertFalse("um ficheiro binário com nome .usx não é USX",BibleUsx.isUsx(new java.io.ByteArrayInputStream(apple)));
+        assertTrue(BibleUsx.isUsx(new java.io.ByteArrayInputStream("\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?><usx version=\"3.0\"><book code=\"GEN\"/></usx>".getBytes("UTF-8"))));
+    }
     @Test public void theVerseOfTheDayArrives()throws Exception{
         bible();
         Calendar day=Calendar.getInstance();String ref=BibleDaily.verseOf(day);assertEquals(ref,BibleDaily.verseOf(day));

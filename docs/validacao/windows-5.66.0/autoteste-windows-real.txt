@@ -1,0 +1,3 @@
+CI Windows (windows-latest), run 46301233257, commit 6cf77c6 — sucesso
+Actualizar para 5.66.0, autoteste, Seeky.exe --self-test, reiniciar, 36 capturas, instalador = latest.json, desinstalar: sucesso.
+CI Android, run 46301233258: sucesso.
