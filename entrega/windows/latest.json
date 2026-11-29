@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009400,
-  "versionName": "5.67.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.67.0-app.zip",
-  "sha256": "73de3c9191909b559685a30d60adf3849c8e8a8b5f51494c15dea116c06ad8c5",
-  "bytes": 9457857,
+  "versionCode": 5009500,
+  "versionName": "5.68.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.68.0-app.zip",
+  "sha256": "c6d497e62168727f2dc8c374b5dc3fe6d8cf942eecc4123510eda7835913e80f",
+  "bytes": 9463620,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Número da versão 5.67.0 (as novidades desta versão são do telemóvel)."
+  "notes": "Bíblia com o novo visual (cápsula livro/capítulo, número grande, livros em grelha) e palavras de Jesus em cor, com a cor à escolha. Importe de novo a Bíblia para ver as palavras de Jesus."
 }

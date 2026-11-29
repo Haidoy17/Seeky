@@ -1,5 +1,14 @@
 # Registo de alterações
 
+## 5.68.0 — 2026-11-29 (Windows; Android só o número e as Novidades)
+
+- **Windows: Bíblia com o visual do telemóvel.** Livro e capítulo numa só cápsula (com grelha de livros
+  — Antigo e Novo Testamento — e de capítulos), o livro em maiúsculas espaçadas e o número do capítulo
+  grande na cor de destaque, "Capítulo x de y" com uma linha de progresso e títulos de secção na cor de
+  destaque.
+- **Windows: palavras de Jesus em cor** (MyBible `<J>`, USX `wj`, USFM `\\wj`), guardadas ao importar.
+  Em *Títulos e comentários*: *Palavras de Jesus em cor* e *Cor das palavras de Jesus* (Vermelho clássico,
+  Vinho, Azul, Verde-azulado, Roxo). Uma Bíblia já importada precisa de ser importada outra vez.
 ## 5.67.0 — 2026-11-29 (Android; Windows só o número)
 
 - **Ler a Bíblia com novo visual**: livro e capítulo numa só cápsula e a versão num botão contornado; uma

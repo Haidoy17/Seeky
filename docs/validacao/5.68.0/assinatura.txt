@@ -1,0 +1,21 @@
+Seeky 5.68.0 — assinatura
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=Haidoy Carlos Mautempo, O=Seeky, C=MZ
+Signer #1 certificate SHA-256 digest: 98ce323b08c5ccd02eae3c651423e68269e8d1ce0e0baf9a48efada560ce0e05
+Signer #1 certificate SHA-1 digest: d06073d4055517d4247d51d5039a4d0bb5cdd30e
+Signer #1 certificate MD5 digest: 0dff3187d3d8ccb84100d71a80a34e1f
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 4096
+Signer #1 public key SHA-256 digest: 8e5bf57a8d5c92ef0f0fa617c1eac7093f9597fc45d528e3ae0f0eaf16a98757
+Signer #1 public key SHA-1 digest: 977af704bf32692fe0781140cbe8f9d457e4d655
+Signer #1 public key MD5 digest: 3d838e485b4ed8e0688a934f0887485e
+zipalign -P 16: OK
+package: name='mz.bam.seeky.v51' versionCode='5009500' versionName='5.68.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+86759e386439f0b7c13ec1078faa46264ceb1b0137f229a669a3ef5e9a2b8fc7

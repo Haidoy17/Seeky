@@ -1,0 +1,3 @@
+CI Windows (windows-latest), run 46307389204, commit f83064f — sucesso
+Actualizar para 5.68.0, autoteste (41 verificações, palavras de Jesus guardadas), Seeky.exe --self-test, reiniciar, 37 capturas, instalador = latest.json, desinstalar: sucesso.
+CI Android, run 46307389197: sucesso.

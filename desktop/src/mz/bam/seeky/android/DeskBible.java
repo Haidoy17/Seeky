@@ -59,7 +59,14 @@ final class DeskBible {
         Runnable show = () -> { book = books.getValue(); chapter = chap.getValue(); d.store.put("bible_book", book); d.store.put("bible_chapter", chapter + ""); chapterView(bible, text); };
         books.setOnAction(e -> { int max = Math.max(1, chaptersOf(bible, books.getValue())); chap.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, max, 1)); show.run(); });
         chap.valueProperty().addListener((o, a, b) -> show.run());
-        HBox nav = DeskUi.row(books, chap, DeskUi.iconButton("back", "Capítulo anterior", () -> { if (chap.getValue() > 1) chap.decrement(); }), DeskUi.button("Seguinte", false, chap::increment), DeskUi.grow(),
+        // 5.67: book and chapter in one capsule (a grid of books, Antigo / Novo Testamento, and of chapters)
+        Button bookPick = new Button(books.getValue() + "  ▾"), chapterPick = new Button(chap.getValue() + "  ▾");
+        bookPick.getStyleClass().addAll("bible-capsule-book"); chapterPick.getStyleClass().add("bible-capsule-chapter");
+        bookPick.setOnAction(e -> bookGrid(books.getItems(), books.getValue(), b -> books.setValue(b)).show(bookPick, javafx.geometry.Side.BOTTOM, 0, 6));
+        chapterPick.setOnAction(e -> chapterGrid(Math.max(1, chaptersOf(bible, books.getValue())), chap.getValue(), n -> chap.getValueFactory().setValue(n)).show(chapterPick, javafx.geometry.Side.BOTTOM, 0, 6));
+        books.valueProperty().addListener((o, a, b) -> bookPick.setText(b + "  ▾")); chap.valueProperty().addListener((o, a, b) -> chapterPick.setText(b + "  ▾"));
+        HBox capsule = new HBox(0, bookPick, chapterPick); capsule.getStyleClass().add("bible-capsule");
+        HBox nav = DeskUi.row(capsule, DeskUi.iconButton("back", "Capítulo anterior", () -> { if (chap.getValue() > 1) chap.decrement(); }), DeskUi.button("Seguinte", false, chap::increment), DeskUi.grow(),
             DeskUi.iconButton("speaker", "Ouvir o capítulo", () -> DeskSpeech.toggle(d, plainChapter(bible))), DeskUi.button("Marcar como lido", false, () -> { d.study.markRead(book, chapter); d.status(book + " " + chapter + " marcado como lido hoje."); }));
         page.getChildren().addAll(nav, text);
         chapterView(bible, text);
@@ -73,7 +80,14 @@ final class DeskBible {
     /** The chapter with its section titles and, beside it, the comments of the chosen commentary. */
     void chapterView(long bible, VBox box) {
         box.getChildren().clear(); firstTarget = null;
-        Label h = DeskUi.title(book + " " + chapter); box.getChildren().add(h);
+        // 5.67: the book in spaced capitals, the chapter number large in the accent colour
+        Label bookName = new Label(spaced(book.toUpperCase(Locale.ROOT))); bookName.getStyleClass().add("chapter-book");
+        Label number = new Label(String.valueOf(chapter)); number.getStyleClass().add("chapter-number");
+        int last = Math.max(1, chaptersOf(bible, book));
+        Label of = new Label("Capítulo " + chapter + " de " + last); of.getStyleClass().add("chapter-of");
+        Region bar = new Region(); bar.getStyleClass().add("chapter-progress"); bar.setPrefHeight(3); bar.setMaxWidth(260 * chapter / (double) last); bar.setPrefWidth(260 * chapter / (double) last);
+        StackPane track = new StackPane(bar); track.getStyleClass().add("chapter-track"); track.setMaxWidth(260); track.setPrefHeight(3); StackPane.setAlignment(bar, javafx.geometry.Pos.CENTER_LEFT);
+        VBox head = new VBox(2, bookName, number, of, track); head.setAlignment(javafx.geometry.Pos.CENTER); head.setPadding(new Insets(6, 0, 10, 0)); box.getChildren().add(head);
         TextFlow flow = new TextFlow(); flow.getStyleClass().add("scripture"); flow.setLineSpacing(6);
         boolean showTitles = !"0".equals(d.store.get("show_titles", "1")), showComments = !"0".equals(d.store.get("show_comments", "1"));
         long commentary = showComments ? commentary() : 0;
@@ -83,7 +97,13 @@ final class DeskBible {
             List<Object[]> verses = d.store.chapter(bible, book, chapter);
             if (verses.isEmpty()) { box.getChildren().add(DeskUi.muted("Este capítulo não está nesta Bíblia.")); return; }
             Map<Integer, List<String>> heads = new HashMap<>();
-            if (showTitles) for (Object[] t : d.store.rows("SELECT verse,text FROM titles WHERE bible=? AND book=? AND chapter=? ORDER BY verse,ord", bible, book, chapter)) heads.computeIfAbsent(((Number) t[0]).intValue(), k -> new ArrayList<>()).add(t[1] + "");
+            if (showTitles) for (Object[] t : d.store.rows("SELECT verse,text FROM titles WHERE bible=? AND book=? AND chapter=? AND ord>=0 ORDER BY verse,ord", bible, book, chapter)) heads.computeIfAbsent(((Number) t[0]).intValue(), k -> new ArrayList<>()).add(t[1] + "");
+            Map<Integer, int[]> red = new HashMap<>();
+            if (!"0".equals(d.store.get("show_jesus", "1"))) for (Object[] t : d.store.rows("SELECT verse,text FROM titles WHERE bible=? AND book=? AND chapter=? AND ord=-1", bible, book, chapter)) {
+                String v = t[1] + ""; if (!v.startsWith("J:")) continue; String[] parts = v.substring(2).split("[,-]"); int[] n = new int[parts.length - parts.length % 2];
+                try { for (int i = 0; i < n.length; i++) n[i] = Integer.parseInt(parts[i]); red.put(((Number) t[0]).intValue(), n); } catch (NumberFormatException ignored) {}
+            }
+            String jesus = JESUS[Math.max(0, Math.min(JESUS.length - 1, parse(d.store.get("jesus_color", "0"))))];
             boolean first = true;
             for (Object[] v : verses) {
                 final int num = ((Number) v[0]).intValue(); final String body = v[1] + "";
@@ -92,10 +112,19 @@ final class DeskBible {
                 }
                 Text n = new Text((first ? "" : " ") + num + " "); n.getStyleClass().add("verse-number");
                 Text t = new Text(body); t.getStyleClass().add("verse-text");
+                int[] words = red.get(num); List<Text> pieces = new ArrayList<>();
+                if (words != null) { // 5.67: the words of Jesus in their own colour
+                    int at = 0;
+                    for (int k = 0; k + 1 < words.length; k += 2) { int a = Math.max(at, Math.min(words[k], body.length())), z = Math.min(words[k + 1], body.length()); if (z <= a) continue;
+                        if (a > at) { Text p = new Text(body.substring(at, a)); p.getStyleClass().add("verse-text"); pieces.add(p); }
+                        Text j = new Text(body.substring(a, z)); j.getStyleClass().addAll("verse-text", "verse-jesus"); j.setStyle("-fx-fill: " + jesus + ";"); pieces.add(j); at = z; }
+                    if (at < body.length()) { Text p = new Text(body.substring(at)); p.getStyleClass().add("verse-text"); pieces.add(p); }
+                }
                 boolean target = book.equals(targetBook) && chapter == targetChapter && targetFrom > 0 && num >= targetFrom && num <= Math.max(targetFrom, targetTo);
                 if (target) { t.getStyleClass().add("verse-target"); n.getStyleClass().add("verse-target-number"); if (firstTarget == null) firstTarget = n; }
                 t.setOnMouseClicked(e -> verseMenu(num, body).show(t, e.getScreenX(), e.getScreenY()));
-                flow.getChildren().addAll(n, t);
+                if (pieces.isEmpty()) flow.getChildren().addAll(n, t);
+                else { flow.getChildren().add(n); for (Text p : pieces) { if (target) p.getStyleClass().add("verse-target"); p.setOnMouseClicked(e -> verseMenu(num, body).show(p, e.getScreenX(), e.getScreenY())); flow.getChildren().add(p); } }
                 List<Object[]> mine = new ArrayList<>(); for (Object[] cm : comments) if (covers(cm, chapter, num)) mine.add(cm);
                 if (!mine.isEmpty()) {
                     Text mark = new Text(" ✎"); mark.getStyleClass().add("verse-comment"); Tooltip.install(mark, new Tooltip("Comentário"));
@@ -113,6 +142,33 @@ final class DeskBible {
         HBox both = new HBox(14, card, side); box.getChildren().add(both);
     }
     Text firstTarget;
+    static final String[] JESUS = {"#d32f2f", "#9b1b30", "#1565c0", "#00796b", "#7b1fa2"};
+    static final String[] JESUS_NAMES = {"Vermelho clássico", "Vinho", "Azul", "Verde-azulado", "Roxo"};
+    static int parse(String n) { try { return Integer.parseInt(n.trim()); } catch (Exception e) { return 0; } }
+    static String spaced(String s) { StringBuilder b = new StringBuilder(); for (int i = 0; i < s.length(); i++) { if (i > 0 && s.charAt(i) != ' ' && s.charAt(i - 1) != ' ') b.append('\u2009'); b.append(s.charAt(i)); } return b.toString(); }
+    /** A popup is its own window: it takes the theme of the Seeky window (colours and the -seeky-… values). */
+    void themed(Region r) { r.getStyleClass().addAll("root-pane", DeskThemes.current != null && DeskThemes.current.light ? "light" : "dark"); if (DeskThemes.current != null) r.setStyle(DeskThemes.current.css()); }
+    /** 5.67: the books as tiles, Antigo / Novo Testamento. */
+    ContextMenu bookGrid(List<String> books, String current, java.util.function.Consumer<String> chosen) {
+        ContextMenu menu = new ContextMenu(); VBox all = new VBox(8); all.setPadding(new Insets(10)); themed(all); all.getStyleClass().add("bible-grid");
+        List<String> canon = BibleReferences.books(true); int nt = canon.indexOf("Mateus");
+        for (int part = 0; part < 2; part++) {
+            javafx.scene.layout.FlowPane tiles = new javafx.scene.layout.FlowPane(6, 6); tiles.setPrefWrapLength(560);
+            for (String b : books) { int at = canon.indexOf(b); if ((at >= 0 && nt >= 0 && at >= nt ? 1 : 0) != part) continue;
+                Button t = new Button(b); t.getStyleClass().add(b.equals(current) ? "bible-tile-on" : "bible-tile"); t.setPrefWidth(132); t.setOnAction(e -> { menu.hide(); chosen.accept(b); }); tiles.getChildren().add(t); }
+            if (tiles.getChildren().isEmpty()) continue;
+            Label h = new Label(part == 0 ? "ANTIGO TESTAMENTO" : "NOVO TESTAMENTO"); h.getStyleClass().add("bible-grid-head");
+            all.getChildren().addAll(h, tiles);
+        }
+        ScrollPane sp = new ScrollPane(all); sp.setFitToWidth(true); sp.setPrefViewportWidth(580); sp.setPrefViewportHeight(Math.min(520, 60 + books.size() / 4 * 42 + 90)); sp.getStyleClass().add("bible-grid-scroll");
+        CustomMenuItem item = new CustomMenuItem(sp, false); menu.getItems().add(item); return menu;
+    }
+    ContextMenu chapterGrid(int last, int current, java.util.function.IntConsumer chosen) {
+        ContextMenu menu = new ContextMenu(); javafx.scene.layout.FlowPane tiles = new javafx.scene.layout.FlowPane(6, 6); tiles.setPrefWrapLength(360); tiles.setPadding(new Insets(10)); themed(tiles); tiles.getStyleClass().add("bible-grid");
+        for (int n = 1; n <= last; n++) { final int c = n; Button t = new Button(String.valueOf(n)); t.getStyleClass().add(n == current ? "bible-tile-on" : "bible-tile"); t.setPrefWidth(52); t.setOnAction(e -> { menu.hide(); chosen.accept(c); }); tiles.getChildren().add(t); }
+        ScrollPane sp = new ScrollPane(tiles); sp.setFitToWidth(true); sp.setPrefViewportWidth(380); sp.setPrefViewportHeight(Math.min(420, 30 + (last / 6 + 1) * 44)); sp.getStyleClass().add("bible-grid-scroll");
+        menu.getItems().add(new CustomMenuItem(sp, false)); return menu;
+    }
     /** Scrolls the page so the marked verse is in view (after the page is laid out). */
     void reveal(ScrollPane scroll) {
         javafx.application.Platform.runLater(() -> javafx.application.Platform.runLater(() -> {
@@ -190,12 +246,15 @@ final class DeskBible {
             int[] stored = {0};
             BibleText.Sink sink = (b, c, v, t) -> { insert.setLong(1, id); insert.setString(2, b); insert.setInt(3, c); insert.setInt(4, v); insert.setString(5, t); insert.addBatch(); if (++stored[0] % 2000 == 0) insert.executeBatch(); };
             boolean mybible = head(f).startsWith("SQLite format 3");
+            // 5.67: words of Jesus (MyBible <J>, USX wj, USFM \\wj) kept beside the titles, order -1, "J:a-b,…"
+            PreparedStatement red = db.prepareStatement("INSERT OR REPLACE INTO titles(bible,book,chapter,verse,ord,text) VALUES(?,?,?,?,-1,?)");
+            BibleText.RED.set((b, c, v, r) -> { red.setLong(1, id); red.setString(2, b); red.setInt(3, c); red.setInt(4, v); red.setString(5, "J:" + r); red.addBatch(); });
             if (mybible) DeskMyBible.read(f, sink, stop);
             else if (name.endsWith(".usx") || name.endsWith(".xml")) { try (InputStream in = new FileInputStream(f)) { BibleUsx.read(in, sink, stop, () -> {}); } }
             else if (name.endsWith(".epub")) { try (BookArchive book = new BookArchive(f, true)) { BiblePlainText parser = new BiblePlainText(sink); for (int part = 0; part < book.chapters.size(); part++) BibleEpubText.read(book, part, parser, stop, () -> {}); parser.flush(); } }
             else if (name.endsWith(".zip")) { try (ZipFile zip = new ZipFile(f)) { for (java.util.Enumeration<? extends java.util.zip.ZipEntry> e = zip.entries(); e.hasMoreElements(); ) { java.util.zip.ZipEntry z = e.nextElement(); String base = z.getName().substring(z.getName().lastIndexOf('/') + 1); boolean junk = base.startsWith(".") || z.getName().contains("__MACOSX/"); /* 5.66: the "._GEN.usx" copies of macOS are not USX */ if (!junk && z.getName().toLowerCase(Locale.ROOT).endsWith(".usx")) { boolean usx; try (InputStream probe = zip.getInputStream(z)) { usx = BibleUsx.isUsx(probe); } if (usx) try (InputStream in = zip.getInputStream(z)) { BibleUsx.read(in, sink, stop, () -> {}); } } } } }
             else BibleEncoding.parse(() -> new FileInputStream(f), sink, () -> { insert.clearBatch(); stored[0] = 0; try (PreparedStatement del = db.prepareStatement("DELETE FROM verses WHERE bible=?")) { del.setLong(1, id); del.executeUpdate(); } }, stop);
-            insert.executeBatch(); insert.close();
+            insert.executeBatch(); insert.close(); red.executeBatch(); red.close(); BibleText.RED.remove();
             long n = store.count("SELECT COUNT(*) FROM verses WHERE bible=?", id);
             if (n == 0) throw new IOException("Nenhum versículo reconhecido neste ficheiro.");
             if (mybible) {
@@ -206,7 +265,7 @@ final class DeskBible {
             if (mybible) { File com = DeskMyBible.companion(f, "commentaries"); if (com != null) try { commentsInto(store, com, stop); } catch (Exception ignored) {} }
             return (int) n;
         } catch (Exception e) { db.rollback(); throw e; }
-        finally { db.setAutoCommit(true); }
+        finally { db.setAutoCommit(true); BibleText.RED.remove(); }
     }
     /** Section titles of a MyBible module (or a .subheadings module) into a Bible; returns how many. */
     static int titlesInto(DeskStore store, long bible, File f, java.util.function.BooleanSupplier stop) throws Exception {
@@ -267,7 +326,11 @@ final class DeskBible {
         comments.setOnAction(e -> { d.store.put("show_comments", comments.isSelected() ? "1" : "0"); d.open("bible"); });
         MenuItem loadT = new MenuItem("Carregar títulos (MyBible)…"); loadT.setOnAction(e -> loadTitles(bible));
         MenuItem loadC = new MenuItem("Carregar comentários (MyBible)…"); loadC.setOnAction(e -> loadComments());
-        m.getItems().addAll(titles, comments, new SeparatorMenuItem(), loadT, loadC);
+        CheckMenuItem jesus = new CheckMenuItem("Palavras de Jesus em cor"); jesus.setSelected(!"0".equals(d.store.get("show_jesus", "1")));
+        jesus.setOnAction(e -> { d.store.put("show_jesus", jesus.isSelected() ? "1" : "0"); d.open("bible"); });
+        Menu colour = new Menu("Cor das palavras de Jesus"); ToggleGroup cg = new ToggleGroup(); int chosenColour = parse(d.store.get("jesus_color", "0"));
+        for (int i = 0; i < JESUS.length; i++) { final int k = i; RadioMenuItem r = new RadioMenuItem(JESUS_NAMES[i]); r.setToggleGroup(cg); r.setSelected(i == chosenColour); Region dot = new Region(); dot.setPrefSize(12, 12); dot.setStyle("-fx-background-color: " + JESUS[i] + "; -fx-background-radius: 6;"); r.setGraphic(dot); r.setOnAction(e -> { d.store.put("jesus_color", k + ""); d.open("bible"); }); colour.getItems().add(r); }
+        m.getItems().addAll(titles, comments, jesus, colour, new SeparatorMenuItem(), loadT, loadC);
         try {
             List<Object[]> all = d.store.rows("SELECT id,title FROM commentaries ORDER BY created"); long chosen = commentary();
             if (all.size() > 1) { m.getItems().add(new SeparatorMenuItem()); ToggleGroup g = new ToggleGroup(); for (Object[] r : all) { RadioMenuItem i = new RadioMenuItem("Comentário: " + r[1]); i.setToggleGroup(g); i.setSelected(((Number) r[0]).longValue() == chosen); i.setOnAction(e -> { d.store.put("commentary", r[0] + ""); d.open("bible"); }); m.getItems().add(i); } }

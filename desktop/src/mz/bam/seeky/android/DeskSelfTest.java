@@ -21,7 +21,7 @@ final class DeskSelfTest {
             s.execute("CREATE TABLE books(book_number NUMERIC,short_name TEXT,long_name TEXT)");
             s.execute("INSERT INTO books VALUES(10,'Gn','Génesis'),(230,'Sl','Salmos'),(500,'Jo','João')");
             s.execute("CREATE TABLE verses(book_number NUMERIC,chapter NUMERIC,verse NUMERIC,text TEXT)");
-            s.execute("INSERT INTO verses VALUES(10,1,1,'No princípio, Deus criou os céus e a terra.'),(10,1,2,'A terra estava sem forma e vazia; havia trevas sobre a face do abismo.'),(10,1,3,'Deus disse: <i>Haja luz</i>. E houve luz.'),(10,1,4,'Deus viu que a luz era boa e separou a luz das trevas.'),(10,1,5,'Chamou à luz Dia e às trevas Noite.'),(10,1,26,'Deus disse: Façamos o homem à nossa imagem.'),(10,1,27,'Deus criou o homem à sua imagem.'),(230,23,1,'O Senhor é o meu pastor; nada me faltará.'),(230,23,2,'Faz-me descansar em verdes pastos.'),(500,3,16,'Porque Deus amou o mundo de tal maneira que deu o seu Filho unigénito.')");
+            s.execute("INSERT INTO verses VALUES(10,1,1,'No princípio, Deus criou os céus e a terra.'),(10,1,2,'A terra estava sem forma e vazia; havia trevas sobre a face do abismo.'),(10,1,3,'Deus disse: <i>Haja luz</i>. E houve luz.'),(10,1,4,'Deus viu que a luz era boa e separou a luz das trevas.'),(10,1,5,'Chamou à luz Dia e às trevas Noite.'),(10,1,26,'Deus disse: Façamos o homem à nossa imagem.'),(10,1,27,'Deus criou o homem à sua imagem.'),(230,23,1,'O Senhor é o meu pastor; nada me faltará.'),(230,23,2,'Faz-me descansar em verdes pastos.'),(500,3,16,'<J>Porque Deus amou o mundo de tal maneira que deu o seu Filho unigénito.</J>')");
             s.execute("CREATE TABLE stories(book_number NUMERIC,chapter NUMERIC,verse NUMERIC,order_if_several NUMERIC,title TEXT)");
             s.execute("INSERT INTO stories VALUES(10,1,1,0,'A criação'),(10,1,26,0,'A criação do ser humano'),(230,23,1,0,'O Senhor é o meu pastor'),(500,3,16,0,'O amor de Deus')");
         }
@@ -211,9 +211,17 @@ final class DeskSelfTest {
                 s.update("INSERT INTO notes(title,body,created,updated) VALUES(?,?,?,?)", "Nota", "Ver João 3:16", 1, 1); check(s.count("SELECT COUNT(*) FROM notes") == 1, "guardar nota");
                 // MyBible: títulos de secção (stories) e o módulo de comentários ao lado.
                 int verses = DeskBible.importFile(s, myBible(home), "Exemplo MyBible", () -> false); long mb = s.bible();
-                check(verses == 10 && s.count("SELECT COUNT(*) FROM titles WHERE bible=?", mb) == 4 && s.count("SELECT COUNT(*) FROM comments") == 3
+                check(verses == 10 && s.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord>=0", mb) == 4 && s.count("SELECT COUNT(*) FROM comments") == 3
                     && s.rows("SELECT text FROM comments WHERE chapter=1 AND verse=1").get(0)[0].toString().equals("No princípio: o início de tudo o que existe.\nDeus é o Criador.")
                     && s.rows("SELECT text FROM titles WHERE book='Génesis' AND verse=26").get(0)[0].equals("A criação do ser humano"), "Bíblia MyBible com títulos e comentários");
+                // 5.67: palavras de Jesus (MyBible <J>, USX wj) guardadas com o sítio no versículo; o texto fica limpo.
+                { String j = s.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord=-1 AND book='João' AND chapter=3 AND verse=16", mb) == 1 ? s.rows("SELECT text FROM titles WHERE bible=? AND ord=-1", mb).get(0)[0] + "" : "";
+                  String v = s.rows("SELECT text FROM verses WHERE bible=? AND book='João' AND verse=16", mb).get(0)[0] + "";
+                  File usx = new File(home, "JHN.usx"); Files.write(usx.toPath(), "<?xml version=\"1.0\" encoding=\"utf-8\"?><usx version=\"3.0\"><book code=\"JHN\" style=\"id\"/><chapter number=\"14\" style=\"c\"/><para style=\"p\"><verse number=\"6\" style=\"v\"/>Respondeu-lhe Jesus: <char style=\"wj\">Eu sou o caminho.</char></para></usx>".getBytes(StandardCharsets.UTF_8));
+                  long keep = s.bible(); DeskBible.importFile(s, usx, "USX wj", () -> false); long ux = s.bible(); String jr = s.rows("SELECT text FROM titles WHERE bible=? AND ord=-1", ux).get(0)[0] + ""; String uv = s.rows("SELECT text FROM verses WHERE bible=?", ux).get(0)[0] + "";
+                  int[] ab = Arrays.stream(jr.substring(2).split("-")).mapToInt(Integer::parseInt).toArray();
+                  s.update("DELETE FROM verses WHERE bible=?", ux); s.update("DELETE FROM titles WHERE bible=?", ux); s.update("DELETE FROM bibles WHERE id=?", ux); s.put("bible", keep + "");
+                  check(j.equals("J:0-" + v.length()) && !v.contains("\u0001") && uv.substring(ab[0], ab[1]).equals("Eu sou o caminho."), "palavras de Jesus guardadas (MyBible e USX): " + j + " · " + jr); }
                 // 5.60: um trecho (por outras palavras) encontra o versículo na Bíblia do computador.
             { BibleFinder.forget(); BibleFinder f = DeskFindPassage.finder(s); List<BibleFinder.Hit> h = f == null ? Collections.emptyList() : f.find("Deus disse que houvesse luz e houve luz", 3);
               check(!h.isEmpty() && h.get(0).title().equals("Génesis 1:3") && BibleFinder.confident(h) && !h.get(0).text.contains("<i>") && BibleFinder.aiAnswer("1. Génesis 1:3").get(0).title.equals("Génesis 1:3"), "encontrar a passagem por um trecho" + (h.isEmpty() ? "" : ": " + h.get(0).title())); }
