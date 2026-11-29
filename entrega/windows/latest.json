@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009100,
-  "versionName": "5.64.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.64.0-app.zip",
-  "sha256": "1dfe8210fb2edeecec88a582f04f89ddff9428ce5c67a40b144a257bfaa9e22e",
-  "bytes": 9454906,
+  "versionCode": 5009200,
+  "versionName": "5.65.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.65.0-app.zip",
+  "sha256": "9c587b72e453af690d229fee36bc5353853caf931e3f4953a447a113be910494",
+  "bytes": 9455699,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "As vozes naturais do Edge gravam-se em MP3 sem chave do Azure: o Edge lê o capítulo e o Seeky grava em tempo real (livro › Gravar em MP3)."
+  "notes": "Número da versão 5.65.0 (as novidades desta versão são do telemóvel)."
 }

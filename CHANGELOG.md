@@ -1,5 +1,24 @@
 # Registo de alterações
 
+## 5.65.0 — 2026-11-29 (Android; Windows só o número)
+
+- **Notas: cor, negrito e itálico corrigidos.** Ao escolher uma cor ou um estilo, a selecção perdia-se pelo
+  caminho e ficavam marcas vazias à vista (`{cor:azul}{/cor}`, `****`). Agora o Seeky lembra-se da
+  selecção; sem selecção, formata a palavra onde está o cursor; nunca deixa marcas vazias, e as que notas
+  antigas já tinham desaparecem ao abrir.
+- **Notas: abrir para ler.** Uma nota existente abre sem teclado — pode seleccionar, formatar, marcar
+  tarefas e abrir passagens; **toque duas vezes** no texto para escrever nesse ponto. Ao voltar à nota,
+  volta a ficar só para ler.
+- **Notas: mais na barra da selecção** (junto a Cortar/Copiar/Partilhar): Negrito, Itálico, Sublinhar,
+  Realçar, Cor…, Riscar, Citação, Tarefa, Lista, Título, Limpar formato, Encontrar passagem, Procurar na
+  nota, Ler em voz alta e Criar tarefa.
+- **Bíblia › ⋮ › Configurações**: remover espaço inicial, número do versículo sobrescrito ou do tamanho do
+  texto, remover títulos, **palavras de Jesus em cor** (vermelho clássico, vinho, azul, verde-azulado,
+  roxo — nas Bíblias MyBible que as marcam; uma Bíblia já importada precisa de ser importada outra vez),
+  ícone 💬 dos comentários, ocultar menus ao rolar, tela ligada e tela cheia.
+- **Notificações da Bíblia**: versículo do dia à hora escolhida, lembrete do plano de leitura (20h00, com os
+  capítulos de hoje) e passagem do domingo de manhã; tocar abre Ler a Bíblia no versículo.
+- Windows: só o número da versão.
 ## 5.64.0 — 2026-11-29 (Windows; Android só o número e as Novidades)
 
 - **Windows: gravar com as vozes do Edge em MP3, sem chave do Azure.** Em *livro › Gravar em MP3* com uma voz

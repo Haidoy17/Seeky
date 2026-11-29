@@ -22,7 +22,10 @@ public final class NotepadText538Test {
         NotepadText.Edit back = NotepadText.wrap(e.text, e.start, e.end, "**");
         check(back.text.equals("graça e paz"), "segundo toque tira o negrito");
         NotepadText.Edit empty = NotepadText.wrap("abc", 3, 3, "==");
-        check(empty.text.equals("abc====") && empty.start == 5, "sem selecção: cursor entre as marcas");
+        check(empty.text.equals("==abc==") && empty.start == 2 && empty.end == 5, "5.65: sem selecção, a palavra do cursor");
+        check(NotepadText.wrap("a  b", 2, 2, "**") == null && NotepadText.color("a  b", 2, 2, "azul") == null, "5.65: nunca marcas vazias");
+        check(NotepadText.color("Temos que ter", 3, 3, "azul").text.equals("{cor:azul}Temos{/cor} que ter"), "5.65: cor na palavra do cursor");
+        check(NotepadText.clean("Temos{cor:azul}{/cor} que **** ter **sim**").equals("Temos que  ter **sim**"), "5.65: marcas vazias antigas saem");
         NotepadText.Edit list = NotepadText.prefix("um\ndois\ntrês", 0, 6, "- ");
         check(list.text.equals("- um\n- dois\ntrês"), "lista nas linhas seleccionadas: " + list.text);
         check(NotepadText.prefix(list.text, 0, 8, "- ").text.equals("um\ndois\ntrês"), "tirar a lista");

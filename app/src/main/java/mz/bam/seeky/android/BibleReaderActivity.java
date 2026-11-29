@@ -72,7 +72,16 @@ public final class BibleReaderActivity extends Activity {
         source = getSharedPreferences("seeky", 0).getLong("bible_quick_source", -1); second = prefs.getLong("second", -1);
         Intent i = getIntent();
         if (i.hasExtra("book")) { book = i.getStringExtra("book"); chapter = Math.max(1, i.getIntExtra("chapter", 1)); target = i.getIntExtra("verse", 0); targetTo = Math.max(target, i.getIntExtra("verse_to", target)); }
-        build(); load();
+        build(); load(); window();
+    }
+    /** 5.65: Tela ligada, Tela cheia. */
+    void window() {
+        if (prefs.getBoolean("screen_on", false)) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (Build.VERSION.SDK_INT >= 30 && getWindow().getInsetsController() != null) {
+            android.view.WindowInsetsController w = getWindow().getInsetsController();
+            if (prefs.getBoolean("full_screen", false)) { w.hide(android.view.WindowInsets.Type.systemBars()); w.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
+            else w.show(android.view.WindowInsets.Type.systemBars());
+        }
     }
     @Override protected void onPause() { super.onPause(); prefs.edit().putString("book", book).putInt("chapter", chapter).apply(); }
     @Override protected void onDestroy() { quiet(); UiDialog.dismissAll(this); super.onDestroy(); }
@@ -109,7 +118,16 @@ public final class BibleReaderActivity extends Activity {
         FrameLayout.LayoutParams la = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END); la.setMargins(0, 0, dp(14), dp(18)); stage.addView(after, la);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root); paint(root);
+        // 5.65: "Ocultar menus ao rolar": the top bar and ‹ › go away while reading down and come back going up.
+        topBar = bar;
+        firstScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (!prefs.getBoolean("hide_menus", true)) return;
+            boolean hide = y > oy + 4 && y > dp(80), show = y < oy - 4 || y < dp(40);
+            if (hide && topBar.getVisibility() == View.VISIBLE) { topBar.setVisibility(View.GONE); before.animate().alpha(0f); after.animate().alpha(0f); }
+            else if (show && topBar.getVisibility() != View.VISIBLE) { topBar.setVisibility(View.VISIBLE); before.animate().alpha(1f); after.animate().alpha(1f); }
+        });
     }
+    View topBar;
     TextView page(ScrollView scroll) {
         TextView t = new TextView(this); t.setPadding(dp(20), dp(10), dp(20), dp(96)); t.setLineSpacing(dp(3), 1.18f);
         t.setMovementMethod(LinkMovementMethod.getInstance()); t.setHighlightColor(Color.TRANSPARENT);
@@ -165,11 +183,17 @@ public final class BibleReaderActivity extends Activity {
                     if (other > 0 && other != chosen) two = db.rows("bible_verses", "source=? AND book=? AND chapter=?", new String[]{"" + other, bk, "" + c}, "verse", 400);
                 }
             }
-            Map<String, List<String>> heads = chosen > 0 ? BibleTitles.chapters(this, chosen, bk, c, c) : new HashMap<>();
+            Map<String, List<String>> heads = chosen > 0 && !prefs.getBoolean("no_titles", false) ? BibleTitles.chapters(this, chosen, bk, c, c) : new HashMap<>();
+            Map<Integer, int[]> jesus = chosen > 0 && prefs.getBoolean("jesus", true) ? BibleTitles.red(this, chosen, bk, c) : new HashMap<>();
+            List<BibleComments.Comment> comments = prefs.getBoolean("note_icons", true) ? BibleComments.chapters(this, bk, c, c) : new ArrayList<>();
             final long picked = chosen; final int last = max; final String fb = bk; final int fc = c; final List<StudyStore.Row> a1 = one, a2 = two;
-            PlusUi.post(this, () -> { if (token == serial && !isFinishing()) show(found, names, picked, fb, fc, last, a1, a2, heads); });
+            PlusUi.post(this, () -> { if (token == serial && !isFinishing()) { red = jesus; notes = comments; show(found, names, picked, fb, fc, last, a1, a2, heads); } });
         });
     }
+    Map<Integer, int[]> red = new HashMap<>(); List<BibleComments.Comment> notes = new ArrayList<>();
+    static final int[] JESUS = {0xffd32f2f, 0xff9b1b30, 0xff1565c0, 0xff00796b, 0xff7b1fa2};
+    static final String[] JESUS_NAMES = {"Vermelho clássico", "Vinho", "Azul", "Verde-azulado", "Roxo"};
+    int jesusColor() { int c = JESUS[Math.max(0, Math.min(JESUS.length - 1, prefs.getInt("jesus_color", 0)))]; return night() ? ThemeColors.blend(c, 0xffffffff, .35f) : c; }
     String name(long id) { for (StudyStore.Row s : sources) if (s.id() == id) return s.s("title"); return ""; }
     static String shortName(String title) { String t = title.trim(); java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\(([A-Z0-9]{2,8})\\)").matcher(t); if (m.find()) return m.group(1); return t.length() > 18 ? t.substring(0, 17) + "…" : t; }
 
@@ -214,11 +238,21 @@ public final class BibleReaderActivity extends Activity {
             }
             if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') out.append(verseByVerse ? "\n" : " ");
             int start = out.length();
-            out.append(String.valueOf(v)); out.setSpan(new SuperscriptSpan(), start, out.length(), 0); out.setSpan(new RelativeSizeSpan(.62f), start, out.length(), 0); out.setSpan(new ForegroundColorSpan(accent()), start, out.length(), 0); out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), 0);
-            out.append(' '); int body = out.length(); out.append(value); int end = out.length();
+            out.append(String.valueOf(v));
+            if (prefs.getBoolean("superscript", true)) { out.setSpan(new SuperscriptSpan(), start, out.length(), 0); out.setSpan(new RelativeSizeSpan(.62f), start, out.length(), 0); } // 5.65: or as big as the text
+            out.setSpan(new ForegroundColorSpan(accent()), start, out.length(), 0); out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), 0);
+            if (!prefs.getBoolean("no_space", false)) out.append(' '); // 5.65: "Remover espaço inicial"
+            int body = out.length(); out.append(value); int end = out.length();
+            int[] jw = main ? red.get(v) : null; // 5.65: Palavras de Jesus
+            if (jw != null) for (int k = 0; k + 1 < jw.length; k += 2) if (jw[k] >= 0 && jw[k + 1] <= value.length() && jw[k] < jw[k + 1]) out.setSpan(new ForegroundColorSpan(jesusColor()), body + jw[k], body + jw[k + 1], 0);
+            if (main && !notes.isEmpty()) for (BibleComments.Comment m : notes) if (m.anchor(chapter) == v && chapter >= m.chapter && chapter <= m.chapterTo) {
+                int at = out.length(); out.append(" 💬"); final BibleComments.Comment cm = m;
+                out.setSpan(new ClickableSpan() { @Override public void onClick(View w) { new UiDialog.Builder(BibleReaderActivity.this).setTitle(cm.where()).setMessage(cm.text).setPositiveButton("Fechar", null).show(); } @Override public void updateDrawState(TextPaint p) { p.setColor(accent()); } }, at, out.length(), 0);
+                break;
+            }
             int mark = marks.optInt(key(v), 0); if (mark != 0) { boolean dark = AppPalette.contrast(paper(), 0xff000000) < AppPalette.contrast(paper(), 0xffffffff); out.setSpan(new BackgroundColorSpan(dark ? (mark & 0xffffff) | 0x70000000 : mark), body, end, 0); if (!dark) out.setSpan(new ForegroundColorSpan(0xff22252b), body, end, 0); }
             final int verse = v; final String text = value;
-            out.setSpan(new ClickableSpan() { @Override public void onClick(View w) { verseMenu(verse, text, main); } @Override public void updateDrawState(TextPaint p) {} }, start, end, 0);
+            out.setSpan(new ClickableSpan() { @Override public void onClick(View w) { verseMenu(verse, text, main); } @Override public void updateDrawState(TextPaint p) {} }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (main) { places.put(v, new int[]{body, end}); words.put(v, value); }
         }
         return out;
@@ -263,6 +297,7 @@ public final class BibleReaderActivity extends Activity {
     void menu() {
         UiPanel p = new UiPanel(this, book + " " + chapter, name(source), "book");
         p.action("tune", "Opções", tr("Tamanho, alinhamento, letra, modo noturno e cor da página"), false, this::options);
+        p.action("settings", "Configurações", tr("Títulos, palavras de Jesus, números, ecrã e notificações"), false, this::settings);
         boolean split = second > 0 && second != source;
         if (sources.size() > 1) p.action("collection", split ? "Desativar 2 versões" : "Ativar 2 versões", split ? name(second) : tr("O ecrã divide-se e mostra outra versão por baixo"), false, () -> {
             if (split) { second = -1; prefs.edit().putLong("second", -1).apply(); load(); } else chooseVersion(true);
@@ -315,12 +350,49 @@ public final class BibleReaderActivity extends Activity {
     }
     View toggle(String title, String detail, String key, boolean def) {
         Switch sw = new Switch(this); sw.setText(tr(title)); sw.setTextColor(colors.ink); sw.setTextSize(15); sw.setChecked(prefs.getBoolean(key, def));
-        sw.setOnCheckedChangeListener((b, on) -> { prefs.edit().putBoolean(key, on).apply(); restyle(); });
+        sw.setOnCheckedChangeListener((b, on) -> { prefs.edit().putBoolean(key, on).apply(); if (key.startsWith("notify_")) { if (on) Notify.ask(this); BibleDaily.schedule(this); } else if (key.equals("screen_on") || key.equals("full_screen")) window(); else restyle(); });
         LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.addView(sw);
         TextView d = new TextView(this); d.setText(tr(detail)); d.setTextSize(12.5f); d.setTextColor(colors.muted); box.addView(d); return box;
     }
     View root() { return ((FrameLayout) findViewById(android.R.id.content)).getChildAt(0); }
     void restyle() { paint(root()); load(); }
+
+    // ---- 5.65 · Configurações (as in the model): reading and notifications
+    void settings() {
+        Screens s = new Screens(this); LinearLayout form = s.column(); form.setPadding(dp(2), 0, dp(2), dp(4));
+        form.addView(s.section("Leitura"));
+        form.addView(toggle("Remover espaço inicial", "Tira o espaço entre o número e o começo de cada versículo", "no_space", false), s.gap(4));
+        form.addView(toggle("Número do versículo sobrescrito", "Ligado: número pequeno, por cima (padrão). Desligado: do tamanho do texto", "superscript", true), s.gap(10));
+        form.addView(toggle("Remover títulos", "Esconde os títulos de secção da Bíblia", "no_titles", false), s.gap(10));
+        boolean hasRed = BibleTitles.hasRed(this, source);
+        form.addView(toggle("Palavras de Jesus", hasRed ? "Mostra em cor as palavras de Jesus" : "Mostra em cor as palavras de Jesus quando a tradução as marca (Bíblias MyBible com <J>; importe-a outra vez se já a tinha)", "jesus", true), s.gap(10));
+        form.addView(s.text("Cor das palavras de Jesus", 14, colors.ink, true), s.gap(10));
+        LinearLayout dots = s.row(); int chosen = prefs.getInt("jesus_color", 0);
+        for (int k = 0; k < JESUS.length; k++) {
+            final int n = k; LinearLayout cell = s.column(); cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            View dot = new View(this); GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(JESUS[k]); g.setStroke(dp(k == chosen ? 3 : 1), k == chosen ? colors.ink : colors.line); dot.setBackground(g);
+            dot.setContentDescription(tr(JESUS_NAMES[k])); cell.addView(dot, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            TextView label = s.text(JESUS_NAMES[k], 11, colors.muted, false); label.setGravity(Gravity.CENTER); cell.addView(label);
+            cell.setOnClickListener(v -> { prefs.edit().putInt("jesus_color", n).apply(); load(); settings(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(78), -2); lp.rightMargin = dp(4); dots.addView(cell, lp);
+        }
+        form.addView(s.scroller(dots), s.gap(6));
+        form.addView(toggle("Ícone de notas nos versículos", "Mostra 💬 ao lado dos versículos com comentário (MyBible); toque para o ler. Desligue para um texto mais limpo", "note_icons", true), s.gap(12));
+        form.addView(toggle("Ocultar menus ao rolar", "Esconde a barra de cima e os botões ‹ › enquanto lê", "hide_menus", true), s.gap(10));
+        form.addView(toggle("Tela ligada", "Mantém o ecrã ligado enquanto lê a Bíblia", "screen_on", false), s.gap(10));
+        form.addView(toggle("Tela cheia", "A Bíblia ocupa o ecrã todo (puxe do topo para ver as barras)", "full_screen", false), s.gap(10));
+        form.addView(s.section("Notificações"));
+        form.addView(toggle("Versículo do dia", "Um versículo por dia, por notificação", "notify_verse", true), s.gap(4));
+        int hour = BibleDaily.hour(this);
+        TextView when = s.text(tr("Hora do versículo do dia") + ": " + String.format(Locale.ROOT, "%02dh00", hour), 14, colors.accent, true); when.setPadding(0, dp(10), 0, dp(4));
+        when.setOnClickListener(v -> new android.app.TimePickerDialog(this, (tp, h, m) -> { prefs.edit().putInt("verse_hour", h).apply(); BibleDaily.schedule(this); settings(); }, hour, 0, true).show());
+        form.addView(when);
+        form.addView(toggle("Planos de leitura", "Lembrete às 20h00 com os capítulos de hoje do seu plano (Estudo bíblico)", "notify_plan", false), s.gap(10));
+        form.addView(toggle("Passagem do domingo", "Um texto bíblico todo domingo de manhã", "notify_sunday", false), s.gap(10));
+        ScrollView sv = new ScrollView(this); sv.addView(form);
+        UiDialog.dismissAll(this);
+        new UiDialog.Builder(this).setTitle("Configurações").setView(sv).setPositiveButton("Fechar", null).show();
+    }
 
     // ---- verses
     JSONObject marks() { try { return new JSONObject(prefs.getString("marks", "{}")); } catch (Exception e) { return new JSONObject(); } }
