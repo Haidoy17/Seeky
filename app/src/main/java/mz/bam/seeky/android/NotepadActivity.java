@@ -479,7 +479,7 @@ public final class NotepadActivity extends Activity {
         for (String[] h : new String[][]{{"undo", "Desfazer", "undo"}, {"redo", "Refazer", "redo"}}) { FrameLayout b = new FrameLayout(this); b.addView(NoteIcons.of(this, h[0], s.p.ink), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)); b.setContentDescription(tr(h[1])); b.setOnClickListener(v -> tool(h[2])); Motion.touch(b); history.addView(b, new LinearLayout.LayoutParams(dp(48), dp(48))); }
         top.addView(history);
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(dp(48), dp(48)); gp.leftMargin = dp(8);
-        top.addView(circle("eye", "Ver / editar", () -> tool("read")), gp);
+        // 5.62: no second look ("Ver / editar"): the note is written in its final form.
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(48), dp(48)); mp.leftMargin = dp(8);
         top.addView(circle("more", "Mais opções", this::editorMenu), mp);
         editorRoot.addView(top);
@@ -495,6 +495,18 @@ public final class NotepadActivity extends Activity {
         body.setPadding(0, dp(6), 0, dp(40)); body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         body.setBackground(pp[4] != 0 ? new Pattern(n.paper, pp[4], body) : null);
         body.addTextChangedListener(new SimpleWatcher(t -> { if (!applying) { remember(); changed(); PlusUi.MAIN.removeCallbacks(restyle); PlusUi.MAIN.postDelayed(restyle, 160); } }));
+        body.addTextChangedListener(NotepadRender.eraser());
+        // A touch on a task box ticks it; on a recording plays it; on a passage shows it (the marks are hidden).
+        final float[] down = new float[2];
+        body.setOnTouchListener((v, ev) -> {
+            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { down[0] = ev.getX(); down[1] = ev.getY(); return false; }
+            if (ev.getActionMasked() != android.view.MotionEvent.ACTION_UP || Math.abs(ev.getX() - down[0]) > dp(10) || Math.abs(ev.getY() - down[1]) > dp(10) || ev.getEventTime() - ev.getDownTime() > 450) return false;
+            Object hit = NotepadRender.touched(body.getText(), body.getOffsetForPosition(ev.getX(), ev.getY()));
+            if (hit instanceof NotepadRender.Glyph) { String t = NotepadText.toggle(body.getText().toString(), ((NotepadRender.Glyph) hit).line); int sel = Math.min(body.getSelectionStart(), t.length()); undo.push(body.getText().toString()); setBody(t, sel, sel); return true; }
+            if (hit instanceof NotepadRender.Recording) { NotepadMedia.play(this, ((NotepadRender.Recording) hit).ref); return true; }
+            if (hit instanceof NotepadRender.Passage) { PlusUi.MAIN.postDelayed(() -> passageMenu(((NotepadRender.Passage) hit).ref), 120); return false; }
+            return false;
+        });
         page.addView(body, new LinearLayout.LayoutParams(-1, -2));
         reading = s.text("", 17, ink, false); applySpacing(); reading.setPadding(0, dp(6), 0, dp(40)); reading.setVisibility(View.GONE);
         page.addView(reading);
@@ -511,7 +523,7 @@ public final class NotepadActivity extends Activity {
         editorRoot.addView(bar);
         styleNow(); updateContext(); updateInfo();
         PlusUi.MAIN.post(refreshPassages);
-        if (n.id == 0 && n.body.isEmpty()) { body.requestFocus(); } else if (n.id > 0 && getSharedPreferences("notepad", 0).getBoolean("open_reading", true) && !n.body.trim().isEmpty()) { readMode = true; showMode(); }
+        if (n.id == 0 && n.body.isEmpty()) body.requestFocus();
     }
     LinearLayout formatPanel() {
         LinearLayout sheet = s.column(); sheet.setBackground(s.round(s.p.surface, 26)); sheet.setPadding(dp(14), dp(14), dp(14), dp(10)); sheet.setElevation(dp(8));

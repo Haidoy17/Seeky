@@ -1,5 +1,18 @@
 # Registo de alterações
 
+## 5.62.0 — 2026-11-29 (Android; Windows só o número)
+
+- **Android: notas com uma só aparência**, como no Windows. As marcas (`{cor:azul}`, `**`, `> `, `## `,
+  `---`, `[ ]`) deixam de aparecer ao escrever: ficam escondidas e a nota é desenhada já como fica — títulos,
+  negrito, cores, citações com barra, listas com •, caixas ☐/☑, linha separadora, imagens e passagens
+  sublinhadas. Saiu o olho *Ver / editar* e a nota já não abre num modo de leitura à parte. Na própria nota:
+  tocar na caixa marca a tarefa, numa gravação toca-a, numa passagem mostra-a; apagar uma marca escondida
+  apaga-a inteira. A nota continua guardada no mesmo formato (Windows, Word, PDF).
+- **Android: Ligar a um livro** — cada livro é uma linha para tocar e escolher; *Anterior* / *Seguinte ›*
+  só aparecem quando há mais de uma página e ficam apagados nos extremos (antes *Seguinte* parecia activo
+  sem haver mais livros).
+- Windows: só o número da versão.
+
 ## 5.61.0 — 2026-11-27 (Windows; Android só o número)
 
 - **Windows: PDF lido sem travar e com voz natural.** Um PDF quebra cada linha, mesmo a meio de uma frase,

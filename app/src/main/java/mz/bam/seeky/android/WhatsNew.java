@@ -23,8 +23,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.61", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.62", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("note", "Notas com uma só aparência", "Escreve e vê logo a nota final: sem **, {cor}, > nem ---, e sem o olho de Ver / editar. Toque na caixa para marcar a tarefa e numa passagem para a ler", false, () -> NotepadActivity.open(a));
+        panel.action("pdfbook", "Ligar a um livro corrigido", "Toque no livro para o escolher; Anterior e Seguinte só aparecem quando há mais páginas", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.61");
         panel.action("speaker", "PDF lido sem travar no computador", "No Seeky para Windows: a voz lê o PDF como texto corrido, sem parar no fim de cada linha nem entre páginas, e sem dizer o número da página", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
         panel.section("Da 5.60");
         panel.action("search", "Encontrar a passagem por um trecho", "No Flash, escreva o que se lembra («da sua plenitude nos tem dado graça sobre graça»): aparece João 1:16; toque para a ler, com Capítulo inteiro e o versículo marcado", false, () -> BibleFind.ask(a));

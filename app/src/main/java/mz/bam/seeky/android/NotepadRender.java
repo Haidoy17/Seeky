@@ -55,43 +55,104 @@ final class NotepadRender {
 
     static final Pattern[] INLINE = {Pattern.compile("\\*\\*(.+?)\\*\\*"), Pattern.compile("__(.+?)__"), Pattern.compile("~~(.+?)~~"), Pattern.compile("==(.+?)=="), Pattern.compile("(?<![*\\w])\\*(?![\\s*])([^*\\n]+?)(?<!\\s)\\*(?![*\\w])"), Pattern.compile("\\{cor:(\\w+)\\}(.+?)\\{/cor\\}")};
     static final Pattern IMAGE = Pattern.compile("!\\[[^\\]]*\\]\\(note-img:([A-Za-z0-9._-]+)\\)"), AUDIO = Pattern.compile("\\[[^\\]]*\\]\\(note-audio:[A-Za-z0-9._-]+\\)");
+    // 5.62 · one look while writing, as on Windows: the marks are hidden (not just faded) and the note is drawn as
+    // it will be read — bullets, task boxes, lines, headings, quotes, colours, pictures and passages.
+    /** Takes no room and draws nothing: a mark such as "**", "## " or "{cor:azul}". */
+    static final class Hide extends ReplacementSpan implements Mine {
+        @Override public int getSize(Paint p, CharSequence t, int s, int e, Paint.FontMetricsInt fm) { if (fm != null) p.getFontMetricsInt(fm); return 0; }
+        @Override public void draw(Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom, Paint p) {}
+    }
+    /** A mark drawn as a sign: "- " as •, "[ ] " as ☐ (a touch ticks it). */
+    static final class Glyph extends ReplacementSpan implements Mine {
+        final String sign; final int color; final boolean task; final int line;
+        Glyph(String sign, int color, boolean task, int line) { this.sign = sign; this.color = color; this.task = task; this.line = line; }
+        @Override public int getSize(Paint p, CharSequence t, int s, int e, Paint.FontMetricsInt fm) { if (fm != null) p.getFontMetricsInt(fm); return (int) Math.ceil(p.measureText(sign) * (task ? 1.15f : 1f) + p.measureText("  ")); }
+        @Override public void draw(Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom, Paint p) {
+            int old = p.getColor(); float size = p.getTextSize(); boolean bold = p.isFakeBoldText();
+            p.setColor(color); p.setFakeBoldText(true); if (task) p.setTextSize(size * 1.15f);
+            c.drawText(sign, x, y, p); p.setColor(old); p.setTextSize(size); p.setFakeBoldText(bold);
+        }
+    }
+    /** "---": a thin line across the page. */
+    static final class Rule extends ReplacementSpan implements Mine {
+        final int width, color; Rule(int width, int color) { this.width = width; this.color = color; }
+        @Override public int getSize(Paint p, CharSequence t, int s, int e, Paint.FontMetricsInt fm) { if (fm != null) p.getFontMetricsInt(fm); return width; }
+        @Override public void draw(Canvas c, CharSequence t, int s, int e, float x, int top, int y, int bottom, Paint p) {
+            int old = p.getColor(); float stroke = p.getStrokeWidth(); p.setColor(color); p.setStrokeWidth(Math.max(1f, p.getTextSize() / 16f));
+            float mid = (top + bottom) / 2f; c.drawLine(x + width * 0.08f, mid, x + width * 0.92f, mid, p); p.setColor(old); p.setStrokeWidth(stroke);
+        }
+    }
+    /** A Bible passage written in the note (a touch shows it). */
+    static final class Passage extends UnderlineSpan implements Mine { final BibleReferences.Reference ref; Passage(BibleReferences.Reference ref) { this.ref = ref; } }
+    /** A voice recording (a touch plays it). */
+    static final class Recording extends StyleSpan implements Mine { final String ref; Recording(String ref) { super(Typeface.BOLD); this.ref = ref; } }
+    static final Pattern AUDIO_PARTS = Pattern.compile("\\[([^\\]]*)\\]\\(note-audio:([A-Za-z0-9._-]+)\\)");
+
     /** Styles an editable note in place; only this class's spans are touched, so typing and the keyboard are not disturbed. */
     static void style(Context c, Editable e, AppPalette p, int ink, int muted, int imageWidth) {
         for (Object o : e.getSpans(0, e.length(), Mine.class)) e.removeSpan(o);
         String text = e.toString();
         float d = c.getResources().getDisplayMetrics().density;
-        int dim = (muted & 0x00ffffff) | 0x99000000, start = 0;
+        int start = 0, number = 0;
         for (String line : text.split("\n", -1)) {
             int end = start + line.length();
             Matcher m = NotepadText.LINE.matcher(line);
+            if (line.trim().equals("---")) { e.setSpan(new Rule(Math.max(1, imageWidth), (muted & 0x00ffffff) | 0x88000000), start, end, 33); number++; start = end + 1; continue; }
             if (m.matches()) {
                 int indent = m.group(1).length(), at = start + indent;
-                if (indent > 0) e.setSpan(new Margin((int) (indent * 10 * d)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                if (m.group(2) != null) { int a = at, z = a + m.group(2).length(); e.setSpan(new Ink(dim), a, z, 33); e.setSpan(new Size(.8f), a, z, 33); e.setSpan(new Align(m.group(2).startsWith("[c") ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_OPPOSITE), start, end, 33); at = z; }
+                if (indent > 0) { e.setSpan(new Margin((int) (indent * 10 * d)), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); e.setSpan(new Hide(), start, at, 33); }
+                if (m.group(2) != null) { int a = at, z = a + m.group(2).length(); e.setSpan(new Hide(), a, z, 33); e.setSpan(new Align(m.group(2).startsWith("[c") ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_OPPOSITE), start, end, 33); at = z; }
                 String prefix = m.group(3) == null ? "" : m.group(3);
                 if (!prefix.isEmpty()) {
-                    e.setSpan(new Ink(prefix.startsWith("[") || prefix.matches("[-•] |\\d+[.)] ") ? p.accent : dim), at, at + prefix.length(), 33);
-                    if (prefix.startsWith("#")) { int level = prefix.trim().length(); e.setSpan(new Size(.75f), at, at + prefix.length(), 33); e.setSpan(new Size(level == 1 ? 1.5f : level == 2 ? 1.32f : level == 3 ? 1.18f : 1.08f), at + prefix.length(), end, 33); e.setSpan(new Bold(), at + prefix.length(), end, 33); }
-                    else if (prefix.startsWith(">")) { e.setSpan(new Quote(p.accent), at, end, 33); e.setSpan(new Italic(), at + prefix.length(), end, 33); }
-                    else if (prefix.matches("\\[[xX]\\] ")) { e.setSpan(new Strike(), at + prefix.length(), end, 33); e.setSpan(new Ink(muted), at + prefix.length(), end, 33); }
+                    int z = at + prefix.length();
+                    if (prefix.startsWith("#")) { int level = prefix.trim().length(); e.setSpan(new Hide(), at, z, 33); if (z < end) { e.setSpan(new Size(level == 1 ? 1.55f : level == 2 ? 1.35f : level == 3 ? 1.2f : 1.08f), z, end, 33); e.setSpan(new Bold(), z, end, 33); if (level <= 2) e.setSpan(new Ink(level == 2 ? p.accent : ink), z, end, 33); } }
+                    else if (prefix.startsWith(">")) { e.setSpan(new Hide(), at, z, 33); e.setSpan(new Quote(p.accent), start, end, 33); if (z < end) { e.setSpan(new Italic(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); } }
+                    else if (prefix.startsWith("[")) { boolean done = prefix.matches("\\[[xX]\\] "); e.setSpan(new Glyph(done ? "☑" : "☐", p.accent, true, number), at, z, 33); if (done && z < end) { e.setSpan(new Strike(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); } }
+                    else if (prefix.matches("[-•] ")) e.setSpan(new Glyph(indent >= 2 ? "◦" : "•", p.accent, false, number), at, z, 33);
+                    else { e.setSpan(new Ink(p.accent), at, z, 33); e.setSpan(new Bold(), at, z, 33); }
                 }
             }
             if (line.trim().startsWith("|") && line.trim().endsWith("|")) e.setSpan(new Mono(), start, end, 33);
             Matcher img = IMAGE.matcher(line);
             if (img.find()) { Bitmap b = bitmap(c, img.group(1), imageWidth); if (b != null) e.setSpan(new Picture(b), start + img.start(), start + img.end(), 33); }
-            Matcher au = AUDIO.matcher(line);
-            if (au.find()) { e.setSpan(new Ink(p.accent), start + au.start(), start + au.end(), 33); e.setSpan(new Bold(), start + au.start(), start + au.end(), 33); }
+            Matcher au = AUDIO_PARTS.matcher(line);
+            if (au.find()) { e.setSpan(new Hide(), start + au.start(), start + au.start(1), 33); e.setSpan(new Hide(), start + au.end(1), start + au.end(), 33); e.setSpan(new Ink(p.accent), start + au.start(1), start + au.end(1), 33); e.setSpan(new Recording(au.group(2)), start + au.start(1), start + au.end(1), 33); }
             for (int k = 0; k < INLINE.length; k++) {
                 Matcher x = INLINE[k].matcher(line);
                 while (x.find()) {
                     int a = start + x.start(), z = start + x.end(), g = k == 5 ? 2 : 1, ia = start + x.start(g), iz = start + x.end(g);
-                    e.setSpan(new Ink(dim), a, ia, 33); e.setSpan(new Ink(dim), iz, z, 33); e.setSpan(new Size(.8f), a, ia, 33); e.setSpan(new Size(.8f), iz, z, 33);
+                    e.setSpan(new Hide(), a, ia, 33); e.setSpan(new Hide(), iz, z, 33);
                     Object span = k == 0 ? new Bold() : k == 1 ? new Under() : k == 2 ? new Strike() : k == 3 ? new Mark((p.accent & 0xffffff) | 0x44000000) : k == 4 ? new Italic() : new Ink(NotepadDoc.color(x.group(1)) == 0 ? ink : NotepadDoc.color(x.group(1)));
                     e.setSpan(span, ia, iz, 33);
                 }
             }
-            start = end + 1;
+            number++; start = end + 1;
         }
+        // Passages (João 3:16…): in the accent colour, underlined; a touch shows them.
+        for (BibleReferences.Reference r : BibleReferences.references(text)) {
+            if (r.start < 0 || r.end > e.length()) continue;
+            e.setSpan(new Passage(r), r.start, r.end, 33); e.setSpan(new Ink(p.accent), r.start, r.end, 33);
+        }
+    }
+    /** What a touch at this place of the note means: a task box, a recording or a passage (null: just writing). */
+    static Object touched(Spanned e, int offset) {
+        if (offset < 0 || offset > e.length()) return null;
+        for (Glyph g : e.getSpans(Math.max(0, offset - 1), Math.min(e.length(), offset + 1), Glyph.class)) if (g.task) return g;
+        for (Recording r : e.getSpans(offset, Math.min(e.length(), offset + 1), Recording.class)) return r;
+        for (Passage r : e.getSpans(offset, Math.min(e.length(), offset + 1), Passage.class)) return r;
+        return null;
+    }
+    /** Backspace on a hidden mark removes the whole mark at once (one key, not several invisible ones). */
+    static TextWatcher eraser() {
+        return new TextWatcher() {
+            int from = -1, to = -1; boolean busy;
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                from = to = -1; if (busy || count != 1 || after != 0 || !(s instanceof Spanned)) return;
+                for (Hide h : ((Spanned) s).getSpans(start, start + 1, Hide.class)) { int a = ((Spanned) s).getSpanStart(h), z = ((Spanned) s).getSpanEnd(h); if (a <= start && z > start && z - a > 1) { from = a; to = z - 1; } }
+            }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable e) { if (from < 0 || busy) return; int a = from, z = Math.min(to, e.length()); from = -1; if (z > a) { busy = true; try { e.delete(a, z); } finally { busy = false; } } }
+        };
     }
 
     // ---------------------------------------------------------------- reading view and PDF

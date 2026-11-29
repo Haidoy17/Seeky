@@ -1,8 +1,8 @@
 {
-  "versionCode": 5008800,
-  "versionName": "5.61.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.61.0.apk",
-  "sha256": "4c59e1877f1dc8112afd271ddf99aa6fc0f188e68aa99cfa008e76832c29f337",
-  "bytes": 14031550,
-  "notes": "Windows: os PDF são lidos como texto corrido, sem parar no fim de cada linha nem entre páginas."
+  "versionCode": 5008900,
+  "versionName": "5.62.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.62.0.apk",
+  "sha256": "b5398855962d2bbbf6ff3e71449b94a040bb69e3ae8b07a3227225e08d36a3b2",
+  "bytes": 14033610,
+  "notes": "Notas com uma só aparência: escreve e vê logo a nota final, sem marcas nem o olho de Ver / editar; Ligar a um livro corrigido."
 }
