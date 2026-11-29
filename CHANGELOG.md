@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.66.0 — 2026-11-29 (Android e Windows)
+
+- **Importar Bíblias USX (ARC, ARA…) já não pára a meio.** As pastas e ZIP copiados de um Mac trazem, ao
+  lado de cada livro, uma cópia oculta `._GEN.usx` que não é XML; ao chegar a ela a importação parava com
+  "USX inválido: At line 1, column 0: not well-formed". Agora esses ficheiros (e `__MACOSX`, ficheiros
+  ocultos e tudo o que não for USX) são ignorados. Nas Tarefas, toque na importação parada para continuar
+  de onde ficou (70 / 138).
+- **Versículos juntos em USFM** ("\\v 73-74", "76a"), como na *Versão Fácil de Ler*: antes davam
+  "For input string: 73-74"; agora o texto fica em cada um dos versículos do intervalo (como já acontecia
+  em USX).
+- Windows: o mesmo ao importar USFM e ZIP USX.
 ## 5.65.0 — 2026-11-29 (Android; Windows só o número)
 
 - **Notas: cor, negrito e itálico corrigidos.** Ao escolher uma cor ou um estilo, a selecção perdia-se pelo

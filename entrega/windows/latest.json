@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009200,
-  "versionName": "5.65.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.65.0-app.zip",
-  "sha256": "9c587b72e453af690d229fee36bc5353853caf931e3f4953a447a113be910494",
-  "bytes": 9455699,
+  "versionCode": 5009300,
+  "versionName": "5.66.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.66.0-app.zip",
+  "sha256": "b937e0a227516c665a1a3e3c17bb7bc0e24a4e83230b9395a4593ad1950fee30",
+  "bytes": 9456302,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Número da versão 5.65.0 (as novidades desta versão são do telemóvel)."
+  "notes": "Importar Bíblias: ZIP USX copiados de um Mac e versículos juntos (73-74) em USFM já não falham."
 }

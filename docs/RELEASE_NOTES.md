@@ -1,3 +1,11 @@
+## Seeky 5.66.0
+
+Instale **Seeky_5.66.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
+No computador, o Seeky para Windows actualiza-se sozinho para a 5.66.0.
+
+- Importar Bíblias: as pastas USX copiadas de um Mac já não param a importação, e versículos juntos
+  (73-74, da Versão Fácil de Ler) são aceites. Nas Tarefas, toque na importação parada para continuar.
+
 ## Seeky 5.65.0
 
 Instale **Seeky_5.65.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).

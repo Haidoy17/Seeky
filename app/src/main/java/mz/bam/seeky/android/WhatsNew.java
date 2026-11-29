@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.65", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.66", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Importar Bíblias corrigido", "Pastas USX com cópias do Mac (._GEN.usx) já não param a importação, e versículos juntos como 73-74 (Versão Fácil de Ler) são aceites. Nas Tarefas, toque na importação parada para continuar", false, () -> ToolsActivity.open(a, "bibles"));
+        panel.section("Da 5.65");
         panel.action("note", "Notas: cor, negrito e itálico corrigidos", "Seleccione o texto (ou toque numa palavra) e escolha a cor ou o estilo: aplica-se ao texto, sem {cor:…} nem ****. A nota abre para ler e trabalhar sem teclado; toque duas vezes para escrever. A barra da selecção tem Negrito, Cor, Citação, Tarefa, Encontrar passagem, Ler em voz alta e mais", false, () -> NotepadActivity.open(a));
         panel.action("settings", "Configurações da Bíblia", "Palavras de Jesus em cor, remover títulos, número do versículo, espaço inicial, 💬 dos comentários, ocultar menus ao rolar, tela ligada e tela cheia (Ler a Bíblia › ⋮ › Configurações)", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.action("calendar", "Versículo do dia e lembretes", "Versículo do dia à hora que escolher, lembrete do plano de leitura e passagem do domingo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
