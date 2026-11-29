@@ -7,6 +7,7 @@ import org.junit.*;import org.junit.runner.RunWith;import org.robolectric.*;impo
 @RunWith(RobolectricTestRunner.class)
 @Config(manifest=Config.NONE,sdk=33,qualifiers="w360dp-h800dp-mdpi",application=Application.class,shadows={SpeechServiceTest.ManualTts.class})
 @LooperMode(LooperMode.Mode.PAUSED)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class Notes565Test {
     final Application app=RuntimeEnvironment.getApplication();
     final List<ActivityController<?>> open=new ArrayList<>();
@@ -58,6 +59,7 @@ public class Notes565Test {
         Spanned sp=(Spanned)r.firstText.getText();String text=sp.toString();int at=text.indexOf("Eu sou o caminho");boolean colored=false;
         for(ForegroundColorSpan f:sp.getSpans(at,at+5,ForegroundColorSpan.class))if(f.getForegroundColor()==BibleReaderActivity.JESUS[0]&&sp.getSpanStart(f)==at)colored=true;
         assertTrue("palavras de Jesus em vermelho",colored);
+        Tasks563Test.capture(r.getWindow().getDecorView(),"palavras-de-jesus",800);
         assertTrue(text.contains("Jesus, o caminho para o Pai"));assertTrue(sp.getSpans(0,sp.length(),SuperscriptSpan.class).length>0);
         // settings: other colour, no titles, numbers as big as the text, no space
         r.prefs.edit().putInt("jesus_color",2).putBoolean("no_titles",true).putBoolean("superscript",false).putBoolean("no_space",true).apply();r.load();drain(r);

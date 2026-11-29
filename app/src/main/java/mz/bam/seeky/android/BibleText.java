@@ -7,7 +7,7 @@ final class BibleText {
  static String code(String code){String[] codes={"GEN","EXO","LEV","NUM","DEU","JOS","JDG","RUT","1SA","2SA","1KI","2KI","1CH","2CH","EZR","NEH","TOB","JDT","EST","1MA","2MA","JOB","PSA","PRO","ECC","SNG","WIS","SIR","ISA","JER","LAM","BAR","EZK","DAN","HOS","JOL","AMO","OBA","JON","MIC","NAM","HAB","ZEP","HAG","ZEC","MAL","MAT","MRK","LUK","JHN","ACT","ROM","1CO","2CO","GAL","EPH","PHP","COL","1TH","2TH","1TI","2TI","TIT","PHM","HEB","JAS","1PE","2PE","1JN","2JN","3JN","JUD","REV"};String[] books={"Genesis","Exodo","Levitico","Numeros","Deuteronomio","Josue","Juizes","Rute","1 Samuel","2 Samuel","1 Reis","2 Reis","1 Cronicas","2 Cronicas","Esdras","Neemias","Tobias","Judite","Ester","1 Macabeus","2 Macabeus","Jó","Salmos","Proverbios","Eclesiastes","Cantares","Sabedoria","Eclesiastico","Isaias","Jeremias","Lamentacoes","Baruque","Ezequiel","Daniel","Oseias","Joel","Amos","Obadias","Jonas","Miqueias","Naum","Habacuque","Sofonias","Ageu","Zacarias","Malaquias","Mateus","Marcos","Lucas","Joao","Atos","Romanos","1 Corintios","2 Corintios","Galatas","Efesios","Filipenses","Colossenses","1 Tessalonicenses","2 Tessalonicenses","1 Timoteo","2 Timoteo","Tito","Filemom","Hebreus","Tiago","1 Pedro","2 Pedro","1 Joao","2 Joao","3 Joao","Judas","Apocalipse"};for(int i=0;i<codes.length;i++)if(codes[i].equalsIgnoreCase(code))return BibleReferences.canonical(books[i]);return BibleReferences.canonical(code);}
  static char delimiter(String line){for(char separator:new char[]{'\t',',',';'}){int at=line.indexOf(separator);if(at>0){String first=line.substring(0,at).trim();if(first.startsWith("\"")&&first.endsWith("\""))first=first.substring(1,first.length()-1);if(!code(first).isEmpty())return separator;}}return 0;}
  static boolean unclosed(String line){boolean quoted=false;for(int i=0;i<line.length();i++)if(line.charAt(i)=='"'){if(quoted&&i+1<line.length()&&line.charAt(i+1)=='"')i++;else quoted=!quoted;}return quoted;}
- static String clean(String text){return text.replaceAll("(?s)\\\\f .*?\\\\f\\*","").replaceAll("\\\\[a-zA-Z0-9]+\\*?","").trim();}
+ static String clean(String text){return text.replaceAll("(?s)\\\\f .*?\\\\f\\*","").replaceAll("\\\\\\+?wj\\*","\u0002").replaceAll("\\\\\\+?wj\\b ?","\u0001").replaceAll("\\\\[a-zA-Z0-9]+\\*?","").trim();} // 5.67: \\wj … \\wj* (words of Jesus) become marks
  static int parse(Reader reader,Sink sink,BooleanSupplier cancelled)throws Exception{BufferedReader in=new BufferedReader(reader);String line,book="",pending="",pendingBook="";int chapter=0,verse=0,pendingChapter=0,pendingVerse=0,pendingTo=0,count=0,number=0;boolean usfm=false;char csvSeparator=0;BiblePlainText prose=null;
   while((line=in.readLine())!=null){if(cancelled.getAsBoolean())throw new InterruptedIOException();number++;if(count>200000)throw new IOException("A Bíblia excede 200000 versículos.");if(line.length()>65536)throw new IOException("Linha demasiado longa: "+number);line=line.replace("\ufeff","").trim();if(line.isEmpty())continue;if(number==1&&line.matches("(?iu)^(?:livro|book)[,;\\t].*"))continue;
    if(line.startsWith("\\id ")){if(pendingVerse>0){count+=emitRange(sink,pendingBook,pendingChapter,pendingVerse,pendingTo,pending);pending="";pendingVerse=0;}usfm=true;book=code(line.substring(4).trim().split("\\s+")[0]);chapter=0;if(book.isEmpty())throw new IOException("Livro USFM desconhecido na linha "+number);continue;}
@@ -29,6 +29,25 @@ final class BibleText {
  static int[] verses(String raw)throws IOException{java.util.regex.Matcher m=java.util.regex.Pattern.compile("([0-9]{1,3})[a-z]?(?:[-–—,]([0-9]{1,3})[a-z]?)?.*",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(raw==null?"":raw.trim());if(!m.matches())throw new IOException("Número de versículo ou capítulo inválido: "+raw);int a=Integer.parseInt(m.group(1)),z=m.group(2)==null?a:Integer.parseInt(m.group(2));if(z<a||z-a>150)z=a;return new int[]{a,z};}
  /** The text of joined verses goes to each of them (as USX does). */
  static int emitRange(Sink sink,String book,int chapter,int from,int to,String text)throws Exception{int n=0;for(int v=from;v<=Math.max(from,to);v++)if(emit(sink,book,chapter,v,text))n++;return n;}
- static boolean emit(Sink sink,String book,int chapter,int verse,String text)throws Exception{if(book.isEmpty()||chapter<1||chapter>999||verse<1||verse>999||(text!=null&&text.length()>16000))throw new IOException("Versículo inválido: "+book+" "+chapter+":"+verse);if(text==null||text.trim().isEmpty())return false;sink.verse(book,chapter,verse,text.trim());return true;}
+ /** 5.67 · Palavras de Jesus: told where they are in a verse ("a-b,c-d" in its text) while a Bible is imported. */
+ interface Red{void red(String book,int chapter,int verse,String ranges)throws Exception;}
+ static final ThreadLocal<Red> RED=new ThreadLocal<>();
+ static final char JESUS_ON='\u0001',JESUS_OFF='\u0002';
+ /** Takes the marks of the words of Jesus out of a verse: {text, "a-b,c-d"} (the text as it is kept, trimmed, single spaces). */
+ static String[] jesus(String marked){
+  StringBuilder out=new StringBuilder(),ranges=new StringBuilder();int start=-1;
+  for(int i=0;i<marked.length();i++){char ch=marked.charAt(i);
+   if(ch==JESUS_ON){if(start<0)start=out.length();continue;}
+   if(ch==JESUS_OFF){if(start>=0){range(out,ranges,start,out.length());start=-1;}continue;}
+   if(Character.isWhitespace(ch)||Character.isSpaceChar(ch)){if(out.length()==0||out.charAt(out.length()-1)==' ')continue;ch=' ';}
+   out.append(ch);}
+  if(start>=0)range(out,ranges,start,out.length());
+  int end=out.length();while(end>0&&out.charAt(end-1)==' ')end--;
+  String text=out.substring(0,end);
+  StringBuilder fixed=new StringBuilder();for(String r:ranges.toString().split(",")){if(r.isEmpty())continue;String[] ab=r.split("-");int a=Math.min(Integer.parseInt(ab[0]),end),z=Math.min(Integer.parseInt(ab[1]),end);if(z>a){if(fixed.length()>0)fixed.append(',');fixed.append(a).append('-').append(z);}}
+  return new String[]{text,fixed.toString()};
+ }
+ static void range(StringBuilder out,StringBuilder ranges,int a,int z){while(a<z&&out.charAt(a)==' ')a++;while(z>a&&out.charAt(z-1)==' ')z--;if(z>a){if(ranges.length()>0)ranges.append(',');ranges.append(a).append('-').append(z);}}
+ static boolean emit(Sink sink,String book,int chapter,int verse,String text)throws Exception{if(book.isEmpty()||chapter<1||chapter>999||verse<1||verse>999||(text!=null&&text.length()>16000))throw new IOException("Versículo inválido: "+book+" "+chapter+":"+verse);if(text==null)return false;String ranges="";if(text.indexOf(JESUS_ON)>=0||text.indexOf(JESUS_OFF)>=0){String[] j=jesus(text);text=j[0];ranges=j[1];}if(text.trim().isEmpty())return false;sink.verse(book,chapter,verse,text.trim());Red red=RED.get();if(red!=null&&!ranges.isEmpty())red.red(book,chapter,verse,ranges);return true;}
  private BibleText(){}
 }

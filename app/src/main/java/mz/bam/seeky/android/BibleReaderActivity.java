@@ -93,19 +93,26 @@ public final class BibleReaderActivity extends Activity {
     int soft() { return ThemeColors.blend(ink(), paper(), .45f); }
     int accent() { int a = colors.accent; for (int k = 0; k < 20 && AppPalette.contrast(a, paper()) < 3; k++) a = ThemeColors.blend(a, ink(), .15f); return a; }
     float size() { return prefs.getFloat("size", 19); }
-    Typeface face() { switch (prefs.getString("font", "Normal")) { case "Serifa": return Typeface.SERIF; case "Monoespaçada": return Typeface.MONOSPACE; case "Sans": return Typeface.create("sans-serif-light", Typeface.NORMAL); default: return Typeface.DEFAULT; } }
+    Typeface face() { switch (prefs.getString("font", "Serifa")) { case "Serifa": return Typeface.SERIF; case "Monoespaçada": return Typeface.MONOSPACE; case "Sans": return Typeface.create("sans-serif-light", Typeface.NORMAL); default: return Typeface.DEFAULT; } }
 
     void build() {
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setFitsSystemWindows(true);
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         bar.addView(icon("back", "Voltar", this::finish), new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout chips = new LinearLayout(this); chips.setGravity(Gravity.CENTER_VERTICAL);
-        bookChip = chip(chips, "", this::chooseBook); chapterChip = chip(chips, "", this::chooseChapter); versionChip = chip(chips, "", () -> chooseVersion(false));
+        // 5.67: book and chapter in one capsule, the version as an outlined pill
+        capsule = new LinearLayout(this); capsule.setGravity(Gravity.CENTER_VERTICAL); capsule.setPadding(dp(4), 0, dp(4), 0);
+        bookChip = chip(capsule, "", this::chooseBook); chapterChip = chip(capsule, "", this::chooseChapter);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, dp(42)); cp.rightMargin = dp(8); chips.addView(capsule, cp);
+        versionChip = chip(chips, "", () -> chooseVersion(false));
         HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.addView(chips);
         bar.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
         View speak = icon("speaker", "Ouvir o capítulo", this::listen); bar.addView(speak, new LinearLayout.LayoutParams(dp(44), dp(44)));
         bar.addView(icon("more", "Mais", this::menu), new LinearLayout.LayoutParams(dp(44), dp(44)));
-        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.VERTICAL); head.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        progress = new View(this); track = new FrameLayout(this); track.addView(progress, new FrameLayout.LayoutParams(0, -1));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(3)); tp.setMargins(dp(18), 0, dp(18), dp(2)); head.addView(track, tp);
+        root.addView(head, new LinearLayout.LayoutParams(-1, -2));
         voiceChip = new TextView(this); voiceChip.setVisibility(View.GONE);
 
         stage = new FrameLayout(this);
@@ -113,38 +120,47 @@ public final class BibleReaderActivity extends Activity {
         firstScroll = new ScrollView(this); firstText = page(firstScroll);
         secondScroll = new ScrollView(this); secondText = page(secondScroll);
         stage.addView(pages, new FrameLayout.LayoutParams(-1, -1));
+        // 5.67: one floating pill at the bottom: ‹  Capítulo 14 de 21  ›
         before = round("‹", "Capítulo anterior", () -> step(-1)); after = round("›", "Capítulo seguinte", () -> step(1));
-        FrameLayout.LayoutParams lb = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.START); lb.setMargins(dp(14), 0, 0, dp(18)); stage.addView(before, lb);
-        FrameLayout.LayoutParams la = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END); la.setMargins(0, 0, dp(14), dp(18)); stage.addView(after, la);
+        dock = new LinearLayout(this); dock.setGravity(Gravity.CENTER_VERTICAL); dock.setPadding(dp(6), 0, dp(6), 0); dock.setElevation(dp(6));
+        where = new TextView(this); where.setTextSize(13); where.setTypeface(ThemeStyle.BOLD); where.setGravity(Gravity.CENTER); where.setPadding(dp(10), 0, dp(10), 0); where.setOnClickListener(v -> chooseChapter());
+        dock.addView(before, new LinearLayout.LayoutParams(dp(44), dp(44))); dock.addView(where, new LinearLayout.LayoutParams(-2, dp(44))); dock.addView(after, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); dl.bottomMargin = dp(18); stage.addView(dock, dl);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root); paint(root);
         // 5.65: "Ocultar menus ao rolar": the top bar and ‹ › go away while reading down and come back going up.
-        topBar = bar;
+        topBar = head;
         firstScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
             if (!prefs.getBoolean("hide_menus", true)) return;
             boolean hide = y > oy + 4 && y > dp(80), show = y < oy - 4 || y < dp(40);
-            if (hide && topBar.getVisibility() == View.VISIBLE) { topBar.setVisibility(View.GONE); before.animate().alpha(0f); after.animate().alpha(0f); }
-            else if (show && topBar.getVisibility() != View.VISIBLE) { topBar.setVisibility(View.VISIBLE); before.animate().alpha(1f); after.animate().alpha(1f); }
+            if (hide && topBar.getVisibility() == View.VISIBLE) { topBar.setVisibility(View.GONE); dock.animate().alpha(0f).translationY(dp(40)); }
+            else if (show && topBar.getVisibility() != View.VISIBLE) { topBar.setVisibility(View.VISIBLE); dock.animate().alpha(1f).translationY(0); }
         });
     }
-    View topBar;
+    View topBar, progress; FrameLayout track; LinearLayout capsule, dock; TextView where;
     TextView page(ScrollView scroll) {
-        TextView t = new TextView(this); t.setPadding(dp(20), dp(10), dp(20), dp(96)); t.setLineSpacing(dp(3), 1.18f);
+        TextView t = new TextView(this); t.setPadding(dp(24), dp(6), dp(24), dp(110)); t.setLineSpacing(dp(4), 1.32f);
         t.setMovementMethod(LinkMovementMethod.getInstance()); t.setHighlightColor(Color.TRANSPARENT);
         scroll.addView(t, new FrameLayout.LayoutParams(-1, -2)); scroll.setFillViewport(true); return t;
     }
     void paint(View root) {
         int paper = paper(); root.setBackgroundColor(paper); getWindow().setStatusBarColor(paper); getWindow().setNavigationBarColor(paper);
         if (Build.VERSION.SDK_INT >= 23) getWindow().getDecorView().setSystemUiVisibility(AppPalette.contrast(paper, 0xff000000) > 7 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
-        for (TextView t : new TextView[]{bookChip, chapterChip, versionChip}) styleChip(t);
-        for (View v : new View[]{before, after}) { GradientDrawable g = new GradientDrawable(); g.setShape(GradientDrawable.OVAL); g.setColor(ThemeColors.blend(paper, ink(), .10f)); v.setBackground(g); ((TextView) v).setTextColor(ink()); }
+        int soft = ThemeColors.blend(paper, ink(), .07f);
+        GradientDrawable cap = new GradientDrawable(); cap.setCornerRadius(dp(21)); cap.setColor(soft); capsule.setBackground(cap);
+        for (TextView t : new TextView[]{bookChip, chapterChip}) { t.setBackground(null); t.setTextColor(ink()); t.setPadding(dp(10), 0, dp(8), 0); }
+        bookChip.setTextSize(15); versionChip.setPadding(dp(10), 0, dp(10), 0); chapterChip.setTextColor(accent());
+        GradientDrawable ver = new GradientDrawable(); ver.setCornerRadius(dp(19)); ver.setColor(Color.TRANSPARENT); ver.setStroke(dp(1.4f), ThemeColors.blend(paper, ink(), .25f)); versionChip.setBackground(ver); versionChip.setTextColor(ink()); versionChip.setTextSize(13); versionChip.setLetterSpacing(.06f);
+        if (dock != null) { GradientDrawable d = new GradientDrawable(); d.setCornerRadius(dp(26)); d.setColor(ThemeColors.blend(paper, ink(), night() ? .14f : .05f)); d.setStroke(dp(1), ThemeColors.blend(paper, ink(), .12f)); dock.setBackground(d); where.setTextColor(ink()); }
+        for (View v : new View[]{before, after}) { v.setBackground(null); ((TextView) v).setTextColor(accent()); v.setElevation(0); }
+        if (track != null) { GradientDrawable tr = new GradientDrawable(); tr.setCornerRadius(dp(2)); tr.setColor(ThemeColors.blend(paper, ink(), .08f)); track.setBackground(tr); GradientDrawable pr = new GradientDrawable(); pr.setCornerRadius(dp(2)); pr.setColor(accent()); progress.setBackground(pr); }
         for (TextView t : new TextView[]{firstText, secondText}) {
             t.setTextColor(ink()); t.setTextSize(size()); t.setTypeface(face());
             int align = prefs.getInt("align", 0);
             t.setGravity(align == 1 ? Gravity.CENTER_HORIZONTAL : align == 2 ? Gravity.END : Gravity.START);
             if (Build.VERSION.SDK_INT >= 26) t.setJustificationMode(align == 3 ? android.text.Layout.JUSTIFICATION_MODE_INTER_WORD : android.text.Layout.JUSTIFICATION_MODE_NONE);
         }
-        if (root instanceof LinearLayout) { LinearLayout bar = (LinearLayout) ((LinearLayout) root).getChildAt(0); for (int k = 0; k < bar.getChildCount(); k++) if (bar.getChildAt(k) instanceof FrameLayout) recolor((FrameLayout) bar.getChildAt(k)); }
+        if (root instanceof LinearLayout && ((LinearLayout) root).getChildAt(0) instanceof LinearLayout && ((LinearLayout) ((LinearLayout) root).getChildAt(0)).getChildAt(0) instanceof LinearLayout) { LinearLayout bar = (LinearLayout) ((LinearLayout) ((LinearLayout) root).getChildAt(0)).getChildAt(0); for (int k = 0; k < bar.getChildCount(); k++) if (bar.getChildAt(k) instanceof FrameLayout) recolor((FrameLayout) bar.getChildAt(k)); }
     }
     void recolor(FrameLayout f) { String name = (String) f.getTag(); if (name == null) return; f.removeAllViews(); f.addView(new Icons(this, name, ink()), new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)); }
     FrameLayout icon(String name, String label, Runnable action) {
@@ -190,6 +206,7 @@ public final class BibleReaderActivity extends Activity {
             PlusUi.post(this, () -> { if (token == serial && !isFinishing()) { red = jesus; notes = comments; show(found, names, picked, fb, fc, last, a1, a2, heads); } });
         });
     }
+    static String spaced(String s) { StringBuilder b = new StringBuilder(); for (int i = 0; i < s.length(); i++) { if (i > 0 && s.charAt(i) != ' ' && s.charAt(i - 1) != ' ') b.append('\u2009'); b.append(s.charAt(i)); } return b.toString(); }
     Map<Integer, int[]> red = new HashMap<>(); List<BibleComments.Comment> notes = new ArrayList<>();
     static final int[] JESUS = {0xffd32f2f, 0xff9b1b30, 0xff1565c0, 0xff00796b, 0xff7b1fa2};
     static final String[] JESUS_NAMES = {"Vermelho clássico", "Vinho", "Azul", "Verde-azulado", "Roxo"};
@@ -203,6 +220,8 @@ public final class BibleReaderActivity extends Activity {
         if (found.isEmpty()) { empty(); return; }
         bookChip.setText(book + "  ▾"); chapterChip.setText(chapter + "  ▾"); versionChip.setText(shortName(name(source)) + "  ▾");
         before.setVisibility(chapter > 1 ? View.VISIBLE : View.INVISIBLE); after.setVisibility(chapter < lastChapter ? View.VISIBLE : View.INVISIBLE);
+        where.setText(tr("Capítulo") + " " + chapter + " " + tr("de") + " " + lastChapter);
+        track.post(() -> { FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) progress.getLayoutParams(); lp.width = (int) (track.getWidth() * (chapter / (float) Math.max(1, lastChapter))); progress.setLayoutParams(lp); });
         places.clear(); words.clear();
         firstText.setText(render(one, heads, true));
         pages.removeAllViews();
@@ -226,15 +245,18 @@ public final class BibleReaderActivity extends Activity {
         SpannableStringBuilder out = new SpannableStringBuilder();
         if (rows.isEmpty()) { out.append(tr("Este capítulo não consta desta Bíblia.")); return out; }
         boolean verseByVerse = prefs.getBoolean("verse_by_verse", true); JSONObject marks = marks();
-        int headStart = out.length(); out.append(book).append(' ').append(String.valueOf(chapter)).append('\n');
-        out.setSpan(new StyleSpan(Typeface.BOLD), headStart, out.length(), 0); out.setSpan(new RelativeSizeSpan(1.35f), headStart, out.length(), 0); out.setSpan(new AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), headStart, out.length(), 0);
+        // 5.67: the book in spaced capitals, the chapter number large in the accent colour
+        int headStart = out.length(); out.append(spaced(book.toUpperCase(Locale.ROOT))).append('\n');
+        out.setSpan(new RelativeSizeSpan(.72f), headStart, out.length(), 0); out.setSpan(new ForegroundColorSpan(soft()), headStart, out.length(), 0); out.setSpan(new StyleSpan(Typeface.BOLD), headStart, out.length(), 0); out.setSpan(new AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), headStart, out.length(), 0);
+        int numberStart = out.length(); out.append(String.valueOf(chapter)).append('\n');
+        out.setSpan(new RelativeSizeSpan(2.6f), numberStart, out.length(), 0); out.setSpan(new ForegroundColorSpan(accent()), numberStart, out.length(), 0); out.setSpan(new TypefaceSpan("serif"), numberStart, out.length(), 0); out.setSpan(new AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), numberStart, out.length(), 0);
         for (StudyStore.Row r : rows) {
             int v = (int) r.n("verse"); String value = r.s("value").replaceAll("<[^>]+>", "").replaceAll("\\s+", " ").trim();
             List<String> titles = heads.getOrDefault(chapter + ":" + v, Collections.emptyList());
             for (String t : titles) {
                 if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') out.append('\n');
                 int a = out.length(); out.append('\n').append(t).append('\n');
-                out.setSpan(new StyleSpan(Typeface.BOLD), a, out.length(), 0); out.setSpan(new RelativeSizeSpan(1.05f), a, out.length(), 0); out.setSpan(new ForegroundColorSpan(ink()), a, out.length(), 0);
+                out.setSpan(new StyleSpan(Typeface.BOLD), a, out.length(), 0); out.setSpan(new RelativeSizeSpan(.92f), a, out.length(), 0); out.setSpan(new ForegroundColorSpan(accent()), a, out.length(), 0); out.setSpan(new TypefaceSpan("sans-serif-medium"), a, out.length(), 0);
             }
             if (out.length() > 0 && out.charAt(out.length() - 1) != '\n') out.append(verseByVerse ? "\n" : " ");
             int start = out.length();
@@ -266,7 +288,32 @@ public final class BibleReaderActivity extends Activity {
     void step(int d) { int next = chapter + d; if (next < 1 || next > lastChapter) return; chapter = next; target = 0; load(); }
 
     // ---- choosing
+    /** 5.67: the books as tiles, Antigo / Novo Testamento. */
     void chooseBook() {
+        if (books.isEmpty()) return;
+        Screens sc = new Screens(this); LinearLayout form = sc.column(); final UiDialog[] dialog = new UiDialog[1];
+        List<String> canon = BibleReferences.books(true); int ntAt = canon.indexOf("Mateus");
+        List<List<String>> parts = Arrays.asList(new ArrayList<>(), new ArrayList<>());
+        for (String b : books) { int at = canon.indexOf(b); parts.get(at >= 0 && ntAt >= 0 && at >= ntAt ? 1 : 0).add(b); }
+        for (int part = 0; part < 2; part++) {
+            List<String> list = parts.get(part); if (list.isEmpty()) continue;
+            form.addView(sc.section(part == 0 ? "Antigo Testamento" : "Novo Testamento"));
+            GridLayout grid = new GridLayout(this); grid.setColumnCount(3);
+            int w = (Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(520)) - dp(64)) / 3;
+            for (String name : list) {
+                boolean here = name.equals(book);
+                TextView t = new TextView(this); t.setText(name); t.setTextSize(13.5f); t.setGravity(Gravity.CENTER); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setPadding(dp(6), 0, dp(6), 0);
+                t.setTypeface(here ? ThemeStyle.BOLD : Typeface.DEFAULT); t.setTextColor(here ? colors.onAccent : colors.ink);
+                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(12)); g.setColor(here ? colors.accent : colors.tint); t.setBackground(g);
+                t.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); book = name; chapter = 1; target = 0; load(); PlusUi.MAIN.postDelayed(this::chooseChapter, 250); }); Motion.touch(t);
+                GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = w; lp.height = dp(44); lp.setMargins(dp(4), dp(4), dp(4), dp(4)); grid.addView(t, lp);
+            }
+            form.addView(grid);
+        }
+        ScrollView sv = new ScrollView(this); sv.addView(form);
+        dialog[0] = new UiDialog.Builder(this).setTitle("Livro").setView(sv).setNegativeButton("Fechar", null).create(); dialog[0].show();
+    }
+    void chooseBookList() {
         if (books.isEmpty()) return;
         String[] names = books.toArray(new String[0]);
         new UiDialog.Builder(this).setTitle("Livro").setSingleChoiceItems(names, Math.max(0, books.indexOf(book)), (d, i) -> { d.dismiss(); book = books.get(i); chapter = 1; target = 0; load(); chooseChapter(); }).setNegativeButton("Fechar", null).show();
@@ -331,7 +378,7 @@ public final class BibleReaderActivity extends Activity {
         for (int k = 0; k < ALIGNS.length; k++) { final int n = k; s.addChip(aligns, s.chip(null, ALIGN_NAMES[k], k == align, () -> { prefs.edit().putInt("align", n).apply(); restyle(); options(); })); }
         form.addView(s.scroller(aligns), s.gap(6));
         form.addView(s.text("Tipo de letra", 14, colors.ink, true), s.gap(12));
-        LinearLayout fonts = s.row(); String font = prefs.getString("font", "Normal");
+        LinearLayout fonts = s.row(); String font = prefs.getString("font", "Serifa");
         for (String f : FONTS) s.addChip(fonts, s.chip(null, f, f.equals(font), () -> { prefs.edit().putString("font", f).apply(); restyle(); options(); }));
         form.addView(s.scroller(fonts), s.gap(6));
         form.addView(toggle("Versículo por versículo", "Cada versículo na sua linha; desligado, o capítulo lê-se em parágrafos (layout clássico)", "verse_by_verse", true), s.gap(12));

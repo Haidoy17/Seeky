@@ -1,3 +1,11 @@
+## Seeky 5.67.0
+
+Instale **Seeky_5.67.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
+
+- Ler a Bíblia com novo visual (cápsula livro/capítulo, número do capítulo grande, barra ‹ › em baixo,
+  livros em grelha).
+- Palavras de Jesus em cor também nas Bíblias USX (ARA, ARC) e USFM (catálogo) — importe de novo.
+
 ## Seeky 5.66.0
 
 Instale **Seeky_5.66.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).

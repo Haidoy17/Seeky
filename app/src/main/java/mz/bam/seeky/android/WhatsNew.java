@@ -23,8 +23,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.66", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.67", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Bíblia com novo visual", "Livro e capítulo numa cápsula, número do capítulo grande, títulos na cor de destaque, letra serifada, barra ‹ Capítulo › em baixo e livros em grelha (Antigo e Novo Testamento)", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.action("star", "Palavras de Jesus em cor em mais Bíblias", "Também nas Bíblias USX (como ARA e ARC) e nas descarregadas do catálogo (USFM). Importe a Bíblia outra vez para as ver", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.section("Da 5.66");
         panel.action("book", "Importar Bíblias corrigido", "Pastas USX com cópias do Mac (._GEN.usx) já não param a importação, e versículos juntos como 73-74 (Versão Fácil de Ler) são aceites. Nas Tarefas, toque na importação parada para continuar", false, () -> ToolsActivity.open(a, "bibles"));
         panel.section("Da 5.65");
         panel.action("note", "Notas: cor, negrito e itálico corrigidos", "Seleccione o texto (ou toque numa palavra) e escolha a cor ou o estilo: aplica-se ao texto, sem {cor:…} nem ****. A nota abre para ler e trabalhar sem teclado; toque duas vezes para escrever. A barra da selecção tem Negrito, Cor, Citação, Tarefa, Encontrar passagem, Ler em voz alta e mais", false, () -> NotepadActivity.open(a));
