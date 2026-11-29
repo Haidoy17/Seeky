@@ -1,10 +1,10 @@
 {
-  "versionCode": 5008800,
-  "versionName": "5.61.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.61.0-app.zip",
-  "sha256": "d0841dc7cef1866ea9d3f23f1bf75a6cd98a5aa31bf8c48f3c8d7d65624126af",
-  "bytes": 9418956,
+  "versionCode": 5008900,
+  "versionName": "5.62.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.62.0-app.zip",
+  "sha256": "c5ffc90a5a82d1ca7634ff384cc67ddc6bc40955ed5a99fd23e99f755791bcf1",
+  "bytes": 9419330,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "PDF lido como texto corrido: sem parar no fim de cada linha nem entre páginas, e sem ler o número da página."
+  "notes": "Versão 5.62.0 (as novidades desta versão são do telemóvel: notas com uma só aparência)."
 }

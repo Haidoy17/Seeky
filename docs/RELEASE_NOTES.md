@@ -1,3 +1,10 @@
+## Seeky 5.62.0
+
+Instale **Seeky_5.62.0.apk** por cima do Seeky actual (ou actualize dentro da aplicação).
+
+- Notas com uma só aparência: escreve e vê logo a nota final, sem marcas nem o olho de Ver / editar.
+- *Ligar a um livro*: toque no livro para o escolher; *Seguinte* só aparece quando há mais livros.
+
 ## Seeky 5.61.0
 
 No computador, o Seeky para Windows actualiza-se sozinho para a 5.61.0 (APK com o mesmo número).
