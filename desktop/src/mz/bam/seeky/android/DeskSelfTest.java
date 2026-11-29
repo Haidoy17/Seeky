@@ -295,7 +295,7 @@ final class DeskSelfTest {
                 if (DeskSecret.windows()) {
                     // 5.64: the Edge recorder is inside the Seeky and runs; then Edge really speaks and is recorded.
                     boolean runs = false; try { java.io.File exe = DeskEdgeRecord.helper(); Process p = new ProcessBuilder(exe.getAbsolutePath()).redirectErrorStream(true).start(); p.getInputStream().readAllBytes(); runs = p.waitFor(20, java.util.concurrent.TimeUnit.SECONDS) && p.exitValue() == 2; } catch (Exception ex) { System.out.println("  edge-gravar: " + ex.getMessage()); }
-                    check(runs, "áudio: gravador da voz do Edge em tempo real presente");
+                    check(runs, "áudio: gravador da voz do Edge em tempo real presente"); System.out.println("  edge-gravar: computador " + DeskEdgeRecord.info());
                     if (DeskEdge.available()) {
                         java.io.File w = new java.io.File(home, "edge.wav"), m = new java.io.File(home, "edge.mp3");
                         try { List<DeskEdge.Voice> nat = DeskEdge.sorted(DeskEdge.get().voices(45000), true); String v = nat.isEmpty() ? "" : nat.get(0).name;

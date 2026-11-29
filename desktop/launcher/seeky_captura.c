@@ -91,6 +91,13 @@ static DWORD WINAPI watch_input(LPVOID unused) {
 }
 
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && wcscmp(argv[1], L"--info") == 0) {
+        /* what this computer offers: a sound output, and the Windows build (process capture needs 20348+) */
+        CoInitializeEx(NULL, COINIT_MULTITHREADED);
+        IAudioClient *c = system_client(); OSVERSIONINFOW v; ZeroMemory(&v, sizeof v); v.dwOSVersionInfoSize = sizeof v;
+        typedef LONG (WINAPI *RtlFn)(OSVERSIONINFOW *); RtlFn rtl = (RtlFn) GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion"); if (rtl) rtl(&v);
+        printf("OUTPUT %s\nBUILD %lu\n", c ? "yes" : "none", (unsigned long) v.dwBuildNumber); if (c) IAudioClient_Release(c); fflush(stdout); return 0;
+    }
     if (argc < 3) { fprintf(stderr, "uso: seeky-captura <pid> <saida.wav>\n"); return 2; }
     DWORD pid = (DWORD) _wtoi(argv[1]);
     out = _wfopen(argv[2], L"wb"); if (!out) return 3;

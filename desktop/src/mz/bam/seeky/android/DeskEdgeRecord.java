@@ -14,7 +14,9 @@ final class DeskEdgeRecord {
     private DeskEdgeRecord() {}
     interface Progress { void at(int paragraph, int paragraphs); }
     /** How the sound was taken: "process" (only Edge) or "system" (all the computer). */
-    static final class Result { String mode = ""; long frames; double seconds() { return frames / 48000.0; } }
+    static final class Result { String mode = ""; long frames, speaking; double seconds() { return frames / 48000.0; } }
+    /** "OUTPUT yes|none" and "BUILD n": whether the computer has a sound output, and its Windows build. */
+    static String info() { try { Process p = new ProcessBuilder(helper().getAbsolutePath(), "--info").redirectErrorStream(true).start(); String s = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim().replace("\r", "").replace('\n', ' '); p.waitFor(10, TimeUnit.SECONDS); return s; } catch (Exception e) { return e.getMessage(); } }
 
     static boolean available() { return DeskSecret.windows() && DeskEdge.available() && DeskEdgeRecord.class.getResource("/seeky-captura.exe") != null; }
 
@@ -39,16 +41,17 @@ final class DeskEdgeRecord {
             for (String line; (line = out.readLine()) != null; ) { if (line.startsWith("MODE ")) r.mode = line.substring(5).trim(); if (line.equals("READY")) break; }
             if (!cap.isAlive() || r.mode.isEmpty() || r.mode.equals("none")) throw new IOException("O Windows não deixou gravar o som (sem saída de áudio?).");
             int paragraphs = Math.max(1, text.split("\n+").length);
-            CountDownLatch end = new CountDownLatch(1);
+            CountDownLatch end = new CountDownLatch(1); long spoke = System.currentTimeMillis();
             synchronized (e) { e.open(); e.queue(text, voice, rate, end::countDown, p -> { if (progress != null) progress.at(p, paragraphs); }, false); }
             while (!end.await(300, TimeUnit.MILLISECONDS)) if (cancelled.getAsBoolean()) { e.stop(); break; }
+            r.speaking = System.currentTimeMillis() - spoke;
             Thread.sleep(700); // the end of the last word
         } finally {
             try (Writer w = new OutputStreamWriter(cap.getOutputStream(), StandardCharsets.UTF_8)) { w.write("stop\n"); } catch (IOException ignored) {}
             if (!cap.waitFor(20, TimeUnit.SECONDS)) cap.destroyForcibly();
             for (String line; (line = out.readLine()) != null; ) if (line.startsWith("DONE ")) try { r.frames = Long.parseLong(line.substring(5).trim()); } catch (NumberFormatException ignored) {}
         }
-        if (r.frames <= 0 && !cancelled.getAsBoolean()) throw new IOException("Não se ouviu nada do Edge. Verifique se o som do computador não está desligado e se a voz do Edge lê em voz alta.");
+        if (r.frames <= 0 && !cancelled.getAsBoolean()) throw new IOException((info().contains("OUTPUT none") ? "Este computador não tem saída de som (colunas ou auscultadores): o Edge não toca a voz e não há nada para gravar. " : "") + "Não se ouviu nada do Edge (modo " + r.mode + ", fala " + r.speaking + " ms). Verifique se o som do computador não está desligado e se a voz do Edge lê em voz alta.");
         return r;
     }
 
