@@ -96,7 +96,7 @@ public class Tasks563Test {
         r.mark(1,BibleReaderActivity.MARKS[0]);drain(r);
         Spanned sp=(Spanned)r.firstText.getText();boolean yellow=false;for(BackgroundColorSpan b:sp.getSpans(0,sp.length(),BackgroundColorSpan.class))if(b.getBackgroundColor()==BibleReaderActivity.MARKS[0]&&sp.subSequence(sp.getSpanStart(b),sp.getSpanEnd(b)).toString().contains("No princípio"))yellow=true;
         assertTrue("destaque amarelo",yellow);
-        capture(root,"biblia-duas-versoes",800);
+        capture(root,"biblia-duas-versoes",800);r.second=-1;r.load();drain(r);capture(root,"biblia-moderna",800);r.chooseBook();drain(r);String books=BooksToolsTest.labels(ShadowDialog.getLatestDialog().getWindow().getDecorView());assertTrue(books,books.contains("Antigo Testamento")&&books.contains("Novo Testamento")&&books.indexOf("João")>books.indexOf("Novo Testamento"));capture(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"biblia-livros",800);ShadowDialog.getLatestDialog().dismiss();
         // opened at a verse: John 3:17 is marked
         BibleReaderActivity j=launch(BibleReaderActivity.class,new Intent(app,BibleReaderActivity.class).putExtra("book","João").putExtra("chapter",3).putExtra("verse",17));
         j.firstText.measure(View.MeasureSpec.makeMeasureSpec(340,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));j.firstText.layout(0,0,340,j.firstText.getMeasuredHeight());j.reveal(17);

@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.67.0 — 2026-11-29 (Android; Windows só o número)
+
+- **Ler a Bíblia com novo visual**: livro e capítulo numa só cápsula e a versão num botão contornado; uma
+  linha fina mostra em que capítulo do livro está; o livro em maiúsculas espaçadas e o número do capítulo
+  grande na cor de destaque; títulos de secção na cor de destaque; letra serifada e mais espaço entre
+  linhas; em baixo, uma barra flutuante ‹ Capítulo 14 de 21 › (toque no meio para escolher o capítulo);
+  os livros escolhem-se numa grelha com Antigo e Novo Testamento.
+- **Palavras de Jesus em cor também nas Bíblias USX e USFM.** Até aqui só as MyBible (`<J>`) as tinham;
+  agora também `<char style="wj">` (USX, como ARA e ARC) e `\\wj … \\wj*` (USFM, as do catálogo). A
+  cor escolhe-se em Configurações. Uma Bíblia já importada precisa de ser importada outra vez.
 ## 5.66.0 — 2026-11-29 (Android e Windows)
 
 - **Importar Bíblias USX (ARC, ARA…) já não pára a meio.** As pastas e ZIP copiados de um Mac trazem, ao

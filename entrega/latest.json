@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009300,
-  "versionName": "5.66.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.66.0.apk",
-  "sha256": "2c9683e0c6ab7b999f8043988c2e87588c549980e2e97d2db512bcafdb53a4d7",
-  "bytes": 14071851,
-  "notes": "Importar Bíblias: pastas USX copiadas de um Mac já não param a importação; versículos juntos (73-74) aceites. Nas Tarefas, toque na importação parada › Retomar."
+  "versionCode": 5009400,
+  "versionName": "5.67.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.67.0.apk",
+  "sha256": "b6038646d1b089ce2a820a8d21b45d13ef5804e9d4fde3bb107f0c52806eda8b",
+  "bytes": 14074353,
+  "notes": "Ler a Bíblia com novo visual; palavras de Jesus em cor também nas Bíblias USX (ARA, ARC) e USFM — importe de novo."
 }
