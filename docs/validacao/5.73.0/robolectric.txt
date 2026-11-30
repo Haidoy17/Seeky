@@ -1,0 +1,3 @@
+Robolectric 5.73.0: 514 testes, 513 OK numa corrida; a falha foi Notepad538Test (IOException Bad file descriptor ao fechar o ficheiro da captura de ecrã, ambiente). Repetido sozinho: OK (3 tests).
+Tests run: 514,  Failures: 1
+OK (3 tests)

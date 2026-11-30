@@ -1,5 +1,12 @@
 # Registo de alterações
 
+## 5.73.0 — 2026-11-30 (Windows; Android só o número e as Novidades)
+
+- **Windows: a actualização à vista, como no telemóvel.** Antes de começar diz o tamanho; depois uma janela
+  mostra a barra, MB de MB, a percentagem, a velocidade e quanto falta, e os passos até ao fim
+  (descarregar, verificar o pacote, instalar N de M ficheiros), com **Cancelar** (nada fica instalado).
+  Como é o Seeky que já está no computador que descarrega a versão seguinte, a nova janela aparece a
+  partir da actualização depois da 5.73.
 ## 5.72.0 — 2026-11-30 (Android e Windows)
 
 - **Envio de ficheiros à vista, nos dois lados.** No telemóvel, ao enviar para o computador aparece uma

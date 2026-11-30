@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009900,
-  "versionName": "5.72.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.72.0-app.zip",
-  "sha256": "118595135fc9c81a3b04868b2adcbc9dc552719212f1c20d6c997cbb08dfedd3",
-  "bytes": 9482352,
+  "versionCode": 5010000,
+  "versionName": "5.73.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.73.0-app.zip",
+  "sha256": "10df9ca72dd23867dacc6aabfdbd68a14a686026334e75dd58f793433508b1c1",
+  "bytes": 9486654,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Telemóvel › A transferir: cada ficheiro e livro que vai ou chega, com a barra, a velocidade e Parar."
+  "notes": "A actualização passa a mostrar o tamanho e o progresso até ao fim (barra, velocidade, quanto falta, Cancelar)."
 }
