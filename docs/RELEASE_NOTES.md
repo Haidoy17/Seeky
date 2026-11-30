@@ -1,3 +1,11 @@
+## Seeky 5.70.0
+
+Instale **Seeky_5.70.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
+sozinho para a 5.70.0.
+
+- Carregar títulos de outra Bíblia já não apaga as palavras de Jesus (ARA + títulos da ARA interlinear).
+- A ARA interlinear já não mostra espaços antes da pontuação.
+
 ## Seeky 5.69.0
 
 Instale **Seeky_5.69.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se

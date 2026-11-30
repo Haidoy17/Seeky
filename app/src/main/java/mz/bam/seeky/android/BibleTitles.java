@@ -40,8 +40,9 @@ final class BibleTitles extends SQLiteOpenHelper {
         try (BibleTitles t = new BibleTitles(c)) {
             SQLiteDatabase db = t.getWritableDatabase(); db.beginTransaction();
             try {
-                db.delete("titles", "source=?", new String[]{"" + source});
+                db.delete("titles", "source=? AND ord>=0", new String[]{"" + source}); // 5.69: the words of Jesus of the Bible stay
                 int n = BibleMyBible.titles(module, (b, ch, v, o, text) -> db.insertWithOnConflict("titles", null, row(source, b, ch, v, o, text), SQLiteDatabase.CONFLICT_REPLACE), stop);
+                if (BibleMyBible.jesusCount(module) > 0) db.delete("titles", "source=? AND ord<0", new String[]{"" + source});
                 int red = BibleMyBible.jesus(module, (b, ch, v, o, text) -> db.insertWithOnConflict("titles", null, row(source, b, ch, v, o, text), SQLiteDatabase.CONFLICT_REPLACE), stop); // 5.65
                 if (n == 0 && red == 0) throw new java.io.IOException("Este módulo não tem títulos de secção (tabelas stories ou subheadings).");
                 db.setTransactionSuccessful(); return n;

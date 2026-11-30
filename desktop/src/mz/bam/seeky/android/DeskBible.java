@@ -301,7 +301,7 @@ final class DeskBible {
         d.run("A carregar títulos…", () -> {
             if (!head(f).startsWith("SQLite format 3")) throw new IOException("Escolha um módulo MyBible (.SQLite3): a Bíblia com títulos ou o ficheiro .subheadings.");
             int n; Connection db = d.store.db; db.setAutoCommit(false);
-            try { d.store.update("DELETE FROM titles WHERE bible=?", bible); n = titlesInto(d.store, bible, f, () -> false); if (n == 0) throw new IOException("Este módulo não tem títulos (tabelas stories ou subheadings)."); db.commit(); }
+            try { d.store.update("DELETE FROM titles WHERE bible=? AND ord>=0", bible); /* 5.69: the words of Jesus stay */ n = titlesInto(d.store, bible, f, () -> false); if (n == 0) throw new IOException("Este módulo não tem títulos (tabelas stories ou subheadings)."); db.commit(); }
             catch (Exception e) { db.rollback(); throw e; } finally { db.setAutoCommit(true); }
             return n;
         }, n -> { d.store.put("show_titles", "1"); d.open("bible"); DeskUi.info("Títulos carregados", n + " títulos de secção nesta Bíblia."); });

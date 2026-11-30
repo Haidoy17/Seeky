@@ -44,6 +44,7 @@ public final class BibleImport565Test {
             BibleUsx.read(new java.io.ByteArrayInputStream(usx2.getBytes("UTF-8")), sink, () -> false, () -> {});
             check(heads.equals(Arrays.asList("Génesis 1:1 #0 A criação", "Génesis 1:3 #0 O sétimo dia")) && got.size() == 3 && got.get(1).equals("Génesis 1:2 A terra."), "USX: títulos guardados, sem notas e fora do texto: " + heads + " " + got);
         } finally { BibleText.RED.remove(); BibleText.TITLE.remove(); }
+        check(BibleText.tidy("Respondeu-lhe Jesus : Eu sou o caminho , e a vida ; ( mim ) .").equals("Respondeu-lhe Jesus: Eu sou o caminho, e a vida; (mim)."), "5.70: sem espaços antes da pontuação (ARA interlinear)");
         boolean bad = false; try { BibleText.verses("x"); } catch (java.io.IOException e) { bad = true; } check(bad, "número inválido recusado com mensagem clara");
     }
 }

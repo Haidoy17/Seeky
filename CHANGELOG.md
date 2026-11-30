@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.70.0 — 2026-11-30 (Android e Windows)
+
+- **Carregar títulos já não apaga as palavras de Jesus.** Pode-se juntar a uma Bíblia os títulos de outro
+  módulo MyBible da mesma tradução — por exemplo, a ARA (1959, com as palavras de Jesus) com os títulos da
+  ARA interlinear — e a Bíblia fica com os dois. As palavras de Jesus só são trocadas se o outro módulo
+  também as tiver.
+- **Bíblias com números de Strong (ARA interlinear)**: ao tirar os números ficavam espaços antes da
+  pontuação ("Jesus : Eu sou o caminho , e"); agora o texto fica normal.
+- Verificado com módulos MyBible reais: ARA 1959 (2055 versículos com palavras de Jesus), ARA interlinear
+  (2783 títulos) e Almeida Século 21 (2594 títulos).
 ## 5.69.0 — 2026-11-29 (Android e Windows)
 
 - **Palavras de Jesus corrigidas.** Quando a fala de Jesus começava logo no início do versículo (o caso
