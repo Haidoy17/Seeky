@@ -335,6 +335,9 @@ final class DeskSelfTest {
                   java.io.File shelfBook = new java.io.File(home, "Estante.pdf"); Files.write(shelfBook.toPath(), new byte[]{1, 2, 3, 4}); DeskReader.importBooks(s, Collections.singletonList(shelfBook)); s.update("UPDATE books SET opened=?, position=5 WHERE path=?", System.currentTimeMillis(), shelfBook.getPath());
                   DeskSync link = new DeskSync(null, s); List<String[]> onShelf = link.books(); String key = SyncState.Progress.key("Estante.pdf", 4); boolean listed = false; for (String[] sb : onShelf) if (sb[0].equals(key) && sb[4].equals("5")) listed = true;
                   check(bad.get() == 0 && listed && shelfBook.equals(link.bookFile(key)), "Seeky ligado: dados usados por vários ao mesmo tempo e livros da estante para o telemóvel"); }
+                { DeskSync link = new DeskSync(null, s); link.transfer("t1", "video.mp4", true, 50, 100, "Telemóvel"); boolean listed = link.transfers.get("t1") != null && link.transfers.get("t1").done == 50;
+                  link.stop.add("t1"); boolean stops = link.cancelled("t1"); link.transferEnded("t1", false, "Parado no computador."); 
+                  check(listed && stops && link.transfers.get("t1").state == 2 && !link.cancelled("t1"), "Seeky ligado: transferências à vista, com Parar"); }
                 List<BibleGame.Question> q = new BibleGame(BibleGame.EASY, new Random(1), DeskStudy.verses(s)).round(); check(q.size() == BibleGame.ROUND, "jogo da Bíblia (" + q.size() + " perguntas)");
             }
             check(DeskThemes.ALL.size() >= 21 && DeskThemes.find("Petróleo").css().contains("-seeky-accent: #f7c9a1") && DeskThemes.find(DeskThemes.SCHEDULE) != null, "temas do telemóvel");

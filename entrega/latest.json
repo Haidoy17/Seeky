@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009800,
-  "versionName": "5.71.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.71.0.apk",
-  "sha256": "eb4653627fc03530c4e038844ad9837ad65191fb5f26d5e55e0f7388a51106a0",
-  "bytes": 14079786,
-  "notes": "O Seeky do computador já não fecha ao enviar ficheiros; emparelhar mais fácil; livros em leitura passam entre telemóvel e computador com a página onde ficou."
+  "versionCode": 5009900,
+  "versionName": "5.72.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.72.0.apk",
+  "sha256": "3e200ae4a3880c17f29972b6e389276723ab7fd163c35ffeff65a4a4b64ed86a",
+  "bytes": 14085989,
+  "notes": "Envio de ficheiros à vista nos dois lados (barra, 2 de 5, velocidade, Cancelar/Parar); os ficheiros do computador chegam logo."
 }

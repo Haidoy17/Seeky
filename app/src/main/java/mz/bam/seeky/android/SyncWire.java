@@ -85,14 +85,20 @@ final class SyncWire {
         @Override public void close() throws IOException { try { out.flush(); } catch (IOException ignored) {} socket.close(); }
     }
     /** Sends a file as sealed chunks after a header; the receiver checks the size and SHA-256. */
-    static void sendFile(Channel ch, InputStream data, long size) throws Exception {
+    /** 5.72: how far a file went (to show a progress bar); throwing stops the transfer (Cancelar). */
+    interface Progress { void at(long done, long total) throws IOException; }
+    static void sendFile(Channel ch, InputStream data, long size) throws Exception { sendFile(ch, data, size, null); }
+    static void sendFile(Channel ch, InputStream data, long size, Progress progress) throws Exception {
         MessageDigest sha = MessageDigest.getInstance("SHA-256"); byte[] buf = new byte[CHUNK]; long left = size;
-        while (left > 0) { int n = data.read(buf, 0, (int) Math.min(buf.length, left)); if (n < 0) throw new EOFException("O ficheiro terminou antes do tempo."); sha.update(buf, 0, n); ch.send(java.util.Arrays.copyOf(buf, n)); left -= n; }
+        if (progress != null) progress.at(0, size);
+        while (left > 0) { int n = data.read(buf, 0, (int) Math.min(buf.length, left)); if (n < 0) throw new EOFException("O ficheiro terminou antes do tempo."); sha.update(buf, 0, n); ch.send(java.util.Arrays.copyOf(buf, n)); left -= n; if (progress != null) progress.at(size - left, size); }
         ch.send(sha.digest());
     }
-    static void receiveFile(Channel ch, OutputStream out, long size) throws Exception {
+    static void receiveFile(Channel ch, OutputStream out, long size) throws Exception { receiveFile(ch, out, size, null); }
+    static void receiveFile(Channel ch, OutputStream out, long size, Progress progress) throws Exception {
         MessageDigest sha = MessageDigest.getInstance("SHA-256"); long left = size;
-        while (left > 0) { byte[] b = ch.receive(); if (b.length > left) throw new IOException("Ficheiro maior do que o anunciado."); sha.update(b); out.write(b); left -= b.length; }
+        if (progress != null) progress.at(0, size);
+        while (left > 0) { byte[] b = ch.receive(); if (b.length > left) throw new IOException("Ficheiro maior do que o anunciado."); sha.update(b); out.write(b); left -= b.length; if (progress != null) progress.at(size - left, size); }
         if (!same(sha.digest(), ch.receive())) throw new IOException("O ficheiro chegou danificado.");
     }
     /** A file name that is safe in any folder. */

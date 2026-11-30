@@ -234,9 +234,12 @@ final class PhoneSync implements SyncClient.Local {
         SyncClient.Computer pc = reach(c); long since = prefs(c).getLong("last", 0);
         SyncClient.Result r = SyncClient.sync(pc, device(c), deviceName(), new PhoneSync(c), since);
         Summary s = new Summary(); s.notesHere = r.notesHere; s.otherHere = r.otherHere; s.notesThere = r.notesThere; s.otherThere = r.otherThere;
-        s.files = receive(c, pc);
-        try { SyncClient.BookResult b = SyncClient.books(pc, device(c), deviceName(), new Books(c)); s.booksSent = b.sent; s.booksReceived = b.received; } // 5.71
+        TransferWatch watch = new TransferWatch(c, null); // 5.72: files and books on their way, in a notification
+        try {
+        s.files = receive(c, pc, watch);
+        try { SyncClient.BookResult b = SyncClient.books(pc, device(c), deviceName(), new Books(c), watch); s.booksSent = b.sent; s.booksReceived = b.received; } // 5.71
         catch (Exception old) { AppDiagnostics.record(c, "seeky-ligado-livros", old); } // a computer with an older Seeky: the rest of the sync stands
+        } finally { watch.finish(s.files + " " + AppLanguage.text(c, s.files == 1 ? "ficheiro recebido" : "ficheiros recebidos") + " · " + (s.booksReceived + s.booksSent) + " " + AppLanguage.text(c, "livros")); }
         prefs(c).edit().putLong("last", System.currentTimeMillis()).apply();
         return s;
     }
@@ -293,12 +296,13 @@ final class PhoneSync implements SyncClient.Local {
         } catch (Exception ignored) {}
     }
     static File downloads() { File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Seeky"); d.mkdirs(); return d; }
-    static int receive(Context c, SyncClient.Computer pc) throws Exception {
+    static int receive(Context c, SyncClient.Computer pc) throws Exception { return receive(c, pc, null); }
+    static int receive(Context c, SyncClient.Computer pc, SyncClient.Watch watch) throws Exception {
         File dir = downloads(); List<String> saved = new ArrayList<>(); File[] current = {null};
         int n = SyncClient.receive(pc, device(c), deviceName(), new SyncClient.Sink() {
             public OutputStream open(String name, long size) throws IOException { if (dir.getUsableSpace() < size + (64 << 20)) throw new IOException("Sem espaço no telemóvel para " + name + "."); current[0] = SyncWire.unique(dir, name); return new BufferedOutputStream(new FileOutputStream(current[0])); }
             public void done(String name, boolean ok) { if (!ok && current[0] != null) current[0].delete(); else if (current[0] != null) saved.add(current[0].getPath()); }
-        });
+        }, watch);
         if (!saved.isEmpty()) android.media.MediaScannerConnection.scanFile(c, saved.toArray(new String[0]), null, null);
         return n;
     }
@@ -309,6 +313,18 @@ final class PhoneSync implements SyncClient.Local {
         new Thread(() -> { try { now(c); } catch (Exception ignored) {} finally { running = false; } }, "seeky-ligado").start();
     }
     static volatile boolean running;
+    /** 5.72: while the Seeky is open, every minute: files waiting on the computer come at once (with the bar), without a full sync. */
+    static final android.os.Handler LOOP = new android.os.Handler(android.os.Looper.getMainLooper());
+    static Runnable poll;
+    static void watchOutbox(Context c) {
+        stopWatching(); if (computer(c) == null) return; Context app = c.getApplicationContext();
+        poll = new Runnable() { public void run() {
+            if (!running) { running = true; new Thread(() -> { try { SyncClient.Computer pc = reach(app); if (SyncClient.waiting(pc, device(app), deviceName()) > 0) { TransferWatch w = new TransferWatch(app, null); int n = 0; try { n = receive(app, pc, w); } finally { w.finish(n + " " + AppLanguage.text(app, n == 1 ? "ficheiro recebido em Transferências/Seeky" : "ficheiros recebidos em Transferências/Seeky")); } } } catch (Exception ignored) {} finally { running = false; } }, "seeky-ligado-ficheiros").start(); }
+            LOOP.postDelayed(this, 60000);
+        } };
+        LOOP.postDelayed(poll, 15000);
+    }
+    static void stopWatching() { if (poll != null) LOOP.removeCallbacks(poll); poll = null; }
 
     // ================================================================ ecrã
     static final int FILES = 98;
@@ -365,19 +381,22 @@ final class PhoneSync implements SyncClient.Local {
         if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
         else if (data.getData() != null) uris.add(data.getData());
         if (uris.isEmpty()) return;
-        PlusUi.toast(a, "A enviar para o computador…");
+        TransferWatch watch = new TransferWatch(a, a); // 5.72: the bar, the file, "2 de 5", Cancelar
         PlusUi.run(a, () -> {
-            int ok = 0; String error = null;
+            int ok = 0, at = 0; String error = null;
             try {
                 SyncClient.Computer pc = reach(a);
                 for (Uri u : uris) {
+                    at++; if (TransferWatch.cancel) break;
                     String name = "ficheiro"; long size = -1;
                     try (Cursor r = a.getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE}, null, null, null)) { if (r != null && r.moveToFirst()) { if (!r.isNull(0)) name = r.getString(0); if (!r.isNull(1)) size = r.getLong(1); } }
                     if (size < 0) { error = name + ": " + tr(a, "tamanho desconhecido."); continue; }
-                    try (InputStream in = a.getContentResolver().openInputStream(u)) { if (in == null) throw new IOException(name); SyncClient.send(pc, device(a), deviceName(), name, size, in); ok++; }
+                    try (InputStream in = a.getContentResolver().openInputStream(u)) { if (in == null) throw new IOException(name); SyncClient.send(pc, device(a), deviceName(), name, size, in, watch, at, uris.size()); ok++; }
+                    catch (IOException e) { if (TransferWatch.cancel) break; error = name + ": " + e.getMessage(); }
                 }
             } catch (Exception e) { error = e.getMessage(); }
-            final int sent = ok; final String problem = error;
+            final int sent = ok; final String problem = TransferWatch.cancel ? tr(a, "Envio cancelado.") : error;
+            watch.finish(sent + " " + tr(a, sent == 1 ? "ficheiro enviado para o computador." : "ficheiros enviados para o computador.") + (problem == null ? "" : " " + problem));
             PlusUi.post(a, () -> PlusUi.toast(a, sent + " " + tr(a, sent == 1 ? "ficheiro enviado para o computador." : "ficheiros enviados para o computador.") + (problem == null ? "" : " " + problem)));
         });
     }

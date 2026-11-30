@@ -16,6 +16,7 @@ public final class SeekyAlarms extends BroadcastReceiver {
             else if (NOTE.equals(action)) NotepadStore.fire(c, i.getLongExtra("id", 0));
             else if (TASK.equals(action)) TaskAlarms.fire(c, i.getLongExtra("id", 0));
             else if (TASK_DONE.equals(action)) TaskAlarms.done(c, i.getLongExtra("id", 0));
+            else if (TransferWatch.CANCEL.equals(action)) TransferWatch.cancel = true; // 5.72: Cancelar in the notification
             else if (BibleDaily.VERSE.equals(action) || BibleDaily.PLAN.equals(action) || BibleDaily.SUNDAY.equals(action)) BibleDaily.fire(c, action);
         } catch (Exception e) { AppDiagnostics.record(c, "alarm-receive", e); }
     }

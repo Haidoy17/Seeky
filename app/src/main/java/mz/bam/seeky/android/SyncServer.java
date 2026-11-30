@@ -32,6 +32,12 @@ final class SyncServer implements Closeable {
         /** Where a book that comes from the phone is kept, and what is done once it arrived (with where it stopped). */
         default File bookTarget(String name) { return incoming(name); }
         default void receivedBook(File f, String kind, int position, int total, long at, String device) { received(f, device); }
+        /** 5.72 · A file going to (toPhone) or coming from the phone: how far it is, to show it on the screen. */
+        default void transfer(String key, String name, boolean toPhone, long done, long total, String device) {}
+        /** Finished (ok) or stopped. */
+        default void transferEnded(String key, boolean ok, String why) {}
+        /** "Parar" on the computer's screen. */
+        default boolean cancelled(String key) { return false; }
     }
     final Host host; final int tcpPort, udpPort;
     ServerSocket tcp; DatagramSocket udp; volatile boolean closed;
@@ -74,6 +80,20 @@ final class SyncServer implements Closeable {
         } catch (Throwable ignored) {} // 5.71: nothing a phone sends can take the Seeky down
     }
     static String error(String m) { return "{\"error\":" + JSONObject.quote(m) + "}"; }
+    /** 5.72: progress of one file for the computer's screen; "Parar" there stops it. */
+    SyncWire.Progress watch(String key, String name, boolean toPhone, String device) {
+        long[] last = {0};
+        return (done, total) -> {
+            long now = System.currentTimeMillis();
+            if (done == 0 || done >= total || now - last[0] > 150) { last[0] = now; host.transfer(key, name, toPhone, done, total, device); }
+            if (host.cancelled(key)) throw new IOException("Parado no computador.");
+        };
+    }
+    void transfer(String key, String name, boolean toPhone, String device, Callable<Object> work) throws Exception {
+        boolean ok = false; String why = "";
+        try { work.call(); ok = true; } catch (Exception e) { why = e.getMessage() == null ? "" : e.getMessage(); throw e; }
+        finally { host.transferEnded(key, ok, why); }
+    }
     synchronized boolean tooMany() { return failures >= 5; }
     /** 5.55: ECDH for the key, the code confirmed bit by bit (the phone commits first in each round). */
     void pair(SyncWire.Channel ch, JSONObject open, String device) throws Exception {
@@ -130,7 +150,8 @@ final class SyncServer implements Closeable {
                 case "get": {
                     File f = host.outboxFile(r.optString("id")); if (f == null || !f.isFile()) { ch.send(error("O ficheiro já não existe no computador.")); break; }
                     ch.send(new JSONObject().put("name", f.getName()).put("size", f.length()).toString());
-                    try (InputStream in = new FileInputStream(f)) { SyncWire.sendFile(ch, in, f.length()); }
+                    String key = "out:" + r.optString("id");
+                    transfer(key, f.getName(), true, deviceName, () -> { try (InputStream in = new FileInputStream(f)) { SyncWire.sendFile(ch, in, f.length(), watch(key, f.getName(), true, deviceName)); } return null; });
                     break;
                 }
                 case "taken": host.taken(r.optString("id")); ch.send("{\"ok\":true}"); break;
@@ -141,15 +162,15 @@ final class SyncServer implements Closeable {
                 case "getbook": {
                     File f = host.bookFile(r.optString("key")); if (f == null || !f.isFile()) { ch.send(error("O livro já não está no computador.")); break; }
                     ch.send(new JSONObject().put("name", f.getName()).put("size", f.length()).toString());
-                    try (InputStream in = new FileInputStream(f)) { SyncWire.sendFile(ch, in, f.length()); }
+                    String key = "book-out:" + r.optString("key");
+                    transfer(key, "📖 " + f.getName(), true, deviceName, () -> { try (InputStream in = new FileInputStream(f)) { SyncWire.sendFile(ch, in, f.length(), watch(key, "📖 " + f.getName(), true, deviceName)); } return null; });
                     break;
                 }
                 case "putbook": {
                     long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
                     if (size < 0 || size > (1L << 30)) { ch.send(error("Tamanho inválido.")); return; }
-                    File target = host.bookTarget(name), part = new File(target.getPath() + ".parte");
-                    try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size); }
-                    catch (Exception e) { part.delete(); throw e; }
+                    File target = host.bookTarget(name), part = new File(target.getPath() + ".parte"); String key = "book-in:" + target.getName() + ":" + System.nanoTime();
+                    transfer(key, "📖 " + name, false, deviceName, () -> { try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size, watch(key, "📖 " + name, false, deviceName)); } catch (Exception e) { part.delete(); throw e; } return null; });
                     if (!part.renameTo(target)) { part.delete(); ch.send(error("Não foi possível guardar o livro.")); break; }
                     host.receivedBook(target, r.optString("kind"), r.optInt("position"), r.optInt("total"), r.optLong("at"), deviceName);
                     ch.send(new JSONObject().put("ok", true).put("saved", target.getName()).toString()); break;
@@ -157,9 +178,8 @@ final class SyncServer implements Closeable {
                 case "put": {
                     long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
                     if (size < 0 || size > (8L << 30)) { ch.send(error("Tamanho inválido.")); return; }
-                    File target = host.incoming(name), part = new File(target.getPath() + ".parte");
-                    try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size); }
-                    catch (Exception e) { part.delete(); throw e; }
+                    File target = host.incoming(name), part = new File(target.getPath() + ".parte"); String key = "in:" + target.getName() + ":" + System.nanoTime();
+                    transfer(key, name, false, deviceName, () -> { try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size, watch(key, name, false, deviceName)); } catch (Exception e) { part.delete(); throw e; } return null; });
                     if (!part.renameTo(target)) { part.delete(); ch.send(error("Não foi possível guardar.")); break; }
                     host.received(target, deviceName);
                     ch.send(new JSONObject().put("ok", true).put("saved", target.getName()).toString()); break;

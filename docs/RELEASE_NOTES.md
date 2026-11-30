@@ -1,3 +1,12 @@
+## Seeky 5.72.0
+
+Instale **Seeky_5.72.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
+sozinho para a 5.72.0.
+
+- Envio de ficheiros à vista: barra, «2 de 5», velocidade e Cancelar no telemóvel; Telemóvel › A transferir,
+  com Parar, no computador.
+- Os ficheiros enviados pelo computador chegam logo ao telemóvel (com o Seeky aberto).
+
 ## Seeky 5.71.0
 
 Instale **Seeky_5.71.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
