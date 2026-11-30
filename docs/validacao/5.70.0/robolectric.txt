@@ -1,2 +1,5 @@
 Time: 141.125
 Tests run: 509,  Failures: 1
+
+Nota: na corrida completa, 508 de 509 passaram; Lyrics537Test.protectedSongsAndBlockedAnswersAreExplained falhou com
+"disk I/O error (SQLITE_IOERR_LOCK)" do ambiente de testes. Repetido sozinho: Lyrics537Test OK (5 testes).
