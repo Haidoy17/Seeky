@@ -1,5 +1,21 @@
 # Registo de alterações
 
+## 5.71.0 — 2026-11-30 (Android e Windows)
+
+- **Windows: o Seeky já não fecha sozinho ao enviar ficheiros para o telemóvel.** A base de dados do
+  computador era usada ao mesmo tempo pelo ecrã e pelas ligações do telemóvel (até 4 em paralelo), o que
+  podia derrubar o programa; agora é usada uma vez de cada vez. Um erro em qualquer parte fica escrito em
+  `%APPDATA%\\Seeky\\erros.txt` e o Seeky continua aberto; nada que um telemóvel envie o faz fechar.
+- **Emparelhar mais fácil.** Quando o router não deixa passar a procura (UDP), o telemóvel pergunta a cada
+  endereço da rede Wi-Fi se é um Seeky (TCP, em paralelo, poucos segundos). No computador, *Permitir na
+  firewall do Windows* (uma vez, com confirmação do Windows) abre só para a rede local, também em redes
+  marcadas como "Públicas". O código vale 30 minutos.
+- **Livros em leitura dos dois lados.** Ao sincronizar, os livros lidos nos últimos 60 dias que faltam do
+  outro lado vão com o ficheiro e a página onde ficou (até 5 de cada vez, até 300 MB cada): os do telemóvel
+  ficam no computador em Documentos\\Seeky\\Livros, na estante; os do computador ficam no telemóvel em
+  Transferências/Seeky/Livros e entram na estante (Livros) com a página onde ficou.
+- **Windows: Continuar onde parou**, como no telemóvel: no Início, um cartão com o último livro (capa,
+  capítulo/página e %), e na barra lateral *Continuar a ler* mesmo depois de fechar e abrir o Seeky.
 ## 5.70.0 — 2026-11-30 (Android e Windows)
 
 - **Carregar títulos já não apaga as palavras de Jesus.** Pode-se juntar a uma Bíblia os títulos de outro

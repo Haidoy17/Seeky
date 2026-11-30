@@ -50,11 +50,12 @@ final class DeskStore implements AutoCloseable {
     @Override public void close() { try { db.close(); } catch (SQLException ignored) {} }
 
     // ---- settings ----
-    String get(String key, String fallback) { try (PreparedStatement p = db.prepareStatement("SELECT value FROM settings WHERE key=?")) { p.setString(1, key); try (ResultSet r = p.executeQuery()) { return r.next() ? r.getString(1) : fallback; } } catch (SQLException e) { return fallback; } }
-    void put(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value == null ? "" : value); p.executeUpdate(); } catch (SQLException ignored) {} }
+    synchronized String get(String key, String fallback) { try (PreparedStatement p = db.prepareStatement("SELECT value FROM settings WHERE key=?")) { p.setString(1, key); try (ResultSet r = p.executeQuery()) { return r.next() ? r.getString(1) : fallback; } } catch (SQLException e) { return fallback; } }
+    synchronized void put(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value == null ? "" : value); p.executeUpdate(); } catch (SQLException ignored) {} }
 
     // ---- small query helpers ----
-    List<Object[]> rows(String sql, Object... args) throws SQLException {
+    /** 5.71: synchronized — the window and Seeky ligado (network threads) share this one connection. */
+    synchronized List<Object[]> rows(String sql, Object... args) throws SQLException {
         try (PreparedStatement p = db.prepareStatement(sql)) {
             for (int i = 0; i < args.length; i++) p.setObject(i + 1, args[i]);
             try (ResultSet r = p.executeQuery()) {
@@ -64,7 +65,7 @@ final class DeskStore implements AutoCloseable {
             }
         }
     }
-    long update(String sql, Object... args) throws SQLException {
+    synchronized long update(String sql, Object... args) throws SQLException {
         try (PreparedStatement p = db.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             for (int i = 0; i < args.length; i++) p.setObject(i + 1, args[i]);
             p.executeUpdate();

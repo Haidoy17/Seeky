@@ -225,6 +225,16 @@ final class DeskReader {
     }
     static boolean accepts(String name) { String n = name.toLowerCase(Locale.ROOT); for (String t : TYPES) if (n.endsWith(t.substring(1))) return true; return false; }
 
+    /** 5.71: the book read last (path, title, position, total, kind), when its file is still there. */
+    Object[] last() {
+        try { for (Object[] r : d.store.rows("SELECT path,title,position,total,kind FROM books WHERE opened>0 ORDER BY opened DESC LIMIT 5")) if (new File(r[0] + "").isFile()) return r; } catch (SQLException ignored) {}
+        return null;
+    }
+    static String where(Object[] r) {
+        int pos = ((Number) r[2]).intValue(), total = ((Number) r[3]).intValue(); boolean pdf = "pdf".equals(r[4] + "");
+        if (total <= 0) return pos > 0 ? (pdf ? "página " : "capítulo ") + (pos + 1) : "";
+        return (pdf ? "página " : "capítulo ") + (pos + 1) + " de " + total + " · " + Math.round(100.0 * (pos + 1) / total) + "%";
+    }
     void open(File f) { open(f, -1, 0); }
     /** Opens a book at a chapter or page (-1: where the reader stopped), showing a mark when given. */
     void open(File f, int at, long mark) {

@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.70", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.71", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("phone", "Livros em leitura no computador e no telemóvel", "Ao sincronizar, os livros que está a ler passam para o outro lado (o ficheiro e a página onde ficou) e o computador encontra-se mais facilmente; no computador, Permitir na firewall resolve quando o telemóvel não o encontra", false, () -> PhoneSync.show(a));
+        panel.section("Da 5.70");
         panel.action("contents", "Títulos de outra Bíblia sem perder as palavras de Jesus", "Ferramentas › Bíblias › a sua Bíblia › Carregar títulos: por exemplo, a ARA com as palavras de Jesus fica também com os títulos da ARA interlinear. E a ARA interlinear já não mostra espaços antes da pontuação", false, () -> ToolsActivity.open(a, "bibles"));
         panel.section("Da 5.69");
         panel.action("book", "Títulos e palavras de Jesus corrigidos", "Os títulos de secção das Bíblias USX e USFM passam a aparecer, e as palavras de Jesus ficam em cor mesmo quando a fala começa no início do versículo. Importe a Bíblia outra vez: no fim, o Seeky diz quantos títulos e versículos com palavras de Jesus encontrou", false, () -> ToolsActivity.open(a, "bibles"));

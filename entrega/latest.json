@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009700,
-  "versionName": "5.70.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.70.0.apk",
-  "sha256": "ee9e0fba4fdcd1a4ac56aa0bfe5c192f2663ca904d12ff83af64367666967a60",
-  "bytes": 14075825,
-  "notes": "Carregar títulos de outra Bíblia já não apaga as palavras de Jesus; ARA interlinear sem espaços antes da pontuação."
+  "versionCode": 5009800,
+  "versionName": "5.71.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.71.0.apk",
+  "sha256": "eb4653627fc03530c4e038844ad9837ad65191fb5f26d5e55e0f7388a51106a0",
+  "bytes": 14079786,
+  "notes": "O Seeky do computador já não fecha ao enviar ficheiros; emparelhar mais fácil; livros em leitura passam entre telemóvel e computador com a página onde ficou."
 }

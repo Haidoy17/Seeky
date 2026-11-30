@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009700,
-  "versionName": "5.70.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.70.0-app.zip",
-  "sha256": "7832b741cb2b8b692617485c976e9da410c2d410078317b51e1dea7f3ec5a6a3",
-  "bytes": 9465954,
+  "versionCode": 5009800,
+  "versionName": "5.71.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.71.0-app.zip",
+  "sha256": "61acc10d6001b2bffe8ee200ccdd0866f5610a7f6fd701f82c79a14a30b1f74a",
+  "bytes": 9474852,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Carregar títulos de outra Bíblia já não apaga as palavras de Jesus; ARA interlinear sem espaços antes da pontuação."
+  "notes": "Já não fecha ao enviar ficheiros para o telemóvel; Permitir na firewall para emparelhar; livros em leitura passam entre telemóvel e computador com a página; Continuar onde parou no Início."
 }

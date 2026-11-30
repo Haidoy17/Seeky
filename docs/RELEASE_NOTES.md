@@ -1,3 +1,13 @@
+## Seeky 5.71.0
+
+Instale **Seeky_5.71.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
+sozinho para a 5.71.0.
+
+- O Seeky do computador já não fecha ao enviar ficheiros para o telemóvel.
+- Emparelhar mais fácil (procura endereço a endereço; Permitir na firewall no computador).
+- Os livros que está a ler passam entre telemóvel e computador, com a página onde ficou.
+- No computador: Continuar onde parou, no Início e na barra lateral.
+
 ## Seeky 5.70.0
 
 Instale **Seeky_5.70.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
