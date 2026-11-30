@@ -1,0 +1,3 @@
+CI Windows (windows-latest), run 46416438292, commit 0b4a98d — sucesso
+Actualizar para 5.72.0, autoteste (transferências à vista, com Parar), Seeky.exe --self-test, reiniciar, 37 capturas, instalador = latest.json, desinstalar: sucesso.
+CI Android, run 46416438309: sucesso.
