@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.72.0 — 2026-11-30 (Android e Windows)
+
+- **Envio de ficheiros à vista, nos dois lados.** No telemóvel, ao enviar para o computador aparece uma
+  janela (Esconder deixa-a na notificação) e uma notificação com a barra, o nome do ficheiro, «2 de 5»,
+  quanto já foi, a velocidade e **Cancelar**; ao receber do computador (ficheiros e livros), a notificação
+  mostra o mesmo; no fim diz como correu. No computador, **Telemóvel › A transferir** mostra cada ficheiro
+  e livro que vai ou chega, com a barra, a velocidade e **Parar**, e a barra de estado avisa em qualquer
+  página. Cancelar ou Parar não deixa cópias partidas.
+- **Os ficheiros que o computador envia chegam logo**: com o Seeky aberto no telemóvel, ele vê a cada minuto
+  se há ficheiros à espera e recebe-os com a barra, sem esperar pela sincronização seguinte.
 ## 5.71.0 — 2026-11-30 (Android e Windows)
 
 - **Windows: o Seeky já não fecha sozinho ao enviar ficheiros para o telemóvel.** A base de dados do

@@ -211,6 +211,53 @@ final class DeskSync implements SyncServer.Host {
         ui(() -> { d.status("Livro recebido de " + device + ": " + title + " (continua na página onde ficou)."); if (d.current.equals("reader") || d.current.equals("home")) d.open(d.current); else d.resumeButton(); });
     }
 
+    // ================================================================ 5.72 · transferências à vista
+    static final class Transfer { String key, name, device, why = ""; boolean toPhone; long done, total, started = System.currentTimeMillis(), ended; int state; }
+    final Map<String, Transfer> transfers = new LinkedHashMap<>(); final Set<String> stop = Collections.synchronizedSet(new HashSet<>());
+    VBox transfersBox; volatile boolean refreshQueued; long lastStatus;
+    @Override public void transfer(String key, String name, boolean toPhone, long done, long total, String device) {
+        boolean fresh;
+        synchronized (transfers) {
+            Transfer t = transfers.get(key); fresh = t == null;
+            if (t == null) { t = new Transfer(); t.key = key; t.name = name; t.toPhone = toPhone; t.device = device; transfers.put(key, t); }
+            t.done = done; t.total = total;
+            transfers.values().removeIf(x -> x.state != 0 && System.currentTimeMillis() - x.ended > 600000); // finished ones stay 10 minutes
+        }
+        long now = System.currentTimeMillis();
+        if (fresh || now - lastStatus > 1500) { lastStatus = now; int pct = total <= 0 ? 100 : (int) (done * 100 / total);
+            ui(() -> d.status((toPhone ? "↑ A enviar para " : "↓ A receber de ") + device + ": " + name + " · " + pct + "%" + (d.current.equals("phone") ? "" : " (veja em Telemóvel)"))); }
+        refresh();
+    }
+    @Override public void transferEnded(String key, boolean ok, String why) {
+        Transfer t; synchronized (transfers) { t = transfers.get(key); if (t == null) return; t.state = ok ? 1 : 2; t.why = why == null ? "" : why; t.ended = System.currentTimeMillis(); if (ok) t.done = t.total; }
+        stop.remove(key); final Transfer f = t;
+        ui(() -> d.status((ok ? "✓ " : "✗ ") + f.name + (ok ? (f.toPhone ? " chegou ao telemóvel." : " chegou ao computador.") : " · " + (f.why.isEmpty() ? "não foi transferido." : f.why))));
+        refresh();
+    }
+    @Override public boolean cancelled(String key) { return stop.contains(key); }
+    /** Redraws the "A transferir" list (at most every 200 ms). */
+    void refresh() {
+        if (refreshQueued || d == null) return; refreshQueued = true;
+        new Timer(true).schedule(new TimerTask() { public void run() { refreshQueued = false; ui(DeskSync.this::drawTransfers); } }, 200);
+    }
+    void drawTransfers() {
+        VBox box = transfersBox; if (box == null) return;
+        List<Transfer> list; synchronized (transfers) { list = new ArrayList<>(transfers.values()); }
+        Collections.reverse(list); box.getChildren().clear();
+        if (list.isEmpty()) { box.getChildren().add(DeskUi.muted("Nada a transferir agora. Os ficheiros e os livros aparecem aqui, com a barra, enquanto vão ou chegam.")); return; }
+        for (Transfer t : list) {
+            ProgressBar bar = new ProgressBar(t.total <= 0 ? 1 : (double) t.done / t.total); bar.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(bar, Priority.ALWAYS);
+            long secs = Math.max(1, ((t.state == 0 ? System.currentTimeMillis() : t.ended) - t.started) / 1000);
+            String detail = Rules.bytes(t.done) + " de " + Rules.bytes(t.total) + " · " + (t.total <= 0 ? 100 : t.done * 100 / t.total) + "%" + (t.state == 0 && t.done > 0 ? " · " + Rules.bytes(t.done / secs) + "/s" : "")
+                + (t.state == 1 ? " · concluído" : t.state == 2 ? " · " + (t.why.isEmpty() ? "não terminou" : t.why) : "");
+            Label name = DeskUi.heading((t.toPhone ? "↑ " : "↓ ") + t.name); name.setMinWidth(0);
+            Node action = t.state == 0 ? DeskUi.button(stop.contains(t.key) ? "A parar…" : "Parar", false, () -> { stop.add(t.key); drawTransfers(); })
+                : DeskUi.muted(t.state == 1 ? "✓" : "✗");
+            VBox words = new VBox(4, DeskUi.row(name, DeskUi.grow(), DeskUi.muted((t.toPhone ? "para " : "de ") + t.device)), bar, DeskUi.muted(detail)); HBox.setHgrow(words, Priority.ALWAYS);
+            box.getChildren().add(DeskUi.row(words, action));
+        }
+    }
+
     void send(List<File> files) {
         int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException ignored) {}
         start(); d.status(n + (n == 1 ? " ficheiro vai" : " ficheiros vão") + " para o telemóvel na próxima sincronização.");
@@ -253,9 +300,11 @@ final class DeskSync implements SyncServer.Host {
         }
         if (all.length() == 0) phones.getChildren().add(DeskUi.muted("Ainda nenhum telemóvel ligado."));
         page.getChildren().add(DeskUi.card(DeskUi.heading("Telemóveis ligados"), DeskUi.muted("Os livros que está a ler (o ficheiro e a página onde ficou), notas, onde ficou a leitura dos livros, capítulos lidos, versículos para decorar, recordes do jogo e músicas favoritas e mais ouvidas ficam iguais nos dois. O telemóvel sincroniza ao abrir o Seeky e quando toca em Sincronizar agora."), phones));
+        transfersBox = new VBox(10); drawTransfers();
+        page.getChildren().add(1, DeskUi.card(DeskUi.heading("A transferir"), transfersBox));
         VBox queue = new VBox(6);
         for (String[] f : outbox()) queue.getChildren().add(DeskUi.row(DeskUi.icon("export", 18), DeskUi.text(f[1]), DeskUi.muted(Rules.bytes(Long.parseLong(f[2]))), DeskUi.grow(), DeskUi.button("Tirar", false, () -> { taken(f[0]); d.open("phone"); })));
-        page.getChildren().add(DeskUi.card(DeskUi.heading("Enviar para o telemóvel"), DeskUi.muted("Os ficheiros chegam ao telemóvel na próxima sincronização, em Transferências/Seeky."), queue,
+        page.getChildren().add(DeskUi.card(DeskUi.heading("Enviar para o telemóvel"), DeskUi.muted("Com o Seeky aberto no telemóvel, os ficheiros vão em menos de um minuto; senão, quando o abrir. A barra aparece em A transferir, nos dois lados."), queue,
             DeskUi.row(DeskUi.button("Escolher ficheiros…", true, () -> { FileChooser fc = new FileChooser(); List<File> f = fc.showOpenMultipleDialog(d.stage); if (f != null) { send(f); d.open("phone"); } }))));
         page.getChildren().add(DeskUi.card(DeskUi.heading("Recebidos do telemóvel"), DeskUi.muted(inbox().getPath()), DeskUi.button("Abrir a pasta", false, () -> DeskFiles.system(inbox()))));
         return DeskUi.scroll(page);

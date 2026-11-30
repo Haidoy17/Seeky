@@ -130,13 +130,23 @@ final class SyncClient {
         }
     }
     /** Sends one file to the computer (it lands in Transferências\Seeky there). */
-    static String send(Computer c, String device, String deviceName, String name, long size, InputStream data) throws Exception {
+    /** 5.72 · What the phone shows while files go across (a progress bar, "2 de 5", Cancelar). */
+    interface Watch {
+        void file(String name, boolean upload, int index, int count, long size);
+        /** Throwing (Cancelar) stops the transfer. */
+        void at(long done, long total) throws IOException;
+        void end(String name, boolean ok);
+    }
+    static SyncWire.Progress progress(Watch w) { return w == null ? null : w::at; }
+    static String send(Computer c, String device, String deviceName, String name, long size, InputStream data) throws Exception { return send(c, device, deviceName, name, size, data, null, 1, 1); }
+    static String send(Computer c, String device, String deviceName, String name, long size, InputStream data, Watch w, int index, int count) throws Exception {
+        if (w != null) w.file(name, true, index, count, size); boolean ok = false;
         try (SyncWire.Channel ch = session(c, device, deviceName)) {
             ch.send(new JSONObject().put("req", "put").put("name", name).put("size", size).toString());
-            SyncWire.sendFile(ch, data, size);
+            SyncWire.sendFile(ch, data, size, progress(w)); ok = true;
             JSONObject o = new JSONObject(ch.text()); failIfError(o.toString()); ch.send("{\"req\":\"bye\"}");
             return o.optString("saved", name);
-        }
+        } finally { if (w != null) w.end(name, ok); }
     }
     interface Sink { OutputStream open(String name, long size) throws IOException; void done(String name, boolean ok) throws IOException; }
 
@@ -150,7 +160,8 @@ final class SyncClient {
     }
     static final class BookResult { int sent, received; final List<String> names = new ArrayList<>(); }
     /** Books read in the last 60 days on one side and missing on the other go across, with where they stopped (5 each way, up to 300 MB each). */
-    static BookResult books(Computer c, String device, String deviceName, Books local) throws Exception {
+    static BookResult books(Computer c, String device, String deviceName, Books local) throws Exception { return books(c, device, deviceName, local, null); }
+    static BookResult books(Computer c, String device, String deviceName, Books local, Watch w) throws Exception {
         BookResult out = new BookResult(); long since = System.currentTimeMillis() - 60L * 86400000L, max = 300L << 20;
         try (SyncWire.Channel ch = session(c, device, deviceName)) {
             ch.send("{\"req\":\"books\"}"); JSONObject answer = new JSONObject(ch.text());
@@ -165,7 +176,9 @@ final class SyncClient {
                 try (InputStream in = local.open(b[0])) {
                     if (in == null) continue;
                     ch.send(new JSONObject().put("req", "putbook").put("name", b[1]).put("size", size).put("kind", b[3]).put("position", Integer.parseInt(b[4])).put("total", Integer.parseInt(b[5])).put("at", at).toString());
-                    SyncWire.sendFile(ch, in, size); JSONObject o = new JSONObject(ch.text()); if (!o.has("error")) { out.sent++; out.names.add(b[1]); }
+                    boolean ok = false; if (w != null) w.file("📖 " + b[1], true, out.sent + 1, 0, size);
+                    try { SyncWire.sendFile(ch, in, size, progress(w)); JSONObject o = new JSONObject(ch.text()); if (!o.has("error")) { out.sent++; out.names.add(b[1]); ok = true; } }
+                    finally { if (w != null) w.end("📖 " + b[1], ok); }
                 }
             }
             List<JSONObject> wanted = new ArrayList<>(); for (int i = 0; theirs != null && i < theirs.length(); i++) wanted.add(theirs.getJSONObject(i));
@@ -176,8 +189,9 @@ final class SyncClient {
                 ch.send(new JSONObject().put("req", "getbook").put("key", b.optString("key")).toString());
                 JSONObject head = new JSONObject(ch.text()); if (head.has("error")) continue;
                 String name = SyncWire.cleanName(head.optString("name")); long size = head.optLong("size"); boolean ok = false;
-                try (OutputStream o = local.create(name, size)) { SyncWire.receiveFile(ch, o, size); ok = true; }
-                finally { local.received(name, ok, b.optString("kind"), b.optInt("position"), b.optInt("total"), b.optLong("at")); }
+                if (w != null) w.file("📖 " + name, false, out.received + 1, 0, size);
+                try (OutputStream o = local.create(name, size)) { SyncWire.receiveFile(ch, o, size, progress(w)); ok = true; }
+                finally { local.received(name, ok, b.optString("kind"), b.optInt("position"), b.optInt("total"), b.optLong("at")); if (w != null) w.end("📖 " + name, ok); }
                 out.received++; out.names.add(name);
             }
             ch.send("{\"req\":\"bye\"}");
@@ -185,7 +199,12 @@ final class SyncClient {
         return out;
     }
     /** Receives the files the computer put in "Enviar para o telemóvel"; returns how many arrived. */
-    static int receive(Computer c, String device, String deviceName, Sink sink) throws Exception {
+    static int receive(Computer c, String device, String deviceName, Sink sink) throws Exception { return receive(c, device, deviceName, sink, null); }
+    /** 5.72: how many files the computer has waiting for this phone (a short visit). */
+    static int waiting(Computer c, String device, String deviceName) throws Exception {
+        try (SyncWire.Channel ch = session(c, device, deviceName)) { ch.send("{\"req\":\"outbox\"}"); JSONArray files = new JSONObject(ch.text()).optJSONArray("files"); ch.send("{\"req\":\"bye\"}"); return files == null ? 0 : files.length(); }
+    }
+    static int receive(Computer c, String device, String deviceName, Sink sink, Watch w) throws Exception {
         int n = 0;
         try (SyncWire.Channel ch = session(c, device, deviceName)) {
             ch.send("{\"req\":\"outbox\"}"); JSONArray files = new JSONObject(ch.text()).optJSONArray("files");
@@ -193,9 +212,9 @@ final class SyncClient {
                 JSONObject f = files.getJSONObject(i); ch.send(new JSONObject().put("req", "get").put("id", f.getString("id")).toString());
                 JSONObject head = new JSONObject(ch.text()); if (head.has("error")) { ch.send(new JSONObject().put("req", "taken").put("id", f.getString("id")).toString()); ch.text(); continue; }
                 String name = SyncWire.cleanName(head.optString("name")); long size = head.optLong("size");
-                boolean ok = false;
-                try (OutputStream out = sink.open(name, size)) { SyncWire.receiveFile(ch, out, size); ok = true; }
-                finally { sink.done(name, ok); }
+                boolean ok = false; if (w != null) w.file(name, false, i + 1, files.length(), size);
+                try (OutputStream out = sink.open(name, size)) { SyncWire.receiveFile(ch, out, size, progress(w)); ok = true; }
+                finally { sink.done(name, ok); if (w != null) w.end(name, ok); }
                 ch.send(new JSONObject().put("req", "taken").put("id", f.getString("id")).toString()); ch.text(); n++;
             }
             ch.send("{\"req\":\"bye\"}");
