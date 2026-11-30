@@ -1,3 +1,10 @@
+## Seeky 5.73.0
+
+No computador, o Seeky para Windows actualiza-se sozinho para a 5.73.0 (APK com o mesmo número).
+
+- Windows: a actualização mostra o tamanho e o progresso até ao fim (barra, velocidade, quanto falta,
+  Cancelar) — a partir da actualização seguinte à 5.73.
+
 ## Seeky 5.72.0
 
 Instale **Seeky_5.72.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se

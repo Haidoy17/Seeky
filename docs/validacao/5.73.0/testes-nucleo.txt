@@ -1,0 +1,5 @@
+PASS edit after download is detected before destructive cloud application
+PASS recoverable study trash is part of the portable workspace
+PASS both workspace databases retain SQLite integrity after restore and rollback
+PASS cloud restore clears only study-material journal/cut clips and rolls cleanup back on failure
+ALL CHECKS COMPLETED

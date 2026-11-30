@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.72", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.73", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("refresh", "Actualizações do computador à vista", "No Seeky para Windows, a actualização mostra o tamanho antes de começar e depois a barra, MB de MB, a velocidade, quanto falta e Cancelar, até ficar instalada", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.72");
         panel.action("share", "Envio de ficheiros à vista", "Ao enviar para o computador aparece uma janela e uma notificação com a barra, o ficheiro, «2 de 5», quanto já foi e Cancelar; o que vem do computador chega logo, também com a barra. No computador, Telemóvel › A transferir mostra o mesmo, com Parar", false, () -> PhoneSync.show(a));
         panel.section("Da 5.71");
         panel.action("phone", "Livros em leitura no computador e no telemóvel", "Ao sincronizar, os livros que está a ler passam para o outro lado (o ficheiro e a página onde ficou) e o computador encontra-se mais facilmente; no computador, Permitir na firewall resolve quando o telemóvel não o encontra", false, () -> PhoneSync.show(a));

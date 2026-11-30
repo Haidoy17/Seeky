@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009900,
-  "versionName": "5.72.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.72.0.apk",
-  "sha256": "3e200ae4a3880c17f29972b6e389276723ab7fd163c35ffeff65a4a4b64ed86a",
-  "bytes": 14085989,
-  "notes": "Envio de ficheiros à vista nos dois lados (barra, 2 de 5, velocidade, Cancelar/Parar); os ficheiros do computador chegam logo."
+  "versionCode": 5010000,
+  "versionName": "5.73.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.73.0.apk",
+  "sha256": "055cc956f74756c3099f76988ccac1faad2e1630b6615943bbb9cbc2f0de41d2",
+  "bytes": 14086177,
+  "notes": "Windows: a actualização mostra o tamanho e o progresso até ao fim. Android: só o número e as Novidades."
 }
