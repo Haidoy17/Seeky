@@ -16,6 +16,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.text.DateFormat;
 import java.util.*;
+import org.json.JSONObject;
 
 /**
  * Seeky no computador (telemóvel): liga-se ao Seeky para Windows na mesma rede Wi-Fi, sincroniza notas,
@@ -90,6 +91,7 @@ final class PhoneSync implements SyncClient.Local {
 
     // ================================================================ estado do telemóvel
     @Override public SyncState state(long since) {
+        applyPending(c); // 5.71: books that came from the computer start where they stopped there
         SyncState st = new SyncState();
         try (Ids ids = new Ids(c)) {
             for (NotepadStore.Note n : NotepadStore.all(c)) {
@@ -226,15 +228,69 @@ final class PhoneSync implements SyncClient.Local {
             throw new IOException("O computador \"" + pc.name + "\" não respondeu. Abra o Seeky no computador e use a mesma rede Wi-Fi.");
         }
     }
-    static final class Summary { int notesHere, otherHere, notesThere, otherThere, files; }
+    static final class Summary { int notesHere, otherHere, notesThere, otherThere, files, booksSent, booksReceived; }
     /** Sync + files waiting on the computer. */
     static Summary now(Context c) throws Exception {
         SyncClient.Computer pc = reach(c); long since = prefs(c).getLong("last", 0);
         SyncClient.Result r = SyncClient.sync(pc, device(c), deviceName(), new PhoneSync(c), since);
         Summary s = new Summary(); s.notesHere = r.notesHere; s.otherHere = r.otherHere; s.notesThere = r.notesThere; s.otherThere = r.otherThere;
         s.files = receive(c, pc);
+        try { SyncClient.BookResult b = SyncClient.books(pc, device(c), deviceName(), new Books(c)); s.booksSent = b.sent; s.booksReceived = b.received; } // 5.71
+        catch (Exception old) { AppDiagnostics.record(c, "seeky-ligado-livros", old); } // a computer with an older Seeky: the rest of the sync stands
         prefs(c).edit().putLong("last", System.currentTimeMillis()).apply();
         return s;
+    }
+    // ================================================================ 5.71 · livros em leitura
+    /** The books of the phone's shelf (Livros) for the computer; books from the computer go to Transferências/Seeky/Livros and onto the shelf. */
+    static final class Books implements SyncClient.Books {
+        final Context c; final List<String> saved = new ArrayList<>(); File current;
+        Books(Context c) { this.c = c; }
+        public List<String[]> mine() {
+            List<String[]> out = new ArrayList<>(); SharedPreferences seeky = c.getSharedPreferences("seeky", 0);
+            try (StudyStore db = new StudyStore(c); Cursor r = db.getReadableDatabase().rawQuery("SELECT id,name,bytes,mime FROM materials", null)) {
+                while (r.moveToNext()) {
+                    String uri = StudyFileProvider.uri(c, r.getLong(0)).toString(); boolean pdf = "application/pdf".equals(r.getString(3)) || r.getString(1).toLowerCase(Locale.ROOT).endsWith(".pdf");
+                    out.add(new String[]{SyncState.Progress.key(r.getString(1), r.getLong(2)), r.getString(1), r.getLong(2) + "", pdf ? "pdf" : "epub", seeky.getInt((pdf ? "reader_page_" : "reader_chapter_") + uri, 0) + "", "0", seeky.getLong("reader_at_" + uri, 0) + ""});
+                }
+            } catch (Exception e) { AppDiagnostics.record(c, "seeky-ligado-livros", e); }
+            return out;
+        }
+        public InputStream open(String key) throws IOException {
+            try (StudyStore db = new StudyStore(c); Cursor r = db.getReadableDatabase().rawQuery("SELECT id,name,bytes FROM materials", null)) {
+                while (r.moveToNext()) if (SyncState.Progress.key(r.getString(1), r.getLong(2)).equals(key)) return c.getContentResolver().openInputStream(StudyFileProvider.uri(c, r.getLong(0)));
+            }
+            return null;
+        }
+        public OutputStream create(String name, long size) throws IOException {
+            File dir = new File(downloads(), "Livros"); dir.mkdirs();
+            if (dir.getUsableSpace() < size + (64 << 20)) throw new IOException("Sem espaço no telemóvel para " + name + ".");
+            current = SyncWire.unique(dir, name); return new BufferedOutputStream(new FileOutputStream(current));
+        }
+        public void received(String name, boolean ok, String kind, int position, int total, long at) {
+            File f = current; current = null; if (f == null) return;
+            if (!ok) { f.delete(); return; }
+            saved.add(f.getPath());
+            // where it stopped on the computer, applied once the book is on the shelf (the key is the name and size the shelf keeps)
+            try { JSONObject pending = new JSONObject(prefs(c).getString("book_pending", "{}")); pending.put(SyncState.Progress.key(name, f.length()), new JSONObject().put("kind", kind).put("position", position).put("at", at)); prefs(c).edit().putString("book_pending", pending.toString()).apply(); } catch (Exception ignored) {}
+            ImportWork.enqueueBooks(c, Collections.singletonList(Uri.fromFile(f)));
+        }
+    }
+    /** Positions of books that came from the computer, written once the book is on the shelf. */
+    static void applyPending(Context c) {
+        try {
+            JSONObject pending = new JSONObject(prefs(c).getString("book_pending", "{}")); if (pending.length() == 0) return;
+            SharedPreferences.Editor e = c.getSharedPreferences("seeky", 0).edit(); SharedPreferences seeky = c.getSharedPreferences("seeky", 0); boolean changed = false;
+            try (StudyStore db = new StudyStore(c); Cursor r = db.getReadableDatabase().rawQuery("SELECT id,name,bytes FROM materials", null)) {
+                while (r.moveToNext()) {
+                    String key = SyncState.Progress.key(r.getString(1), r.getLong(2)); JSONObject p = pending.optJSONObject(key); if (p == null) continue;
+                    String uri = StudyFileProvider.uri(c, r.getLong(0)).toString(); boolean pdf = "pdf".equals(p.optString("kind")) || r.getString(1).toLowerCase(Locale.ROOT).endsWith(".pdf");
+                    if (seeky.getLong("reader_at_" + uri, 0) < p.optLong("at")) { e.putInt((pdf ? "reader_page_" : "reader_chapter_") + uri, p.optInt("position")).putLong("reader_at_" + uri, p.optLong("at")); changed = true; }
+                    pending.remove(key);
+                }
+            }
+            if (changed) e.apply();
+            prefs(c).edit().putString("book_pending", pending.toString()).apply();
+        } catch (Exception ignored) {}
     }
     static File downloads() { File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Seeky"); d.mkdirs(); return d; }
     static int receive(Context c, SyncClient.Computer pc) throws Exception {
@@ -272,17 +328,17 @@ final class PhoneSync implements SyncClient.Local {
     static void syncNow(Activity a) {
         PlusUi.toast(a, "A sincronizar com o computador…");
         PlusUi.run(a, () -> {
-            try { Summary s = now(a); PlusUi.post(a, () -> PlusUi.toast(a, tr(a, "Sincronizado") + ": " + s.notesHere + " " + tr(a, s.notesHere == 1 ? "nota recebida" : "notas recebidas") + ", " + s.notesThere + " " + tr(a, s.notesThere == 1 ? "enviada" : "enviadas") + (s.files > 0 ? ", " + s.files + " " + tr(a, s.files == 1 ? "ficheiro em Transferências/Seeky" : "ficheiros em Transferências/Seeky") : "") + ".")); }
+            try { Summary s = now(a); PlusUi.post(a, () -> PlusUi.toast(a, tr(a, "Sincronizado") + ": " + s.notesHere + " " + tr(a, s.notesHere == 1 ? "nota recebida" : "notas recebidas") + ", " + s.notesThere + " " + tr(a, s.notesThere == 1 ? "enviada" : "enviadas") + (s.files > 0 ? ", " + s.files + " " + tr(a, s.files == 1 ? "ficheiro em Transferências/Seeky" : "ficheiros em Transferências/Seeky") : "") + (s.booksReceived > 0 ? ", " + s.booksReceived + " " + tr(a, s.booksReceived == 1 ? "livro recebido" : "livros recebidos") : "") + (s.booksSent > 0 ? ", " + s.booksSent + " " + tr(a, s.booksSent == 1 ? "livro enviado ao computador" : "livros enviados ao computador") : "") + ".")); }
             catch (Exception e) { String m = e.getMessage(); PlusUi.post(a, () -> PlusUi.toast(a, m == null ? tr(a, "Não foi possível sincronizar.") : m)); }
         });
     }
     /** Finds the computers with Seeky open, then asks for the code shown there. */
     static void connect(Activity a) {
-        PlusUi.toast(a, "A procurar o computador na rede Wi-Fi…");
+        PlusUi.toast(a, "A procurar o computador na rede Wi-Fi (até 5 segundos)…");
         PlusUi.run(a, () -> {
             List<SyncClient.Computer> found = SyncClient.discover(2500);
             PlusUi.post(a, () -> {
-                UiPanel p = new UiPanel(a, "Ligar ao computador", found.isEmpty() ? tr(a, "Nenhum encontrado. No computador abra Seeky → Telemóvel; use a mesma rede Wi-Fi.") : tr(a, "Escolha o computador"), "phone");
+                UiPanel p = new UiPanel(a, "Ligar ao computador", found.isEmpty() ? tr(a, "Nenhum encontrado. No computador abra Seeky → Telemóvel e toque em Permitir na firewall do Windows; use a mesma rede Wi-Fi, ou escreva o endereço que aparece lá.") : tr(a, "Escolha o computador"), "phone");
                 for (SyncClient.Computer pc : found) p.action("phone", pc.name, pc.host, false, () -> askCode(a, pc.host, pc.port, pc.name));
                 p.action("edit", "Escrever o endereço do computador", tr(a, "Aparece no computador, em Seeky → Telemóvel"), false, () -> {
                     EditText host = PlusUi.input(a, "Ex.: 192.168.1.20", "", 60);

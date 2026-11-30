@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -33,7 +34,32 @@ final class SyncClient {
                 } catch (SocketTimeoutException ignored) {}
             }
         } catch (Exception ignored) {}
+        if (out.isEmpty()) out.addAll(scan(millis + 1500)); // 5.71: routers that drop the UDP question
         return out;
+    }
+    /** 5.71: asks every address of this phone's Wi-Fi (x.y.z.1–254) "is this a Seeky?" over TCP, many at a time. */
+    static List<Computer> scan(int millis) {
+        List<Computer> out = Collections.synchronizedList(new ArrayList<>()); Set<String> seen = Collections.synchronizedSet(new HashSet<>());
+        List<String> prefixes = new ArrayList<>(); Set<String> mine = new HashSet<>();
+        try { for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) if (n.isUp() && !n.isLoopback()) for (InterfaceAddress a : n.getInterfaceAddresses()) if (a.getAddress() instanceof Inet4Address && a.getAddress().isSiteLocalAddress()) { String ip = a.getAddress().getHostAddress(); mine.add(ip); String p = ip.substring(0, ip.lastIndexOf('.') + 1); if (!prefixes.contains(p)) prefixes.add(p); } } catch (Exception ignored) {}
+        if (prefixes.isEmpty()) return out;
+        ExecutorService pool = Executors.newFixedThreadPool(48);
+        try {
+            for (String p : prefixes) for (int i = 1; i < 255; i++) { String host = p + i; if (mine.contains(host)) continue; pool.execute(() -> { Computer c = hello(host, SyncWire.TCP_PORT, 350); if (c != null && seen.add(c.id)) out.add(c); }); }
+            pool.shutdown(); pool.awaitTermination(Math.max(1000, millis), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+        finally { pool.shutdownNow(); }
+        return new ArrayList<>(out);
+    }
+    /** The Seeky at this address, or null. */
+    static Computer hello(String host, int port, int timeout) {
+        try (Socket s = new Socket()) {
+            s.connect(new InetSocketAddress(host, port), timeout); s.setSoTimeout(1500);
+            SyncWire.Channel ch = new SyncWire.Channel(s.getInputStream(), s.getOutputStream(), s);
+            ch.plain(new JSONObject().put("op", "hello").put("device", "probe").toString());
+            JSONObject o = new JSONObject(ch.plain()); if (!o.optBoolean("seeky")) return null;
+            Computer c = new Computer(); c.id = o.optString("id"); c.name = o.optString("name", "Computador"); c.port = o.optInt("port", port); c.host = host; return c.id.isEmpty() ? null : c;
+        } catch (Exception e) { return null; }
     }
     static SyncWire.Channel connect(String host, int port) throws IOException {
         Socket s = new Socket(); s.connect(new InetSocketAddress(host, port), 6000); s.setSoTimeout(120000);
@@ -113,6 +139,51 @@ final class SyncClient {
         }
     }
     interface Sink { OutputStream open(String name, long size) throws IOException; void done(String name, boolean ok) throws IOException; }
+
+    /** 5.71 · Livros em leitura: what this phone has and can read, receive or send. */
+    interface Books {
+        /** Every book of the phone: {key, name, size, kind, position, total, at}. */
+        List<String[]> mine();
+        InputStream open(String key) throws IOException;
+        OutputStream create(String name, long size) throws IOException;
+        void received(String name, boolean ok, String kind, int position, int total, long at) throws IOException;
+    }
+    static final class BookResult { int sent, received; final List<String> names = new ArrayList<>(); }
+    /** Books read in the last 60 days on one side and missing on the other go across, with where they stopped (5 each way, up to 300 MB each). */
+    static BookResult books(Computer c, String device, String deviceName, Books local) throws Exception {
+        BookResult out = new BookResult(); long since = System.currentTimeMillis() - 60L * 86400000L, max = 300L << 20;
+        try (SyncWire.Channel ch = session(c, device, deviceName)) {
+            ch.send("{\"req\":\"books\"}"); JSONObject answer = new JSONObject(ch.text());
+            if (answer.has("error")) { ch.send("{\"req\":\"bye\"}"); return out; }
+            JSONArray theirs = answer.optJSONArray("books"); Set<String> theirKeys = new HashSet<>(), myKeys = new HashSet<>();
+            List<String[]> mine = local.mine(); for (String[] b : mine) myKeys.add(b[0]);
+            for (int i = 0; theirs != null && i < theirs.length(); i++) theirKeys.add(theirs.getJSONObject(i).optString("key"));
+            mine.sort((x, y) -> Long.compare(Long.parseLong(y[6]), Long.parseLong(x[6])));
+            for (String[] b : mine) {
+                if (out.sent >= 5) break; long size = Long.parseLong(b[2]), at = Long.parseLong(b[6]);
+                if (at < since || size <= 0 || size > max || theirKeys.contains(b[0])) continue;
+                try (InputStream in = local.open(b[0])) {
+                    if (in == null) continue;
+                    ch.send(new JSONObject().put("req", "putbook").put("name", b[1]).put("size", size).put("kind", b[3]).put("position", Integer.parseInt(b[4])).put("total", Integer.parseInt(b[5])).put("at", at).toString());
+                    SyncWire.sendFile(ch, in, size); JSONObject o = new JSONObject(ch.text()); if (!o.has("error")) { out.sent++; out.names.add(b[1]); }
+                }
+            }
+            List<JSONObject> wanted = new ArrayList<>(); for (int i = 0; theirs != null && i < theirs.length(); i++) wanted.add(theirs.getJSONObject(i));
+            wanted.sort((x, y) -> Long.compare(y.optLong("at"), x.optLong("at")));
+            for (JSONObject b : wanted) {
+                if (out.received >= 5) break;
+                if (b.optLong("at") < since || b.optLong("size") <= 0 || b.optLong("size") > max || myKeys.contains(b.optString("key"))) continue;
+                ch.send(new JSONObject().put("req", "getbook").put("key", b.optString("key")).toString());
+                JSONObject head = new JSONObject(ch.text()); if (head.has("error")) continue;
+                String name = SyncWire.cleanName(head.optString("name")); long size = head.optLong("size"); boolean ok = false;
+                try (OutputStream o = local.create(name, size)) { SyncWire.receiveFile(ch, o, size); ok = true; }
+                finally { local.received(name, ok, b.optString("kind"), b.optInt("position"), b.optInt("total"), b.optLong("at")); }
+                out.received++; out.names.add(name);
+            }
+            ch.send("{\"req\":\"bye\"}");
+        }
+        return out;
+    }
     /** Receives the files the computer put in "Enviar para o telemóvel"; returns how many arrived. */
     static int receive(Computer c, String device, String deviceName, Sink sink) throws Exception {
         int n = 0;

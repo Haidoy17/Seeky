@@ -328,6 +328,13 @@ final class DeskSelfTest {
                     && s.count("SELECT COUNT(*) FROM st_subjects JOIN st_courses ON st_courses.id=st_subjects.course_id WHERE st_subjects.title='Antiga' AND st_courses.title='Curso antigo'") == 1 && travels, "estudos: cursos com módulos e disciplinas");
                 // Seeky ligado: emparelhar com o código, juntar notas/leitura/estudo, apagar, ficheiros nos dois sentidos.
                 check(syncTest(s, home), "Seeky ligado (emparelhar, sincronizar, ficheiros)");
+                // 5.71: the window and Seeky ligado use the data at the same time (8 threads) without breaking it; the shelf goes to the phone
+                { java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8); java.util.concurrent.atomic.AtomicInteger bad = new java.util.concurrent.atomic.AtomicInteger();
+                  for (int i = 0; i < 400; i++) { final int k = i; pool.execute(() -> { try { s.put("concorrencia_" + (k % 7), "" + k); s.rows("SELECT key,value FROM settings WHERE key LIKE 'concorrencia_%'"); s.count("SELECT COUNT(*) FROM books"); } catch (Throwable e) { bad.incrementAndGet(); } }); }
+                  pool.shutdown(); pool.awaitTermination(60, java.util.concurrent.TimeUnit.SECONDS);
+                  java.io.File shelfBook = new java.io.File(home, "Estante.pdf"); Files.write(shelfBook.toPath(), new byte[]{1, 2, 3, 4}); DeskReader.importBooks(s, Collections.singletonList(shelfBook)); s.update("UPDATE books SET opened=?, position=5 WHERE path=?", System.currentTimeMillis(), shelfBook.getPath());
+                  DeskSync link = new DeskSync(null, s); List<String[]> onShelf = link.books(); String key = SyncState.Progress.key("Estante.pdf", 4); boolean listed = false; for (String[] sb : onShelf) if (sb[0].equals(key) && sb[4].equals("5")) listed = true;
+                  check(bad.get() == 0 && listed && shelfBook.equals(link.bookFile(key)), "Seeky ligado: dados usados por vários ao mesmo tempo e livros da estante para o telemóvel"); }
                 List<BibleGame.Question> q = new BibleGame(BibleGame.EASY, new Random(1), DeskStudy.verses(s)).round(); check(q.size() == BibleGame.ROUND, "jogo da Bíblia (" + q.size() + " perguntas)");
             }
             check(DeskThemes.ALL.size() >= 21 && DeskThemes.find("Petróleo").css().contains("-seeky-accent: #f7c9a1") && DeskThemes.find(DeskThemes.SCHEDULE) != null, "temas do telemóvel");

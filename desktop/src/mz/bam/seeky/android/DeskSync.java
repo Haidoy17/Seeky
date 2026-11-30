@@ -48,7 +48,7 @@ final class DeskSync implements SyncServer.Host {
     @Override public String id() { String id = s.get("sync_id", ""); if (id.isEmpty()) { id = SyncState.uuid(); s.put("sync_id", id); } return id; }
     @Override public String name() { String n = System.getenv("COMPUTERNAME"); if (n == null || n.isEmpty()) try { n = InetAddress.getLocalHost().getHostName(); } catch (Exception e) { n = "Computador"; } return n; }
     /** A new 6-digit code, valid for 10 minutes (shown big on the "Telemóvel" page). */
-    synchronized String newCode() { code = String.format(Locale.ROOT, "%06d", SyncWire.RANDOM.nextInt(1000000)); codeUntil = System.currentTimeMillis() + 600000; if (server != null) synchronized (server) { server.failures = 0; } return code; }
+    synchronized String newCode() { code = String.format(Locale.ROOT, "%06d", SyncWire.RANDOM.nextInt(1000000)); codeUntil = System.currentTimeMillis() + 1800000; /* 5.71: 30 min */ if (server != null) synchronized (server) { server.failures = 0; } return code; }
     @Override public synchronized String code() { return code != null && System.currentTimeMillis() < codeUntil ? code : null; }
     @Override public synchronized void codeUsed() { code = null; ui(() -> { if (d.current.equals("phone")) d.open("phone"); }); }
     @Override public void codeFailed() { ui(() -> d.status("Um telemóvel tentou um código errado.")); }
@@ -189,10 +189,45 @@ final class DeskSync implements SyncServer.Host {
     @Override public void received(File f, String device) { ui(() -> d.status("Recebido de " + device + ": " + f.getName() + " (Transferências\\Seeky)")); }
     @Override public List<String[]> outbox() { List<String[]> out = new ArrayList<>(); try { for (Object[] r : s.rows("SELECT id,name,size,path FROM sync_outbox ORDER BY added")) if (new File(r[3] + "").isFile()) out.add(new String[]{r[0] + "", r[1] + "", r[2] + ""}); } catch (SQLException ignored) {} return out; }
     @Override public File outboxFile(String id) { try { List<Object[]> r = s.rows("SELECT path FROM sync_outbox WHERE id=?", id); return r.isEmpty() ? null : new File(r.get(0)[0] + ""); } catch (SQLException e) { return null; } }
-    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException ignored) {} ui(() -> { if (d.current.equals("phone")) d.open("phone"); }); }
+    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException ignored) {} ui(() -> { try { if (d.current.equals("phone")) d.open("phone"); } catch (Exception e) { DeskMain.log("seeky-ligado: ecrã", e); } }); }
+    // ================================================================ 5.71 · livros em leitura
+    /** Every book on this computer's shelf (key = name|size), so the phone sends only what is missing and gets what is being read. */
+    @Override public List<String[]> books() {
+        List<String[]> out = new ArrayList<>();
+        try { for (Object[] r : s.rows("SELECT path,kind,position,total,opened FROM books LIMIT 20000")) { File f = new File(r[0] + ""); if (!f.isFile()) continue; out.add(new String[]{SyncState.Progress.key(f.getName(), f.length()), f.getName(), f.length() + "", r[1] + "", r[2] + "", r[3] + "", r[4] + ""}); } }
+        catch (Exception e) { DeskMain.log("seeky-ligado: livros", e); }
+        return out;
+    }
+    @Override public File bookFile(String key) {
+        try { for (Object[] r : s.rows("SELECT path FROM books")) { File f = new File(r[0] + ""); if (f.isFile() && SyncState.Progress.key(f.getName(), f.length()).equals(key)) return f; } } catch (Exception e) { DeskMain.log("seeky-ligado: livro", e); }
+        return null;
+    }
+    /** Books from the phone: Documentos\\Seeky\\Livros. */
+    static File booksFolder() { File home = new File(System.getProperty("user.home")); File docs = new File(home, "Documents"); if (!docs.isDirectory()) docs = new File(home, "Documentos"); if (!docs.isDirectory()) docs = home; File f = new File(new File(docs, "Seeky"), "Livros"); f.mkdirs(); return f; }
+    @Override public File bookTarget(String name) { return SyncWire.unique(booksFolder(), name); }
+    @Override public void receivedBook(File f, String kind, int position, int total, long at, String device) {
+        String k = f.getName().replaceFirst(".*\\.", "").toLowerCase(Locale.ROOT), title = f.getName().replaceFirst("\\.[^.]+$", "").replace('_', ' ');
+        try { s.update("INSERT OR REPLACE INTO books(path,title,kind,position,total,opened) VALUES(?,?,?,?,?,?)", f.getPath(), title, k, position, total, at > 0 ? at : System.currentTimeMillis()); } catch (Exception e) { DeskMain.log("seeky-ligado: livro recebido", e); }
+        ui(() -> { d.status("Livro recebido de " + device + ": " + title + " (continua na página onde ficou)."); if (d.current.equals("reader") || d.current.equals("home")) d.open(d.current); else d.resumeButton(); });
+    }
+
     void send(List<File> files) {
         int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException ignored) {}
         start(); d.status(n + (n == 1 ? " ficheiro vai" : " ficheiros vão") + " para o telemóvel na próxima sincronização.");
+    }
+    /**
+     * 5.71: lets phones on the same network reach the Seeky (TCP 47902, UDP 47901), also when Windows calls the Wi-Fi
+     * "Pública" — only from the local network. Windows asks for permission (administrator) once.
+     */
+    void firewall() {
+        if (!DeskSecret.windows()) { d.status("Só no Windows."); return; }
+        String rules = "netsh advfirewall firewall delete rule name=\"Seeky ligado\" >nul & "
+            + "netsh advfirewall firewall add rule name=\"Seeky ligado\" dir=in action=allow protocol=TCP localport=" + SyncWire.TCP_PORT + " remoteip=localsubnet profile=any & "
+            + "netsh advfirewall firewall add rule name=\"Seeky ligado\" dir=in action=allow protocol=UDP localport=" + SyncWire.UDP_PORT + " remoteip=localsubnet profile=any";
+        try {
+            new ProcessBuilder("powershell.exe", "-NoProfile", "-WindowStyle", "Hidden", "-Command", "Start-Process cmd.exe -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '/c " + rules.replace("'", "''") + "'").start();
+            d.status("Confirme no Windows (Sim) para permitir o Seeky na firewall. Depois, procure outra vez no telemóvel.");
+        } catch (Exception e) { DeskUi.info("Não foi possível abrir a firewall", e.getMessage()); }
     }
     static List<String> addresses() {
         List<String> out = new ArrayList<>();
@@ -208,8 +243,8 @@ final class DeskSync implements SyncServer.Host {
         Label big = new Label(code().substring(0, 3) + " " + code().substring(3)); big.getStyleClass().add("pair-code");
         page.getChildren().add(DeskUi.card(DeskUi.heading("Ligar um telemóvel"),
             DeskUi.text("1. No telemóvel, abra o Seeky → Ferramentas → Seeky no computador → Ligar ao computador.\n2. Escolha \"" + name() + "\" e escreva este código:"), big,
-            DeskUi.muted("O código vale 10 minutos. O telemóvel e o computador têm de estar na mesma rede Wi-Fi. Se o Windows perguntar, permita o Seeky em redes privadas."),
-            DeskUi.row(DeskUi.button("Código novo", false, () -> { newCode(); d.open("phone"); }), DeskUi.muted("Endereço deste computador: " + String.join(", ", addresses())))));
+            DeskUi.muted("O código vale 30 minutos. O telemóvel e o computador têm de estar na mesma rede Wi-Fi. Se o telemóvel não encontrar o computador, toque em Permitir na firewall (uma vez) ou escreva no telemóvel o endereço abaixo."),
+            DeskUi.row(DeskUi.button("Código novo", false, () -> { newCode(); d.open("phone"); }), DeskUi.button("Permitir na firewall do Windows", false, this::firewall), DeskUi.muted("Endereço deste computador: " + String.join(", ", addresses())))));
         VBox phones = new VBox(8); JSONArray all = devices();
         for (int i = 0; i < all.length(); i++) {
             JSONObject o = all.optJSONObject(i); if (o == null) continue; String id = o.optString("id"), nm = o.optString("name"); long last = o.optLong("last");
@@ -217,7 +252,7 @@ final class DeskSync implements SyncServer.Host {
                 DeskUi.button("Desligar", false, () -> { if (DeskUi.confirm("Desligar " + nm + "?", "O telemóvel deixa de sincronizar com este computador. Os dados ficam nos dois.")) { forget(id); d.open("phone"); } })));
         }
         if (all.length() == 0) phones.getChildren().add(DeskUi.muted("Ainda nenhum telemóvel ligado."));
-        page.getChildren().add(DeskUi.card(DeskUi.heading("Telemóveis ligados"), DeskUi.muted("Notas, onde ficou a leitura dos livros, capítulos lidos, versículos para decorar, recordes do jogo e músicas favoritas e mais ouvidas ficam iguais nos dois. O telemóvel sincroniza ao abrir o Seeky e quando toca em Sincronizar agora."), phones));
+        page.getChildren().add(DeskUi.card(DeskUi.heading("Telemóveis ligados"), DeskUi.muted("Os livros que está a ler (o ficheiro e a página onde ficou), notas, onde ficou a leitura dos livros, capítulos lidos, versículos para decorar, recordes do jogo e músicas favoritas e mais ouvidas ficam iguais nos dois. O telemóvel sincroniza ao abrir o Seeky e quando toca em Sincronizar agora."), phones));
         VBox queue = new VBox(6);
         for (String[] f : outbox()) queue.getChildren().add(DeskUi.row(DeskUi.icon("export", 18), DeskUi.text(f[1]), DeskUi.muted(Rules.bytes(Long.parseLong(f[2]))), DeskUi.grow(), DeskUi.button("Tirar", false, () -> { taken(f[0]); d.open("phone"); })));
         page.getChildren().add(DeskUi.card(DeskUi.heading("Enviar para o telemóvel"), DeskUi.muted("Os ficheiros chegam ao telemóvel na próxima sincronização, em Transferências/Seeky."), queue,

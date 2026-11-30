@@ -1,0 +1,3 @@
+CI Windows (windows-latest), run 46383390407, commit 1d4571c — sucesso
+Actualizar para 5.71.0, autoteste (42 verificações: concorrência dos dados e estante para o telemóvel), Seeky.exe --self-test, reiniciar, 37 capturas, instalador = latest.json, desinstalar: sucesso.
+CI Android, run 46383390326: sucesso.

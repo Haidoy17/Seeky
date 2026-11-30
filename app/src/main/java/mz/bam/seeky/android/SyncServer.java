@@ -26,6 +26,12 @@ final class SyncServer implements Closeable {
         void synced(String device, String deviceName, SyncState.Changes changes);
         List<String[]> outbox(); File outboxFile(String id); void taken(String id);
         File incoming(String name); void received(File f, String device);
+        /** 5.71 · Livros: every book of this computer {key, name, size, kind, position, total, at} (key: name|size). */
+        default List<String[]> books() { return Collections.emptyList(); }
+        default File bookFile(String key) { return null; }
+        /** Where a book that comes from the phone is kept, and what is done once it arrived (with where it stopped). */
+        default File bookTarget(String name) { return incoming(name); }
+        default void receivedBook(File f, String kind, int position, int total, long at, String device) { received(f, device); }
     }
     final Host host; final int tcpPort, udpPort;
     ServerSocket tcp; DatagramSocket udp; volatile boolean closed;
@@ -59,11 +65,13 @@ final class SyncServer implements Closeable {
     void handle(Socket s) {
         try (SyncWire.Channel ch = new SyncWire.Channel(s.getInputStream(), s.getOutputStream(), s)) {
             JSONObject open = new JSONObject(ch.plain()); String op = open.optString("op"), device = open.optString("device", "");
+            // 5.71: "Is this a Seeky?" over TCP, for networks that drop the UDP question (the phone then looks address by address)
+            if (op.equals("hello")) { ch.plain(new JSONObject().put("seeky", true).put("id", host.id()).put("name", host.name()).put("port", port()).toString()); return; }
             if (!device.matches("[a-f0-9-]{8,64}")) { ch.plain(error("Telemóvel desconhecido.")); return; }
             if (op.equals("pair2")) pair(ch, open, device);
             else if (op.equals("session2")) session(ch, open, device, open.optString("name", "Telemóvel"));
             else if (op.equals("pair") || op.equals("session")) ch.plain(error("Actualize o Seeky no telemóvel para a versão 5.55 ou mais recente e volte a ligá-lo."));
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {} // 5.71: nothing a phone sends can take the Seeky down
     }
     static String error(String m) { return "{\"error\":" + JSONObject.quote(m) + "}"; }
     synchronized boolean tooMany() { return failures >= 5; }
@@ -126,6 +134,26 @@ final class SyncServer implements Closeable {
                     break;
                 }
                 case "taken": host.taken(r.optString("id")); ch.send("{\"ok\":true}"); break;
+                case "books": { // 5.71: the books on this computer, to send to the phone the ones being read and to receive the phone's
+                    JSONArray list = new JSONArray(); for (String[] b : host.books()) list.put(new JSONObject().put("key", b[0]).put("name", b[1]).put("size", Long.parseLong(b[2])).put("kind", b[3]).put("position", Integer.parseInt(b[4])).put("total", Integer.parseInt(b[5])).put("at", Long.parseLong(b[6])));
+                    ch.send(new JSONObject().put("books", list).toString()); break;
+                }
+                case "getbook": {
+                    File f = host.bookFile(r.optString("key")); if (f == null || !f.isFile()) { ch.send(error("O livro já não está no computador.")); break; }
+                    ch.send(new JSONObject().put("name", f.getName()).put("size", f.length()).toString());
+                    try (InputStream in = new FileInputStream(f)) { SyncWire.sendFile(ch, in, f.length()); }
+                    break;
+                }
+                case "putbook": {
+                    long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
+                    if (size < 0 || size > (1L << 30)) { ch.send(error("Tamanho inválido.")); return; }
+                    File target = host.bookTarget(name), part = new File(target.getPath() + ".parte");
+                    try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size); }
+                    catch (Exception e) { part.delete(); throw e; }
+                    if (!part.renameTo(target)) { part.delete(); ch.send(error("Não foi possível guardar o livro.")); break; }
+                    host.receivedBook(target, r.optString("kind"), r.optInt("position"), r.optInt("total"), r.optLong("at"), deviceName);
+                    ch.send(new JSONObject().put("ok", true).put("saved", target.getName()).toString()); break;
+                }
                 case "put": {
                     long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
                     if (size < 0 || size > (8L << 30)) { ch.send(error("Tamanho inválido.")); return; }

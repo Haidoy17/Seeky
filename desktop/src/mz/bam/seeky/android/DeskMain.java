@@ -41,15 +41,18 @@ public final class DeskMain extends Application {
     }
     /** Shows "Voltar à leitura" in the side bar while a book is open and another screen is shown. */
     void resumeButton() {
-        boolean show = reader.openView != null && !(current.equals("reader") && reader.inBook);
+        boolean open = reader.openView != null; Object[] last = open ? null : reader.last(); // 5.71: also after closing the Seeky, as on the phone
+        boolean show = (open || last != null) && !(current.equals("reader") && reader.inBook);
         resume.setVisible(show); resume.setManaged(show);
-        if (show) { resume.setText("Voltar à leitura"); resume.setTooltip(new Tooltip(reader.openTitle)); }
+        if (show) { resume.setText(open ? "Voltar à leitura" : "Continuar a ler"); resume.setTooltip(new Tooltip(open ? reader.openTitle : last[1] + "")); }
     }
     DeskBible bible; DeskStudy study; DeskNotes notes; DeskReader reader; DeskFiles files; DeskMedia media; DeskFocus focus; DeskLibrary music, videos; DeskFlash flash; DeskSync sync; DeskStudies studies; DeskAiHub ai;
 
 
     @Override public void start(Stage stage) throws Exception {
         instance = this; this.stage = stage;
+        // 5.71: an error in any part of the Seeky is written down and shown, and the window stays open
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> { DeskMain.log(t.getName(), e); if (!(e instanceof OutOfMemoryError)) Platform.runLater(() -> { try { status("Ocorreu um erro (" + e.getClass().getSimpleName() + "). O Seeky continua aberto; o registo está em erros.txt."); } catch (Exception ignored) {} }); });
         store = new DeskStore();
         bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this);
         root = new BorderPane();
@@ -63,7 +66,7 @@ public final class DeskMain extends Application {
         Region gap = new Region(); VBox.setVgrow(gap, Priority.ALWAYS); nav.getChildren().add(gap);
         // 5.58: a book left open in Livros: back to it from any screen, as on the phone.
         resume.getStyleClass().addAll("nav-item", "resume"); resume.setMaxWidth(Double.MAX_VALUE); resume.setAlignment(Pos.CENTER_LEFT); resume.setGraphicTextGap(12); resume.setGraphic(DeskUi.icon("book", 20));
-        resume.setOnAction(e -> { reader.inBook = true; open("reader"); }); resume.setVisible(false); resume.setManaged(false); nav.getChildren().add(resume);
+        resume.setOnAction(e -> { if (reader.openView != null) { reader.inBook = true; open("reader"); } else { Object[] last = reader.last(); if (last != null) { selectNav("reader"); reader.open(new java.io.File(last[0] + "")); } } }); resume.setVisible(false); resume.setManaged(false); nav.getChildren().add(resume);
         item("settings", "Definições", "settings");
         // Avisos discretos no canto (sem barra de estado): aparecem e desaparecem sozinhos.
         status.getStyleClass().add("toast"); status.setPadding(new Insets(9, 16, 9, 16)); status.setWrapText(true); status.setMaxWidth(420);
@@ -107,6 +110,15 @@ public final class DeskMain extends Application {
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
     java.io.File demoBook;
+    /** 5.71: errors go to %APPDATA%\\Seeky\\erros.txt (the last 200 KB), to know what happened. */
+    static synchronized void log(String where, Throwable e) {
+        try {
+            java.io.File f = new java.io.File(DeskStore.home(), "erros.txt");
+            if (f.length() > 200_000) { java.io.File old = new java.io.File(DeskStore.home(), "erros-anterior.txt"); old.delete(); f.renameTo(old); }
+            java.io.StringWriter w = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(w));
+            java.nio.file.Files.write(f.toPath(), (new Date() + " · " + DeskVersion.NAME + " · " + where + "\n" + w + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Throwable ignored) {}
+    }
     /** Leaves for good: stops sound, timers and the Flash, closes the data. */
     void quit() {
         try { sync.stop(); focus.stop(); DeskSpeech.stop(); if (DeskEdge.instance != null) DeskEdge.instance.close(); media.stop(); flash.hide(); DeskTray.remove(); store.close(); worker.shutdownNow(); } catch (Exception ignored) {}
@@ -254,6 +266,17 @@ public final class DeskMain extends Application {
     Node home() {
         VBox page = DeskUi.page();
         page.getChildren().add(DeskUi.title(greeting()));
+        // 5.71: "Continuar onde parou", as on the phone: the last book, its cover and where it stopped
+        Object[] last = reader.openView != null ? null : reader.last();
+        if (reader.openView != null || last != null) {
+            java.io.File f = reader.openView != null ? reader.openFile : new java.io.File(last[0] + ""); String title = reader.openView != null ? reader.openTitle : last[1] + "";
+            String where = reader.openView != null ? (reader.openWhere == null ? "" : reader.openWhere.getText()) : DeskReader.where(last);
+            Button go = DeskUi.button(reader.openView != null ? "Voltar à leitura" : "Continuar a ler", true, () -> { if (reader.openView != null) { reader.inBook = true; open("reader"); } else { selectNav("reader"); reader.open(f); } }); go.setGraphic(DeskUi.icon("book", 18));
+            Label what = DeskUi.heading(title); what.setWrapText(false); what.setMinWidth(0); HBox.setHgrow(what, Priority.ALWAYS);
+            VBox words = new VBox(2, DeskUi.muted("Continuar onde parou" + (where.isEmpty() ? "" : " · " + where)), what); words.setMinWidth(0); HBox.setHgrow(words, Priority.ALWAYS);
+            HBox banner = new HBox(14, f == null ? new Region() : DeskCovers.view(f, title, 44), words, go); banner.setAlignment(Pos.CENTER_LEFT); banner.getStyleClass().addAll("card", "resume-card"); banner.setPadding(new Insets(10, 14, 10, 10));
+            page.getChildren().add(banner);
+        }
         GridPane grid = new GridPane(); grid.setHgap(14); grid.setVgap(14);
         Object[][] tiles = {
             {"book", "Bíblia", "Ler, procurar passagens e importar Bíblias", "bible"},
