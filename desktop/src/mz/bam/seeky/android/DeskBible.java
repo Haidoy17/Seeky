@@ -234,7 +234,8 @@ final class DeskBible {
         fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Bíblias", "*.SQLite3", "*.sqlite3", "*.sqlite", "*.db", "*.usx", "*.xml", "*.usfm", "*.sfm", "*.txt", "*.csv", "*.tsv", "*.epub", "*.zip"), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
         File f = fc.showOpenDialog(d.stage); if (f == null) return;
         String title = DeskUi.ask("Nome da tradução", "Como quer chamar esta Bíblia?", f.getName().replaceFirst("\\.[^.]+$", "")); if (title == null) return;
-        d.run("A importar " + f.getName() + "…", () -> importFile(d.store, f, title, () -> false), n -> { d.status(n + " versículos importados."); d.open("bible"); DeskUi.info("Bíblia importada", title + ": " + n + " versículos."); });
+        d.run("A importar " + f.getName() + "…", () -> importFile(d.store, f, title, () -> false), n -> { d.status(n + " versículos importados."); d.open("bible"); long b = d.store.bible(), heads = 0, jesus = 0; try { heads = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord>=0", b); jesus = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord<0", b); } catch (SQLException ignored) {}
+            DeskUi.info("Bíblia importada", title + ": " + n + " versículos · " + heads + " títulos · " + (jesus > 0 ? jesus + " versículos com palavras de Jesus" : "esta tradução não marca as palavras de Jesus") + "."); });
     }
     /** Imports a Bible file into the store; returns the number of verses. Nothing is kept when it fails. */
     static int importFile(DeskStore store, File f, String title, java.util.function.BooleanSupplier stop) throws Exception {
@@ -249,12 +250,15 @@ final class DeskBible {
             // 5.67: words of Jesus (MyBible <J>, USX wj, USFM \\wj) kept beside the titles, order -1, "J:a-b,…"
             PreparedStatement red = db.prepareStatement("INSERT OR REPLACE INTO titles(bible,book,chapter,verse,ord,text) VALUES(?,?,?,?,-1,?)");
             BibleText.RED.set((b, c, v, r) -> { red.setLong(1, id); red.setString(2, b); red.setInt(3, c); red.setInt(4, v); red.setString(5, "J:" + r); red.addBatch(); });
+            // 5.68: section titles of USX (para s1…) and USFM (\\s1…)
+            PreparedStatement heads = db.prepareStatement("INSERT OR REPLACE INTO titles(bible,book,chapter,verse,ord,text) VALUES(?,?,?,?,?,?)");
+            BibleText.TITLE.set((b, c, v, o, t) -> { heads.setLong(1, id); heads.setString(2, b); heads.setInt(3, c); heads.setInt(4, v); heads.setInt(5, o); heads.setString(6, t); heads.addBatch(); });
             if (mybible) DeskMyBible.read(f, sink, stop);
             else if (name.endsWith(".usx") || name.endsWith(".xml")) { try (InputStream in = new FileInputStream(f)) { BibleUsx.read(in, sink, stop, () -> {}); } }
             else if (name.endsWith(".epub")) { try (BookArchive book = new BookArchive(f, true)) { BiblePlainText parser = new BiblePlainText(sink); for (int part = 0; part < book.chapters.size(); part++) BibleEpubText.read(book, part, parser, stop, () -> {}); parser.flush(); } }
             else if (name.endsWith(".zip")) { try (ZipFile zip = new ZipFile(f)) { for (java.util.Enumeration<? extends java.util.zip.ZipEntry> e = zip.entries(); e.hasMoreElements(); ) { java.util.zip.ZipEntry z = e.nextElement(); String base = z.getName().substring(z.getName().lastIndexOf('/') + 1); boolean junk = base.startsWith(".") || z.getName().contains("__MACOSX/"); /* 5.66: the "._GEN.usx" copies of macOS are not USX */ if (!junk && z.getName().toLowerCase(Locale.ROOT).endsWith(".usx")) { boolean usx; try (InputStream probe = zip.getInputStream(z)) { usx = BibleUsx.isUsx(probe); } if (usx) try (InputStream in = zip.getInputStream(z)) { BibleUsx.read(in, sink, stop, () -> {}); } } } } }
             else BibleEncoding.parse(() -> new FileInputStream(f), sink, () -> { insert.clearBatch(); stored[0] = 0; try (PreparedStatement del = db.prepareStatement("DELETE FROM verses WHERE bible=?")) { del.setLong(1, id); del.executeUpdate(); } }, stop);
-            insert.executeBatch(); insert.close(); red.executeBatch(); red.close(); BibleText.RED.remove();
+            insert.executeBatch(); insert.close(); red.executeBatch(); red.close(); heads.executeBatch(); heads.close(); BibleText.RED.remove(); BibleText.TITLE.remove();
             long n = store.count("SELECT COUNT(*) FROM verses WHERE bible=?", id);
             if (n == 0) throw new IOException("Nenhum versículo reconhecido neste ficheiro.");
             if (mybible) {
@@ -265,7 +269,7 @@ final class DeskBible {
             if (mybible) { File com = DeskMyBible.companion(f, "commentaries"); if (com != null) try { commentsInto(store, com, stop); } catch (Exception ignored) {} }
             return (int) n;
         } catch (Exception e) { db.rollback(); throw e; }
-        finally { db.setAutoCommit(true); BibleText.RED.remove(); }
+        finally { db.setAutoCommit(true); BibleText.RED.remove(); BibleText.TITLE.remove(); }
     }
     /** Section titles of a MyBible module (or a .subheadings module) into a Bible; returns how many. */
     static int titlesInto(DeskStore store, long bible, File f, java.util.function.BooleanSupplier stop) throws Exception {

@@ -1,3 +1,11 @@
+## Seeky 5.69.0
+
+Instale **Seeky_5.69.0.apk** por cima do Seeky actual. No computador, o Seeky para Windows actualiza-se
+sozinho para a 5.69.0.
+
+- Palavras de Jesus em cor também quando a fala começa no início do versículo; títulos de secção das
+  Bíblias USX e USFM. Importe de novo as Bíblias — no fim o Seeky diz o que encontrou.
+
 ## Seeky 5.68.0
 
 No computador, o Seeky para Windows actualiza-se sozinho para a 5.68.0 (APK com o mesmo número).
