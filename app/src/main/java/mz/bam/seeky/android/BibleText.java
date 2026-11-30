@@ -37,6 +37,8 @@ final class BibleText {
  static final ThreadLocal<Red> RED=new ThreadLocal<>();
  static final char JESUS_ON='\u0001',JESUS_OFF='\u0002';
  /** Takes the marks of the words of Jesus out of a verse: {text, "a-b,c-d"} (the text as it is kept, trimmed, single spaces). */
+ /** 5.69: "Jesus : Eu sou o caminho , e" (left when Strong numbers are taken out, as in the ARA interlinear) → "Jesus: Eu sou o caminho, e". */
+ static String tidy(String s){return s.replaceAll(" +([,.;:!?)\\]»”’…])","$1").replaceAll("([(\\[«“‘]) +","$1");}
  static String[] jesus(String marked){
   StringBuilder out=new StringBuilder(),ranges=new StringBuilder();int start=-1;
   for(int i=0;i<marked.length();i++){char ch=marked.charAt(i);

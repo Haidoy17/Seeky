@@ -1,10 +1,10 @@
 {
-  "versionCode": 5009600,
-  "versionName": "5.69.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.69.0-app.zip",
-  "sha256": "24c3b7d96eb88ae9b95519d53ada5c09291e9d554afc582c0f6486cb7911bf74",
-  "bytes": 9465481,
+  "versionCode": 5009700,
+  "versionName": "5.70.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.70.0-app.zip",
+  "sha256": "7832b741cb2b8b692617485c976e9da410c2d410078317b51e1dea7f3ec5a6a3",
+  "bytes": 9465954,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Palavras de Jesus em cor também quando a fala começa no início do versículo; títulos das Bíblias USX e USFM. Importe de novo as Bíblias."
+  "notes": "Carregar títulos de outra Bíblia já não apaga as palavras de Jesus; ARA interlinear sem espaços antes da pontuação."
 }

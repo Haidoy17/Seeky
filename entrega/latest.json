@@ -1,8 +1,8 @@
 {
-  "versionCode": 5009600,
-  "versionName": "5.69.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.69.0.apk",
-  "sha256": "e3b86914274d0037f69618185daaa5ee6ae774d421b95bfa833e041418ba42ec",
-  "bytes": 14075391,
-  "notes": "Palavras de Jesus em cor também quando a fala começa no início do versículo; títulos das Bíblias USX e USFM. Importe de novo as Bíblias."
+  "versionCode": 5009700,
+  "versionName": "5.70.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.70.0.apk",
+  "sha256": "ee9e0fba4fdcd1a4ac56aa0bfe5c192f2663ca904d12ff83af64367666967a60",
+  "bytes": 14075825,
+  "notes": "Carregar títulos de outra Bíblia já não apaga as palavras de Jesus; ARA interlinear sem espaços antes da pontuação."
 }

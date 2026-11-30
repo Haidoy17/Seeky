@@ -23,7 +23,7 @@ final class DeskMyBible {
             m.appendReplacement(out, Matcher.quoteReplacement(rep == null ? m.group() : rep));
         }
         m.appendTail(out);
-        return out.toString().replaceAll("[\\s\\p{Zs}]+", " ").trim();
+        return BibleText.tidy(out.toString().replaceAll("[\\s\\p{Zs}]+", " ").trim());
     }
     /** 5.67: the marks of the words of Jesus survive the cleaning as private characters, then become BibleText marks. */
     static String jesus(String s) { return s == null ? null : s.replace('\uE001', BibleText.JESUS_ON).replace('\uE002', BibleText.JESUS_OFF); }

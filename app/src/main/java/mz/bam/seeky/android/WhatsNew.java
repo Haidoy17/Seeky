@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.69", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.70", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("contents", "Títulos de outra Bíblia sem perder as palavras de Jesus", "Ferramentas › Bíblias › a sua Bíblia › Carregar títulos: por exemplo, a ARA com as palavras de Jesus fica também com os títulos da ARA interlinear. E a ARA interlinear já não mostra espaços antes da pontuação", false, () -> ToolsActivity.open(a, "bibles"));
+        panel.section("Da 5.69");
         panel.action("book", "Títulos e palavras de Jesus corrigidos", "Os títulos de secção das Bíblias USX e USFM passam a aparecer, e as palavras de Jesus ficam em cor mesmo quando a fala começa no início do versículo. Importe a Bíblia outra vez: no fim, o Seeky diz quantos títulos e versículos com palavras de Jesus encontrou", false, () -> ToolsActivity.open(a, "bibles"));
         panel.section("Da 5.68");
         panel.action("book", "Bíblia nova também no computador", "No Seeky para Windows: o mesmo visual (livro e capítulo numa cápsula, número grande, títulos na cor de destaque, livros em grelha) e as palavras de Jesus em cor, com a cor à escolha", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));

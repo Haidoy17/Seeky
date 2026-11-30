@@ -1,0 +1,6 @@
+Verificação com módulos MyBible reais (ficheiros do utilizador; não estão no repositório):
+- AA (Almeida Revista e Atualizada, 1959): 31097 versículos · 0 títulos · 2055 versículos com palavras de Jesus
+  João 14:6 → "Eu sou o caminho, e a verdade, e a vida; ninguém vem ao Pai, senão por mim." em cor
+- ARAi (Revista e Atualizada Interlinear): 31102 versículos · 2783 títulos (números de Strong tirados, sem espaços antes da pontuação)
+- A21 (Almeida Século 21): 31104 versículos · 2594 títulos
+- AA + "Carregar títulos" da ARAi: 2783 títulos e 2055 versículos com palavras de Jesus (Windows e Android/Robolectric)
