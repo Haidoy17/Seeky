@@ -23,8 +23,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.73", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.74", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("trash", "Apagar e lixeira mais rápidos", "Enviar para a lixeira, restaurar e eliminar de vez já não percorrem o catálogo inteiro a cada ficheiro; mostram 1 de N; ficheiros que já não existiam saem da lista em vez de dar erro, e o falso «o ficheiro da lixeira mudou» acabou", false, () -> a.showTrash());
+        panel.action("search", "Botão Flash do computador leve", "No Seeky para Windows o botão Flash já não congela: a pesquisa tem o seu próprio caminho (não espera pelo índice) e o botão e o painel ficaram sem sombra", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.73");
         panel.action("refresh", "Actualizações do computador à vista", "No Seeky para Windows, a actualização mostra o tamanho antes de começar e depois a barra, MB de MB, a velocidade, quanto falta e Cancelar, até ficar instalada", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
         panel.section("Da 5.72");
         panel.action("share", "Envio de ficheiros à vista", "Ao enviar para o computador aparece uma janela e uma notificação com a barra, o ficheiro, «2 de 5», quanto já foi e Cancelar; o que vem do computador chega logo, também com a barra. No computador, Telemóvel › A transferir mostra o mesmo, com Parar", false, () -> PhoneSync.show(a));

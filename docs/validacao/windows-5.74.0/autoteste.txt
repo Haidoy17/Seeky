@@ -1,0 +1,52 @@
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=36401 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+PASS versão 5.74.0
+PASS referências bíblicas
+PASS formato das notas
+PASS exportar Word
+PASS exportar PDF
+SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
+SLF4J: Defaulting to no-operation (NOP) logger implementation
+SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
+PASS importar Bíblia CSV (versículo vazio saltado)
+PASS ler passagem
+PASS guardar nota
+PASS Bíblia MyBible com títulos e comentários
+PASS palavras de Jesus (MyBible e USX) e títulos USX guardados: J:0-70 · J:21-38
+PASS encontrar a passagem por um trecho: Génesis 1:3
+PASS etiquetas das músicas (ID3 e M4A)
+PASS biblioteca de música (pastas, álbuns, mais ouvidas)
+PASS livros: importar pasta e capas (EPUB, PDF)
+PASS Flash: índice e pesquisa (4)
+PASS notas do telemóvel (.seekynotes)
+PASS marcações nos livros
+PASS estudos: cartões e perguntas da IA, revisão espaçada
+PASS seeky ia: vários documentos e plano de estudo num curso
+PASS estudos: juntar com o telemóvel (mais recente, apagadas)
+PASS áudio: MP3 com etiquetas e vozes Piper verificadas
+  edge-ponte: página=true host=404 código=404 fala=true fim=true vozes=2 pt-PT-RaquelNeural / Raquel · Português (Portugal)
+PASS áudio: vozes naturais do Edge (ponte local) e Azure para gravar
+PASS áudio: texto preparado para a voz
+PASS estudos: cursos com módulos e disciplinas
+  ligado: recusa=true código=true 1.ª=true 2.ª=true calma=true envio=true receber=true esquecido=true
+PASS Seeky ligado (emparelhar, sincronizar, ficheiros)
+PASS Seeky ligado: dados usados por vários ao mesmo tempo e livros da estante para o telemóvel
+PASS actualização: tamanho e progresso até ao fim, com Cancelar
+PASS Seeky ligado: transferências à vista, com Parar
+PASS botão Flash sem sombra e pesquisa sem esperar pelo índice
+PASS jogo da Bíblia (10 perguntas)
+PASS temas do telemóvel
+PASS foco (Pomodoro)
+PASS modelo Gemini gemini-3.5-flash-lite
+PASS ler livro TXT
+PASS PDFBox presente
+PASS JavaFX Media presente
+PASS passagens no PDF com o sítio na página: 2
+PASS PDF lido como texto corrido
+PASS PDF real: o parágrafo partido em 10 linhas é lido de uma vez
+PASS passagens lidas como no telemóvel: Leia Salmos capítulo 13, versículo 40 hoje.
+PASS marcar texto num PDF
+PASS Edge: página seguinte em fila e parágrafo lido
+PASS passagens para o editor de notas
+PASS parar a leitura não passa à página seguinte
+PASS 44 verificações do Seeky Desktop

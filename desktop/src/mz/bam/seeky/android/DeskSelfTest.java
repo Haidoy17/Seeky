@@ -343,6 +343,11 @@ final class DeskSelfTest {
                 { DeskSync link = new DeskSync(null, s); link.transfer("t1", "video.mp4", true, 50, 100, "Telemóvel"); boolean listed = link.transfers.get("t1") != null && link.transfers.get("t1").done == 50;
                   link.stop.add("t1"); boolean stops = link.cancelled("t1"); link.transferEnded("t1", false, "Parado no computador."); 
                   check(listed && stops && link.transfers.get("t1").state == 2 && !link.cancelled("t1"), "Seeky ligado: transferências à vista, com Parar"); }
+                { // 5.74: the Flash searches on its own lane (not behind the index or other work) and the button has no shadow
+                  String css = new String(DeskSelfTest.class.getResourceAsStream("/seeky.css").readAllBytes(), StandardCharsets.UTF_8); String bubbleCss = css.substring(css.indexOf(".flash-bubble {"), css.indexOf("}", css.indexOf(".flash-bubble {"))), panelCss = css.substring(css.indexOf(".flash-panel {"), css.indexOf("}", css.indexOf(".flash-panel {")));
+                  java.util.concurrent.ExecutorService laneA = DeskFlash.lane("t1", Thread.MIN_PRIORITY), laneB = DeskFlash.lane("t2", Thread.NORM_PRIORITY); java.util.concurrent.CountDownLatch busy = new java.util.concurrent.CountDownLatch(1);
+                  laneA.execute(() -> { try { busy.await(); } catch (InterruptedException ignored) {} }); java.util.concurrent.Future<Boolean> quick = laneB.submit(() -> true); boolean free = quick.get(2, java.util.concurrent.TimeUnit.SECONDS); busy.countDown(); laneA.shutdown(); laneB.shutdown();
+                  check(!bubbleCss.contains("dropshadow") && !panelCss.contains("dropshadow") && !css.contains(".flash-bubble.lifted") && free, "botão Flash sem sombra e pesquisa sem esperar pelo índice"); }
                 List<BibleGame.Question> q = new BibleGame(BibleGame.EASY, new Random(1), DeskStudy.verses(s)).round(); check(q.size() == BibleGame.ROUND, "jogo da Bíblia (" + q.size() + " perguntas)");
             }
             check(DeskThemes.ALL.size() >= 21 && DeskThemes.find("Petróleo").css().contains("-seeky-accent: #f7c9a1") && DeskThemes.find(DeskThemes.SCHEDULE) != null, "temas do telemóvel");

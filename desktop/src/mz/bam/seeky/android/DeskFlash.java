@@ -1,6 +1,5 @@
 package mz.bam.seeky.android;
 
-import javafx.animation.ScaleTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -36,6 +35,11 @@ final class DeskFlash {
     final Map<String, ToggleButton> chips = new LinkedHashMap<>(); ToggleButton flashB, fullB, foldersB;
     final AtomicInteger generation = new AtomicInteger();
     volatile boolean indexing;
+    /** 5.74 · Its own lanes: a search never waits behind the index, a sync or the music scan (and never freezes the button). */
+    final java.util.concurrent.ExecutorService searcher = lane("seeky-flash-search", Thread.NORM_PRIORITY), indexer = lane("seeky-flash-index", Thread.MIN_PRIORITY);
+    /** When the index was last built (read in the background; the button never touches the database). */
+    volatile long built = -1;
+    static java.util.concurrent.ExecutorService lane(String name, int priority) { return java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, name); t.setDaemon(true); t.setPriority(priority); return t; }); }
     double dragX, dragY, pressX, pressY;
 
     DeskFlash(DeskMain d) { this.d = d; }
@@ -65,19 +69,18 @@ final class DeskFlash {
     void build() {
         int s = size();
         StackPane circle = new StackPane(DeskUi.icon("search", s * 0.42)); circle.getStyleClass().add("flash-bubble"); circle.setMinSize(s, s); circle.setMaxSize(s, s);
-        StackPane root = new StackPane(circle); root.setPadding(new Insets(10)); root.setStyle("-fx-background-color: transparent;"); root.getStyleClass().add("root-pane");
+        StackPane root = new StackPane(circle); root.setPadding(new Insets(2)); root.setStyle("-fx-background-color: transparent;"); root.getStyleClass().add("root-pane");
         root.setStyle(DeskThemes.current.css() + "-fx-background-color: transparent;");
-        Scene scene = new Scene(root, s + 20, s + 20); scene.setFill(Color.TRANSPARENT); scene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
+        Scene scene = new Scene(root, s + 4, s + 4); scene.setFill(Color.TRANSPARENT); scene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
         bubble = new Stage(StageStyle.TRANSPARENT); bubble.initOwner(owner); bubble.setAlwaysOnTop(true); bubble.setScene(scene); bubble.setTitle("Seeky Flash");
         Rectangle2D v = Screen.getPrimary().getVisualBounds();
-        bubble.setX(clamp(Double.parseDouble(d.store.get("flash_x", String.valueOf(v.getMaxX() - s - 28))), v.getMinX(), v.getMaxX() - s - 20));
-        bubble.setY(clamp(Double.parseDouble(d.store.get("flash_y", String.valueOf(v.getMinY() + v.getHeight() * 0.55))), v.getMinY(), v.getMaxY() - s - 20));
+        bubble.setX(clamp(Double.parseDouble(d.store.get("flash_x", String.valueOf(v.getMaxX() - s - 16))), v.getMinX(), v.getMaxX() - s - 4));
+        bubble.setY(clamp(Double.parseDouble(d.store.get("flash_y", String.valueOf(v.getMinY() + v.getHeight() * 0.55))), v.getMinY(), v.getMaxY() - s - 4));
         Tooltip.install(circle, new Tooltip("Pesquisar (Flash)"));
-        ScaleTransition press = new ScaleTransition(Duration.millis(110), circle);
-        circle.setOnMousePressed(e -> { dragX = e.getScreenX() - bubble.getX(); dragY = e.getScreenY() - bubble.getY(); pressX = e.getScreenX(); pressY = e.getScreenY(); press.stop(); press.setToX(0.9); press.setToY(0.9); press.playFromStart(); });
-        circle.setOnMouseDragged(e -> { bubble.setX(e.getScreenX() - dragX); bubble.setY(e.getScreenY() - dragY); circle.getStyleClass().add("lifted"); if (panel != null && panel.isShowing()) panel.hide(); });
+        circle.setOnMousePressed(e -> { dragX = e.getScreenX() - bubble.getX(); dragY = e.getScreenY() - bubble.getY(); pressX = e.getScreenX(); pressY = e.getScreenY(); circle.setOpacity(0.85); });
+        circle.setOnMouseDragged(e -> { bubble.setX(e.getScreenX() - dragX); bubble.setY(e.getScreenY() - dragY); if (panel != null && panel.isShowing()) panel.hide(); });
         circle.setOnMouseReleased(e -> {
-            press.stop(); press.setToX(1); press.setToY(1); press.playFromStart(); circle.getStyleClass().remove("lifted");
+            circle.setOpacity(1);
             boolean moved = Math.hypot(e.getScreenX() - pressX, e.getScreenY() - pressY) > 6;
             if (moved) { snap(); return; }
             if (e.getButton() == javafx.scene.input.MouseButton.SECONDARY) { menu().show(circle, e.getScreenX(), e.getScreenY()); return; }
@@ -96,7 +99,7 @@ final class DeskFlash {
     void snap() {
         Rectangle2D v = screen(bubble.getX() + bubble.getWidth() / 2, bubble.getY() + bubble.getHeight() / 2);
         double x = clamp(bubble.getX(), v.getMinX() - 6, v.getMaxX() - bubble.getWidth() + 6), y = clamp(bubble.getY(), v.getMinY(), v.getMaxY() - bubble.getHeight());
-        if (!"0".equals(d.store.get("flash_edge", "1"))) x = (x + bubble.getWidth() / 2 < v.getMinX() + v.getWidth() / 2) ? v.getMinX() - 4 : v.getMaxX() - bubble.getWidth() + 4;
+        if (!"0".equals(d.store.get("flash_edge", "1"))) x = (x + bubble.getWidth() / 2 < v.getMinX() + v.getWidth() / 2) ? v.getMinX() + 2 : v.getMaxX() - bubble.getWidth() - 2;
         bubble.setX(x); bubble.setY(y);
         d.store.put("flash_x", String.valueOf((int) x)); d.store.put("flash_y", String.valueOf((int) y));
     }
@@ -121,7 +124,7 @@ final class DeskFlash {
         panel.show(); panel.toFront(); panel.requestFocus();
         if (text != null && !text.isEmpty()) input.setText(text);
         input.requestFocus(); input.selectAll(); search();
-        if (index.built() == 0 || System.currentTimeMillis() - index.built() > 6 * 3600_000L) reindex(false);
+        indexer.execute(() -> { if (built < 0) built = index.built(); if (built == 0 || System.currentTimeMillis() - built > 6 * 3600_000L) Platform.runLater(() -> reindex(false)); });
     }
     void buildPanel() {
         VBox root = new VBox(8); root.getStyleClass().addAll("root-pane", "flash-panel"); root.setPadding(new Insets(14, 16, 12, 16));
@@ -173,7 +176,7 @@ final class DeskFlash {
             else if (e.getCode() == KeyCode.DOWN && input.isFocused()) { results.requestFocus(); results.getSelectionModel().selectFirst(); }
         });
         input.setOnAction(e -> { if (!results.getItems().isEmpty()) launch(results.getItems().get(0)); });
-        javafx.animation.PauseTransition later = new javafx.animation.PauseTransition(Duration.millis(140));
+        javafx.animation.PauseTransition later = new javafx.animation.PauseTransition(Duration.millis(200));
         later.setOnFinished(e -> search());
         input.textProperty().addListener((o, a, b) -> later.playFromStart());
         // Click elsewhere: the panel folds away, like on the phone.
@@ -201,7 +204,8 @@ final class DeskFlash {
         String q = input.getText().trim(), cat = category, m = mode; int token = generation.incrementAndGet();
         if (m.equals("folders") && q.isEmpty()) { results.setItems(FXCollections.observableArrayList()); status.setText("Escreva o nome a procurar nas pastas"); return; }
         status.setText(q.isEmpty() ? "Recentes" : m.equals("folders") ? "A procurar nas pastas…" : "A procurar…");
-        d.worker.execute(() -> {
+        searcher.execute(() -> {
+            if (token != generation.get()) return; // typed again meanwhile: only the last one runs
             List<Result> out = new ArrayList<>(); String note = "";
             try {
                 if (m.equals("folders")) out.addAll(walk(q, cat, token));
@@ -209,7 +213,8 @@ final class DeskFlash {
                     if (m.equals("full") && !q.isEmpty()) out.addAll(seeky(q, cat));
                     else if (!q.isEmpty() && cat.equals("Tudo")) out.addAll(passages(q)); // 5.60: a phrase of a verse, in the quick mode too
                     for (DeskFlashIndex.Hit h : index.search(q, cat, q.isEmpty() ? 25 : 60)) out.add(file(new File(h.path), h.category, h.size, h.modified));
-                    if (index.built() == 0) note = indexing ? "A preparar o índice…" : "Índice vazio";
+                    if (built < 0) built = index.built();
+                    if (built == 0) note = indexing ? "A preparar o índice…" : "Índice vazio";
                 }
             } catch (Exception e) { note = e.getMessage() == null ? "" : e.getMessage(); }
             final String extra = note;
@@ -289,8 +294,8 @@ final class DeskFlash {
     /** Builds the index in the background (at start when older than 6 hours, or when asked). */
     void reindex(boolean asked) {
         if (indexing) return; indexing = true;
-        d.worker.execute(() -> {
-            try { int n = index.rebuild(DeskFlashIndex.roots(d.store), () -> false); if (asked) d.status(n + " ficheiros no índice do Flash."); Platform.runLater(() -> { if (panel != null && panel.isShowing()) search(); }); }
+        indexer.execute(() -> {
+            try { int n = index.rebuild(DeskFlashIndex.roots(d.store), () -> false); built = System.currentTimeMillis(); if (asked) d.status(n + " ficheiros no índice do Flash."); Platform.runLater(() -> { if (panel != null && panel.isShowing()) search(); }); }
             catch (Exception e) { if (asked) d.status("Não foi possível actualizar o índice: " + e.getMessage()); }
             finally { indexing = false; }
         });

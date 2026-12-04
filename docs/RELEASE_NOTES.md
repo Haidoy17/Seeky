@@ -1,3 +1,9 @@
+## Seeky 5.74.0
+
+- Android: enviar para a lixeira, restaurar e eliminar de vez muito mais rápidos, com 1 de N e sem o falso
+  «o ficheiro da lixeira mudou»; ficheiros que já não existiam saem da lista.
+- Windows: o botão Flash já não congela e ficou sem sombra.
+
 ## Seeky 5.73.0
 
 No computador, o Seeky para Windows actualiza-se sozinho para a 5.73.0 (APK com o mesmo número).
