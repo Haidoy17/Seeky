@@ -179,12 +179,22 @@ public final class AppDataActivity extends Activity {
                 File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Seeky"); if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Não foi possível criar Download/Seeky.");
                 Set<String> taken = new HashSet<>(Arrays.asList(dir.list() == null ? new String[0] : dir.list()));
                 File target = new File(dir, ShellPaths.free(name, taken));
-                int files = whole ? ShizukuFiles.copyFolderOut(b, path, target, new int[]{20000}) : 1;
-                if (!whole) ShizukuFiles.copyOut(b, path, target);
+                List<String> failed = new ArrayList<>();
+                int files = whole ? ShizukuFiles.copyFolderOut(b, path, target, new int[]{20000}, failed, "") : 1;
+                if (!whole) try { ShizukuFiles.copyOut(b, path, target); } catch (IOException x) { target.delete(); throw new IOException(ShizukuFiles.why(x)); }
                 android.media.MediaScannerConnection.scanFile(this, new String[]{target.getPath()}, null, null);
-                PlusUi.post(this, () -> toast(tr("Copiado para") + " Download/Seeky/" + target.getName() + (whole ? " · " + files + " " + tr("ficheiros") : "")));
-            } catch (Exception x) { PlusUi.post(this, () -> toast(x.getMessage())); }
+                PlusUi.post(this, () -> { if (failed.isEmpty()) toast(tr("Copiado para") + " Download/Seeky/" + target.getName() + (whole ? " · " + files + " " + tr("ficheiros") : "")); else copiedInPart(target, files, failed); });
+            } catch (Exception x) { PlusUi.post(this, () -> toast(x instanceof IOException ? ShizukuFiles.why((IOException) x) : x.getMessage())); }
         });
+    }
+    /** 5.75 · Some files were left behind: which ones and why, instead of a bare "open failed: EACCES". */
+    void copiedInPart(File target, int files, List<String> failed) {
+        StringBuilder b = new StringBuilder(); int shown = 0;
+        for (String f : failed) { if (shown++ >= 12) { b.append("… e mais ").append(failed.size() - 12).append('\n'); break; } b.append("• ").append(f).append('\n'); }
+        new UiDialog.Builder(this).setTitle("Copiado em parte")
+            .setMessage(files + " " + tr("ficheiros copiados para") + " Download/Seeky/" + target.getName() + ". " + failed.size() + " " + tr("não puderam ser copiados") + ":\n\n" + b
+                + "\n" + tr("Alguns ficheiros que as aplicações criam ficam só para elas: o Android não os abre a mais ninguém, nem com o Shizuku. Para esses, use a exportação ou cópia de segurança da própria aplicação."))
+            .setPositiveButton("OK", null).show();
     }
     void rename(ShellPaths.Entry e) {
         EditText input = PlusUi.input(this, "Novo nome", e.name, 255);

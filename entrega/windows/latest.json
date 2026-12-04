@@ -1,10 +1,10 @@
 {
-  "versionCode": 5010100,
-  "versionName": "5.74.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.74.0-app.zip",
-  "sha256": "e3324f5b021213c408ffc7b38aa50c30e34dd04eb0458bebef7f0ca9e977f164",
-  "bytes": 9488151,
+  "versionCode": 5010200,
+  "versionName": "5.75.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.75.0-app.zip",
+  "sha256": "55f6357c00247bcd86c2d97843cb26f235ae0a6f5a54bbc0b405ef8c6a085bc0",
+  "bytes": 9488964,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "O botão Flash já não congela (pesquisa e índice em caminhos próprios) e ficou sem sombra."
+  "notes": "Mesmo número que o Android 5.75.0 (a novidade desta versão é do telemóvel)."
 }

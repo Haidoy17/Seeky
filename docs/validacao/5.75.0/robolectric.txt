@@ -1,0 +1,2 @@
+Robolectric 5.75.0 (inclui AppData575Test: cópia de pasta com ficheiro que não abre):
+OK (516 tests)

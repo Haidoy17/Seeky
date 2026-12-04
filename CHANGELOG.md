@@ -1,5 +1,12 @@
 # Registo de alterações
 
+## 5.75.0 — 2026-12-04 (Android; Windows só o número)
+
+- **Android: copiar uma pasta das aplicações (Android/data, Shizuku) já não pára com «open failed: EACCES».**
+  Alguns ficheiros que as aplicações criam (por exemplo as bases de dados do MyBible) ficam só para elas: o
+  Android não os abre a mais ninguém, nem ao Shizuku (que tem as permissões do modo de depuração, não de root).
+  Antes a cópia parava no primeiro e deixava a pasta a meio; agora copia todos os outros, não deixa meio
+  ficheiro e mostra «Copiado em parte» com a lista dos que ficaram de fora e porquê, em português.
 ## 5.74.0 — 2026-12-04 (Android e Windows)
 
 - **Android: apagar e lixeira mais rápidos e sem erros.**

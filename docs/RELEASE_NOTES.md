@@ -1,3 +1,8 @@
+## Seeky 5.75.0
+
+- Android: copiar uma pasta em Pastas das aplicações (Shizuku) já não pára com «open failed: EACCES»; copia o
+  resto e diz quais ficheiros o Android não deixa ler.
+
 ## Seeky 5.74.0
 
 - Android: enviar para a lixeira, restaurar e eliminar de vez muito mais rápidos, com 1 de N e sem o falso

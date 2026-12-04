@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.74", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.75", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("folder", "Copiar pastas das aplicações sem parar", "Em Pastas das aplicações (Shizuku), copiar uma pasta já não pára no primeiro ficheiro bloqueado com «open failed: EACCES»: copia o resto e diz quais ficaram de fora e porquê", false, () -> PlusUi.toast(a, "Em Explorar → Pastas das aplicações."));
+        panel.section("Da 5.74");
         panel.action("trash", "Apagar e lixeira mais rápidos", "Enviar para a lixeira, restaurar e eliminar de vez já não percorrem o catálogo inteiro a cada ficheiro; mostram 1 de N; ficheiros que já não existiam saem da lista em vez de dar erro, e o falso «o ficheiro da lixeira mudou» acabou", false, () -> a.showTrash());
         panel.action("search", "Botão Flash do computador leve", "No Seeky para Windows o botão Flash já não congela: a pesquisa tem o seu próprio caminho (não espera pelo índice) e o botão e o painel ficaram sem sombra", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
         panel.section("Da 5.73");
