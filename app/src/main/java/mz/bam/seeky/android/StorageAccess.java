@@ -29,10 +29,12 @@ final class StorageAccess {
     private static void add(Map<String,File> roots,File f) {
         if(f==null)return;try {File canonical=f.getCanonicalFile();if(canonical.isDirectory())roots.put(canonical.getPath(),canonical);}catch(IOException ignored){}
     }
-    static boolean allowed(Context c, File f) {
-        if(!all(c))return false;
+    static boolean allowed(Context c, File f) { return all(c)&&allowed(volumes(c),f); }
+    /** 5.74 · The same check with the volumes already known (one look-up per operation, not per file). */
+    static boolean allowed(List<File> roots, File f) {
         try {
-            for(File root:volumes(c))if(DiskWalker.inside(root,f)&&!DiskWalker.protectedPath(root,f.getCanonicalFile()))return true;
+            File canonical=f.getCanonicalFile();
+            for(File root:roots)if(DiskWalker.inside(root,canonical)&&!DiskWalker.protectedPath(root,canonical))return true;
         }catch(IOException ignored){}
         return false;
     }

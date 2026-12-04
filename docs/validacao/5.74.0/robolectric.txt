@@ -1,0 +1,2 @@
+Robolectric 5.74.0 (inclui Trash574Test: remoção do catálogo pelo índice files_parent):
+OK (515 tests)

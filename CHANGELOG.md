@@ -1,5 +1,20 @@
 # Registo de alterações
 
+## 5.74.0 — 2026-12-04 (Android e Windows)
+
+- **Android: apagar e lixeira mais rápidos e sem erros.**
+  - Cada ficheiro enviado para a lixeira percorria o catálogo inteiro (com o texto dos documentos): agora sai
+    pelo índice, numa só transacção, e a lista de volumes é lida uma vez por operação (não várias por ficheiro).
+  - O aviso ao sistema (MediaScanner) e o registo de actividade são feitos uma vez no fim, não ficheiro a ficheiro.
+  - Preparar a confirmação e abrir a Lixeira têm fila própria: já não esperam pela pesquisa ou pela indexação.
+  - Progresso «A enviar para lixeira · 3 de 40», também ao restaurar e eliminar definitivamente.
+  - Ficheiros que já não existiam saem da lista em vez de dar erro.
+  - Corrigido o falso «O ficheiro da lixeira mudou» (alguns Androids arredondam a hora do ficheiro ao segundo).
+  - As janelas de confirmação mostram o total e os primeiros 20 (antes listavam milhares de linhas).
+- **Windows: o botão Flash já não congela.** A pesquisa e o índice têm caminhos próprios (antes partilhavam os
+  3 do Seeky e uma pesquisa podia ficar atrás da indexação do disco); só corre a última pesquisa escrita;
+  o botão deixou de abrir a base de dados no ecrã. **Sem sombra** no botão e no painel, e sem a animação
+  que redesenhava a janela transparente a cada fotograma.
 ## 5.73.0 — 2026-11-30 (Windows; Android só o número e as Novidades)
 
 - **Windows: a actualização à vista, como no telemóvel.** Antes de começar diz o tamanho; depois uma janela

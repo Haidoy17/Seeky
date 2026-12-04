@@ -37,6 +37,7 @@ public class TrashTest {
    check(original.exists()&&first.data.exists()&&second.data.exists(),"permanent delete leaves other original/recycle entries untouched");
    File unknown=new File(new File(root,SafeTrash.DIRECTORY),"unrecognised");unknown.mkdir();File recoverable=new File(unknown,"data");Files.write(recoverable.toPath(),payload);SafeTrash.list(root,control);check(recoverable.exists(),"unknown or incomplete recycle records are never auto-purged");
    SafeTrash.Item stopRestore=SafeTrash.put(SafeTrash.plan(root,file("restore-cancel.txt"),control),control);rejected(()->SafeTrash.restore(stopRestore,stop),"cancelled restore");check(stopRestore.data.exists(),"cancelled restore keeps recycle data");
+   SafeTrash.Item rounded=SafeTrash.put(SafeTrash.plan(root,file("rounded.txt"),control),control);rounded.data.setLastModified((rounded.modified/1000)*1000);boolean listed=false;for(SafeTrash.Item it:SafeTrash.list(root,control))if(it.id.equals(rounded.id))listed=true;check(listed,"5.74: mtime rounded to the second (some Androids) still lists the trash item");SafeTrash.purge(rounded,control);check(!rounded.data.exists(),"5.74: and it can be deleted for good");
    for(int width:new int[]{1,120,320,720,1080,2400})for(float density:new float[]{1,2,3}){check(ReaderLayout.width(width,density)>0&&ReaderLayout.width(width,density)<=width,"preview width remains within display "+width+" / "+density);}
    check(ReaderLayout.height(1536,2)<1536&&ReaderLayout.height(1536,2)>0,"preview leaves surrounding space for rounded card");
   }finally{clean(root);}
