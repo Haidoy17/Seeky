@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010100,
-  "versionName": "5.74.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.74.0.apk",
-  "sha256": "d9b07218e191e65179eef6c02b66f40c95c25f84049d44fa34118846d1eb6a50",
-  "bytes": 14087977,
-  "notes": "Apagar e lixeira mais rápidos e sem erros; no Windows o botão Flash já não congela e ficou sem sombra."
+  "versionCode": 5010200,
+  "versionName": "5.75.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.75.0.apk",
+  "sha256": "8f4e49d69c749fb7e0e71ee787d497fdebdb81977bbf77c1cf53ebdbb728222e",
+  "bytes": 14083584,
+  "notes": "Copiar pastas das aplicações (Shizuku) já não pára com open failed: EACCES; diz quais ficheiros ficaram de fora."
 }

@@ -104,14 +104,34 @@ final class ShizukuFiles {
     }
     /** Copies a whole folder out, keeping its structure; returns the number of files. */
     static int copyFolderOut(IBinder b, String from, File to, int[] budget) throws IOException {
+        List<String> failed = new ArrayList<>(); int files = copyFolderOut(b, from, to, budget, failed, "");
+        if (!failed.isEmpty()) throw new IOException(failed.get(0));
+        return files;
+    }
+    /**
+     * 5.75 · A folder copy no longer stops at the first file Android will not open: the rest are copied and
+     * {@code failed} gets "pasta/ficheiro: why" for each one left behind (no half-written file stays).
+     */
+    static int copyFolderOut(IBinder b, String from, File to, int[] budget, List<String> failed, String prefix) throws IOException {
         if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Não foi possível criar " + to.getName() + ".");
-        int files = 0;
-        for (ShellPaths.Entry e : list(b, from)) {
+        int files = 0; List<ShellPaths.Entry> entries;
+        try { entries = list(b, from); } catch (IOException e) { failed.add(prefix + ": " + why(e)); return 0; }
+        for (ShellPaths.Entry e : entries) {
             if (budget[0]-- <= 0) throw new IOException("Pasta demasiado grande (mais de 20000 itens).");
-            String child = ShellPaths.child(from, e.name); File target = new File(to, e.name);
-            if (e.folder) files += copyFolderOut(b, child, target, budget); else { copyOut(b, child, target); files++; }
+            String child = ShellPaths.child(from, e.name); File target = new File(to, e.name); String shown = prefix.isEmpty() ? e.name : prefix + "/" + e.name;
+            if (e.folder) files += copyFolderOut(b, child, target, budget, failed, shown);
+            else try { copyOut(b, child, target); files++; }
+            catch (IOException x) { target.delete(); if (x.getMessage() != null && x.getMessage().contains("desligado")) throw x; failed.add(shown + ": " + why(x)); }
         }
         return files;
+    }
+    /** What a refusal means, in words ("open failed: EACCES" → the file is private to its app). */
+    static String why(IOException e) {
+        String m = e.getMessage() == null ? "" : e.getMessage();
+        if (m.contains("EACCES") || m.contains("Permission denied") || m.contains("EPERM")) return "o Android não deixa ler este ficheiro (é privado da aplicação, nem o Shizuku lhe chega)";
+        if (m.contains("ENOENT")) return "já não existe";
+        if (m.contains("ENOSPC")) return "não há espaço no telemóvel";
+        return m.isEmpty() ? e.getClass().getSimpleName() : m;
     }
     /** Writes a stream into the apps' folders. */
     static long copyIn(IBinder b, InputStream in, String to) throws IOException {
