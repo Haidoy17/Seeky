@@ -1,3 +1,7 @@
+## Seeky 5.76.0
+
+- Android: a transcrição de letras com IA chega ao fim: partes de 2 minutos, espera maior e novas tentativas.
+
 ## Seeky 5.75.0
 
 - Android: copiar uma pasta em Pastas das aplicações (Shizuku) já não pára com «open failed: EACCES»; copia o

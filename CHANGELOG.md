@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.76.0 — 2026-12-05 (Android; Windows só o número)
+
+- **Android: a transcrição de letras com IA chega ao fim.**
+  - O áudio era enviado em partes de 6 minutos e o Seeky só esperava 75 s pela resposta: o Gemini demorava
+    mais e a tarefa ficava parada em «0 / 2» ou terminava com «Não foi possível concluir». Agora as partes
+    têm 2 minutos e cada uma pode esperar até 3 minutos.
+  - Resposta lenta, ligação que cai ou servidor ocupado (5xx): a mesma parte é pedida de novo (até 3 vezes),
+    com «nova tentativa 2 de 3» nas Tarefas; o que já foi transcrito fica guardado.
+  - Tarefas antigas, ainda em partes de 6 minutos e sem nada transcrito, são cortadas de novo ao retomar.
+  - Quando o som do ficheiro não se deixa preparar, a mensagem diz porquê (antes: só «Não foi possível concluir»).
 ## 5.75.0 — 2026-12-04 (Android; Windows só o número)
 
 - **Android: copiar uma pasta das aplicações (Android/data, Shizuku) já não pára com «open failed: EACCES».**

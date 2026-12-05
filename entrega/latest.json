@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010200,
-  "versionName": "5.75.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.75.0.apk",
-  "sha256": "8f4e49d69c749fb7e0e71ee787d497fdebdb81977bbf77c1cf53ebdbb728222e",
-  "bytes": 14083584,
-  "notes": "Copiar pastas das aplicações (Shizuku) já não pára com open failed: EACCES; diz quais ficheiros ficaram de fora."
+  "versionCode": 5010300,
+  "versionName": "5.76.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.76.0.apk",
+  "sha256": "e8c52710a34f9b6076e5f73e187a594f08d83c3f58cb20a7b3572cdd4e5dfba1",
+  "bytes": 14084884,
+  "notes": "A transcrição de letras com IA chega ao fim: partes de 2 minutos, espera maior e novas tentativas."
 }
