@@ -1,0 +1,2 @@
+Robolectric 5.77.0 (StudyAssistantTest com o novo ecrã; testes AppData guardam os descritores do serviço em processo):
+OK (517 tests)
