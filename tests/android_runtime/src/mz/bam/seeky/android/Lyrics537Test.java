@@ -97,6 +97,21 @@ public class Lyrics537Test {
             assertEquals(363_000, r.synced.get(1).time);
         }
     }
+    /** 5.76: a slow answer or a dropped connection asks the piece again (with a longer wait) instead of ending the task. */
+    @Test public void slowAnswersAreAskedAgainWithALongerWait() throws Exception {
+        String uri = "content://seeky.none/louvor.mp3"; int[] old = TranscribeWork.waits; TranscribeWork.waits = new int[]{0, 0};
+        List<Integer> timeouts = new ArrayList<>();
+        TranscribeWork.transport = (provider, key, payload, call) -> { sent.add(payload); timeouts.add(call.readTimeoutMs); if (sent.size() == 1) throw new IOException("A resposta demorou demasiado. Pode tentar novamente."); if (sent.size() == 2) throw new SeekyAiClient.HttpFailure(503, "ocupado"); return answer("[00:01.00] Santo é o Teu nome"); };
+        try (WorkTestSupport w = new WorkTestSupport()) {
+            String id = job(uri);
+            w.run(id);
+            assertEquals("1.ª parte: 2 falhas e a 3.ª tentativa; 2.ª parte: 1", 4, sent.size());
+            assertTrue("espera até 3 minutos por resposta", timeouts.get(0) >= 180000);
+            try (TaskStore db = new TaskStore(app)) { assertEquals("complete", db.job(id).s("state")); }
+            assertEquals(TranscribeWork.SOURCE, Lyrics.cached(app, uri).source);
+        } finally { TranscribeWork.waits = old; }
+        assertEquals("partes de 2 minutos", 120_000, TranscribeWork.CHUNK_MS);
+    }
     @Test public void protectedSongsAndBlockedAnswersAreExplained() throws Exception {
         assertEquals("RECITATION", TranscribeWork.reply(new JSONObject().put("candidates", new JSONArray().put(new JSONObject().put("finishReason", "RECITATION"))).toString()).reason);
         try { TranscribeWork.reply(new JSONObject().put("promptFeedback", new JSONObject().put("blockReason", "OTHER")).toString()); fail(); } catch (JSONException expected) {}

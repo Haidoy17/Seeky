@@ -20,7 +20,7 @@ import org.json.*;
  */
 final class TranscribeWork {
     static final String SOURCE = "Transcrição automática (Gemini)", PARTIAL = SOURCE + " · em curso";
-    static final long CHUNK_MS = 6 * 60 * 1000L, RETRY_MS = 24 * 3600 * 1000L;
+    static final long CHUNK_MS = 2 * 60 * 1000L, RETRY_MS = 24 * 3600 * 1000L;
     static final int MAX_PIECE = 12 * 1024 * 1024;
     interface Vaults { SeekyAiVault create(Context c); }
     static Vaults vaults = SeekyAiVault::new;
@@ -81,11 +81,16 @@ final class TranscribeWork {
         String key = vaults.create(c).get(SeekyAiCore.GEMINI);
         if (key.isEmpty()) throw new IOException("Configure a chave pessoal do Gemini.");
         File dir = root(c, id);
+        // 5.76: tasks prepared in 6-minute pieces (that Gemini could not answer in time) are cut again, shorter
+        if (data.optBoolean("prepared") && work.count(id, "done") == 0) for (StudyStore.Row first : work.items(id, "pending", 0, 1)) if (first.n("bytes") > CHUNK_MS * 3 / 2) { data.put("prepared", false); work.payload(id, data); }
         if (!data.optBoolean("prepared")) {
             control.progress("A preparar o áudio para transcrever…", 0, 0);
             AudioChunker.clear(dir);
             work.getWritableDatabase().delete("items", "job=?", new String[]{id});
-            List<AudioChunker.Piece> pieces = AudioChunker.splitter.split(c, uri, dir, CHUNK_MS, control::cancelled);
+            List<AudioChunker.Piece> pieces;
+            try { pieces = AudioChunker.splitter.split(c, uri, dir, CHUNK_MS, control::cancelled); }
+            catch (InterruptedIOException e) { throw e; }
+            catch (Exception e) { throw new IOException("Não foi possível preparar o som deste ficheiro para transcrever" + (e.getMessage() == null ? " (" + e.getClass().getSimpleName() + ")" : ": " + e.getMessage()) + ". Pode retomar ou tentar com outro ficheiro.", e); }
             android.database.sqlite.SQLiteDatabase sql = work.getWritableDatabase();
             sql.beginTransaction();
             try {
@@ -109,10 +114,10 @@ final class TranscribeWork {
             File piece = new File(item.s("target"));
             if (!piece.isFile()) { data.put("prepared", false); work.payload(id, data); throw new IOException("O áudio preparado desapareceu. Retome para preparar de novo."); }
             control.progress("A transcrever " + LyricsText.clock(start) + "–" + LyricsText.clock(start + length) + " · parte " + (seq + 1) + " de " + total, work.count(id, "done"), total);
-            SeekyAiClient.Call call = new SeekyAiClient.Call();
+            SeekyAiClient.Call call = new SeekyAiClient.Call(); call.readTimeoutMs = 180000; call.deadlineMs = 240000;
             control.interrupt = call::cancel;
             try {
-                LyricsText.Reply reply = ask(key, piece, item.s("mime"), LyricsText.prompt(title, start, start + length, english), call);
+                LyricsText.Reply reply = askAgain(key, piece, item.s("mime"), LyricsText.prompt(title, start, start + length, english), call, control, seq, total, work.count(id, "done"));
                 List<LyricsText.Timed> lines = LyricsText.parse(reply.text, length);
                 String note = reply.reason.equals("RECITATION") ? "recitation" : reply.reason.equals("MAX_TOKENS") ? "partial" : "";
                 work.item(id, seq, StudyStore.values("state", "done", "message", LyricsText.lrc(lines), "name", item.s("name") + (note.isEmpty() ? "" : " · " + note)));
@@ -150,6 +155,22 @@ final class TranscribeWork {
         return voice ? all.size() : 0;
     }
 
+    /** Pause between attempts (seconds); tests make it 0. */
+    static int[] waits = {5, 20};
+    /** 5.76 · A slow answer, a dropped connection or a busy server no longer ends the task: the piece is asked again (3 times). */
+    static LyricsText.Reply askAgain(String key, File piece, String mime, String prompt, SeekyAiClient.Call call, TaskService.Control control, int seq, long total, long done) throws Exception {
+        for (int attempt = 0; ; attempt++) {
+            try { return ask(key, piece, mime, prompt, call); }
+            catch (InterruptedIOException e) { throw e; }
+            catch (IOException e) {
+                boolean http = e instanceof SeekyAiClient.HttpFailure; int status = http ? ((SeekyAiClient.HttpFailure) e).status : 0;
+                boolean again = !http || status >= 500 || status == 408;
+                if (!again || attempt >= waits.length || e.getMessage() != null && e.getMessage().startsWith("Parte de áudio")) throw e;
+                control.progress("Sem resposta do Gemini na parte " + (seq + 1) + " de " + total + " · nova tentativa " + (attempt + 2) + " de " + (waits.length + 1) + "…", done, total);
+                for (int s = 0; s < waits[attempt] * 10; s++) { control.check(); call.check(); Thread.sleep(100); }
+            }
+        }
+    }
     static LyricsText.Reply ask(String key, File piece, String mime, String prompt, SeekyAiClient.Call call) throws Exception {
         if (piece.length() > MAX_PIECE) throw new IOException("Parte de áudio demasiado grande.");
         byte[] audio = Files.readAllBytes(piece.toPath());

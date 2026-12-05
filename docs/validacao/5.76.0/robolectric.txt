@@ -1,0 +1,4 @@
+Robolectric 5.76.0: 517 testes; 514 OK na corrida completa. As 3 falhas (Link572Test, Link549Test x2) foram IOException 'Bad file descriptor' ao fechar o DatagramSocket no SyncServer (ambiente; código não alterado nesta versão). Repetidos sozinhos:
+Tests run: 517,  Failures: 3
+OK (7 tests)
+Lyrics537Test inclui slowAnswersAreAskedAgainWithALongerWait (5.76).

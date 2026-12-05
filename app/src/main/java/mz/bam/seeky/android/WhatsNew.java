@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.75", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.76", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("music", "Transcrição de letras que chega ao fim", "A transcrição com IA corta o áudio em partes de 2 minutos (eram 6, e o Gemini não respondia a tempo), espera até 3 minutos por cada parte e tenta de novo até 3 vezes se a resposta demorar ou a ligação cair. As tarefas antigas são cortadas de novo ao retomar", false, () -> PlusUi.toast(a, "Retome a tarefa em Tarefas ou abra a música no leitor."));
+        panel.section("Da 5.75");
         panel.action("folder", "Copiar pastas das aplicações sem parar", "Em Pastas das aplicações (Shizuku), copiar uma pasta já não pára no primeiro ficheiro bloqueado com «open failed: EACCES»: copia o resto e diz quais ficaram de fora e porquê", false, () -> PlusUi.toast(a, "Em Explorar → Pastas das aplicações."));
         panel.section("Da 5.74");
         panel.action("trash", "Apagar e lixeira mais rápidos", "Enviar para a lixeira, restaurar e eliminar de vez já não percorrem o catálogo inteiro a cada ficheiro; mostram 1 de N; ficheiros que já não existiam saem da lista em vez de dar erro, e o falso «o ficheiro da lixeira mudou» acabou", false, () -> a.showTrash());
