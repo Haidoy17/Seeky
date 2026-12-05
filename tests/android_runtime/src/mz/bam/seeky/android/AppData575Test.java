@@ -24,5 +24,6 @@ public class AppData575Test {
         assertFalse("não fica meio ficheiro",new File(out,"modules/privado.SQLite3").exists());
         assertTrue(ShizukuFiles.why(new IOException("open failed: EACCES (Permission denied)")).startsWith("o Android não deixa ler"));
         try{ShizukuFiles.copyFolderOut(service,root.getPath()+"/Android/data/ua.mybible/files/MyBible",new File(app.getCacheDir(),"c2"),new int[]{100});fail("a forma antiga ainda avisa");}catch(IOException expected){}
+        AppData544Test.release(service);
     }
 }
