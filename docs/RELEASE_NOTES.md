@@ -1,3 +1,7 @@
+## Seeky 5.77.0
+
+- Android: Estudar com Seeky redesenhado (material em cartão, acções com ícone, conversa mais clara).
+
 ## Seeky 5.76.0
 
 - Android: a transcrição de letras com IA chega ao fim: partes de 2 minutos, espera maior e novas tentativas.

@@ -22,7 +22,10 @@ public class AppData544Test {
         service=new SeekyShellService(new String[]{root.getPath()});
         data=root.getPath()+"/Android/data";obb=root.getPath()+"/Android/obb";
     }
-    @After public void close(){ShizukuFiles.service=null;UiDialog.dismissAll(null);}
+    @After public void close(){ShizukuFiles.service=null;UiDialog.dismissAll(null);release(service);}
+    /** In-process service: its descriptors are shared with the "client" (which already closed them); kept referenced until the run ends so no GC finaliser closes a number another test reuses (random "Bad file descriptor"). */
+    static final List<Object> KEEP=Collections.synchronizedList(new ArrayList<>());
+    static void release(SeekyShellService s){if(s==null)return;synchronized(s){KEEP.addAll(s.held);s.held.clear();}}
 
     @Test public void theServiceWorksOnlyInsideTheAppsFolders()throws Exception{
         List<ShellPaths.Entry> apps=ShizukuFiles.list(service,data);

@@ -1,0 +1,5 @@
+CI no Windows real (GitHub Actions windows-latest) para b9d608606bc12cfbcca97cb00aac5eb8823de768
+Android pull_request: success https://github.com/Haidoy17/Seeky/actions/runs/47516140209
+Windows pull_request: success https://github.com/Haidoy17/Seeky/actions/runs/47516140252
+Android push: success https://github.com/Haidoy17/Seeky/actions/runs/47516121264
+Windows push: success https://github.com/Haidoy17/Seeky/actions/runs/47516121258

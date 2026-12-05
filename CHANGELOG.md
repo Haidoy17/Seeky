@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.77.0 — 2026-12-05 (Android; Windows só o número)
+
+- **Android: Estudar com Seeky com novo visual.**
+  - Cabeçalho com o título e o estado da IA numa linha («Gemini · usa o material escolhido…» ou «Configure a
+    ligação da IA para começar»).
+  - O material num cartão (ícone, nome, tipo e «Mudar») em vez de um botão de texto.
+  - No início, as acções em cartões com ícone e uma linha de explicação; durante a conversa, em chips com ícone.
+  - As suas mensagens à direita; as do Seeky com o ícone da IA; em cada resposta, Copiar · Guardar · Cartões.
+  - Caixa de escrita arredondada com o botão Enviar preenchido.
+  - Saiu o rodapé fixo «Seeky 5.14.3 · …» (versão antiga escrita à mão); fica o aviso de que as respostas
+    da IA podem ter erros.
 ## 5.76.0 — 2026-12-05 (Android; Windows só o número)
 
 - **Android: a transcrição de letras com IA chega ao fim.**
