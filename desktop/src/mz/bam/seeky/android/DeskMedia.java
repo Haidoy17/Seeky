@@ -1,6 +1,14 @@
 package mz.bam.seeky.android;
 
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.scene.Cursor;
+import javafx.scene.Scene;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -82,13 +90,21 @@ final class DeskMedia {
         if (shuffle) mix.getStyleClass().add("on"); if (repeat > 0) again.getStyleClass().add("on");
         Button back = DeskUi.iconButton("rewind", "Recuar " + s + " s", () -> jump(-1)), fwd = DeskUi.iconButton("forward", "Avançar " + s + " s", () -> jump(1));
         HBox controls = DeskUi.row(mix, DeskUi.iconButton("prev", "Anterior", this::previous), back, play, fwd, DeskUi.iconButton("next", "Seguinte", this::next), again);
-        HBox row = new HBox(14, words, controls, new VBox(2, seek, time), DeskUi.icon("speaker", 18), volume, queueB, lyrics); row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        HBox row = new HBox(14, words, controls, new VBox(2, seek, time), DeskUi.icon("speaker", 18), volume, queueB, lyrics);
+        if (isVideo()) row.getChildren().add(DeskUi.iconButton("expand", "Ecrã inteiro", this::fullScreen)); row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox.setHgrow(row.getChildren().get(2), Priority.ALWAYS);
         barBox.getChildren().setAll(row);
         if (lyricsOpen) { lyricsView.setPrefHeight(220); barBox.getChildren().add(0, new VBox(6, DeskUi.row(DeskUi.heading("Letra"), DeskUi.grow(), DeskUi.button("Procurar letra", false, this::findLyrics), DeskUi.button("Editar letra", false, this::editLyrics)), lyricsView)); }
     }
     /** The video, above the list in Vídeos. */
-    Node videoCard() { video.fitWidthProperty().unbind(); VBox box = DeskUi.card(video); box.setAlignment(javafx.geometry.Pos.CENTER); return box; }
+    Node videoCard() {
+        video.fitWidthProperty().unbind();
+        // 5.78: double click on the video, or the button in its corner, shows it over the whole screen
+        video.setOnMouseClicked(e -> { if (e.getClickCount() == 2) fullScreen(); });
+        Button expand = DeskUi.iconButton("expand", "Ecrã inteiro (duplo clique no vídeo)", this::fullScreen); expand.getStyleClass().add("video-expand");
+        StackPane stack = new StackPane(video, expand); StackPane.setAlignment(expand, javafx.geometry.Pos.BOTTOM_RIGHT); StackPane.setMargin(expand, new javafx.geometry.Insets(8));
+        VBox box = DeskUi.card(stack); box.setAlignment(javafx.geometry.Pos.CENTER); return box;
+    }
     void showQueue() {
         refreshList(); Dialog<ButtonType> dlg = new Dialog<>(); dlg.setTitle("Seeky"); dlg.setHeaderText("Fila · " + queue.size()); DeskUi.style(dlg.getDialogPane());
         list.setPrefSize(460, 380); dlg.getDialogPane().setContent(list); dlg.getDialogPane().getButtonTypes().add(ButtonType.CLOSE); dlg.show();
@@ -117,16 +133,77 @@ final class DeskMedia {
             video.setMediaPlayer(player);
             player.currentTimeProperty().addListener((o, a, tm) -> tick(tm));
             player.setOnEndOfMedia(this::ended);
+            // 5.78: while a video plays the screen stays on (Windows turned it off in the middle of a film)
+            player.statusProperty().addListener((o, a, st) -> awake());
             player.setOnError(() -> d.status("Não foi possível tocar " + f.getName() + ": " + player.getError().getMessage()));
             player.play(); play.setGraphic(DeskUi.icon("pause", 20));
             refreshList(); loadLyrics(f);
+            if (fullView != null) { if (isVideo()) { video.setMediaPlayer(null); fullView.setMediaPlayer(player); } else exitFull(); }
             if (isVideo() && (d.current.equals("music") || d.current.equals("videos"))) { if (!d.current.equals("videos") || !video.isVisible() || video.getScene() == null) d.open("videos"); }
             fillBar(); if (changed != null) changed.run();
         } catch (Exception e) { d.status("Formato não suportado: " + f.getName() + ". Use MP3, M4A, WAV ou MP4, ou abra-o com o Windows."); }
     }
     void count() { if (!counted && index >= 0 && index < queue.size()) { counted = true; DeskLibrary.played(d.store, queue.get(index).path); } }
     void toggle() { if (player == null) { if (!queue.isEmpty()) start(Math.max(0, index)); return; } if (player.getStatus() == MediaPlayer.Status.PLAYING) { player.pause(); play.setGraphic(DeskUi.icon("play", 20)); } else { player.play(); play.setGraphic(DeskUi.icon("pause", 20)); } }
-    void stop() { if (player != null) { player.stop(); player.dispose(); player = null; } }
+    void stop() { if (player != null) { player.stop(); player.dispose(); player = null; } DeskAwake.hold(false); }
+    /** 5.78: the screen stays on while a video plays, and may rest again on pause, at the end or with music. */
+    void awake() { DeskAwake.hold(player != null && isVideo() && player.getStatus() == MediaPlayer.Status.PLAYING); }
+
+    // ---- 5.78: ecrã inteiro ----
+    Stage full; MediaView fullView; final Slider fullSeek = new Slider(0, 1, 0); final Label fullTime = new Label("0:00 / 0:00"); Button fullPlay;
+    boolean fullShown() { return full != null; }
+    /** The video over the whole screen: its own window (the main one keeps its place), controls that hide while
+     *  watching, Esc / F / double click to come back, space to pause, arrows to jump. */
+    void fullScreen() {
+        if (full != null) { exitFull(); return; }
+        if (player == null || !isVideo()) { d.status("Escolha um vídeo para ver em ecrã inteiro."); return; }
+        fullView = new MediaView(player); fullView.setPreserveRatio(true); fullView.setSmooth(true);
+        fullPlay = new Button(); fullPlay.getStyleClass().add("round"); fullPlay.setGraphic(DeskUi.icon(player.getStatus() == MediaPlayer.Status.PLAYING ? "pause" : "play", 22)); fullPlay.setOnAction(e -> { toggle(); fullPlay.setGraphic(DeskUi.icon(player != null && player.getStatus() == MediaPlayer.Status.PLAYING ? "pause" : "play", 22)); });
+        Button back = DeskUi.iconButton("rewind", "Recuar", () -> jump(-1)), fwd = DeskUi.iconButton("forward", "Avançar", () -> jump(1)), out = DeskUi.iconButton("shrink", "Sair do ecrã inteiro (Esc)", this::exitFull);
+        fullSeek.setMaxWidth(Double.MAX_VALUE); HBox.setHgrow(fullSeek, Priority.ALWAYS);
+        fullSeek.setOnMouseReleased(e -> { if (player != null) player.seek(player.getTotalDuration().multiply(fullSeek.getValue())); });
+        fullSeek.valueChangingProperty().addListener((o, a, b) -> { seeking = b; if (!b && player != null) player.seek(player.getTotalDuration().multiply(fullSeek.getValue())); });
+        Label name = new Label(now.getText()); name.setStyle("-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold;"); fullTime.setStyle("-fx-text-fill: #e6e6e6;");
+        HBox controls = new HBox(12, back, fullPlay, fwd, fullSeek, fullTime, out); controls.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox bar = new VBox(6, name, controls); bar.setPadding(new javafx.geometry.Insets(18, 28, 22, 28)); bar.setMaxHeight(Region.USE_PREF_SIZE);
+        bar.setStyle("-fx-background-color: linear-gradient(to bottom, transparent, rgba(0,0,0,0.78));");
+        StackPane root = new StackPane(fullView, bar); StackPane.setAlignment(bar, javafx.geometry.Pos.BOTTOM_CENTER);
+        root.getStyleClass().addAll("root-pane", DeskThemes.current.light ? "light" : "dark"); root.setStyle(DeskThemes.current.css() + "-fx-background-color: black;");
+        Scene sc = new Scene(root, 960, 540, javafx.scene.paint.Color.BLACK); sc.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
+        fullView.fitWidthProperty().bind(sc.widthProperty()); fullView.fitHeightProperty().bind(sc.heightProperty());
+        full = new Stage(StageStyle.UNDECORATED); if (d.stage != null) { full.initOwner(d.stage); full.setX(d.stage.getX() + 20); full.setY(d.stage.getY() + 20); }
+        full.setTitle("Seeky · " + now.getText()); full.setScene(sc);
+        full.setFullScreenExitHint("Esc, F ou duplo clique para sair do ecrã inteiro");
+        full.setFullScreenExitKeyCombination(KeyCombination.NO_MATCH);
+        // the controls go away after 2.5 s without moving the mouse, and the pointer with them
+        PauseTransition idle = new PauseTransition(Duration.millis(2500));
+        idle.setOnFinished(e -> { if (full != null && player != null && player.getStatus() == MediaPlayer.Status.PLAYING) { bar.setOpacity(0); sc.setCursor(Cursor.NONE); } });
+        Runnable wake = () -> { bar.setOpacity(1); sc.setCursor(Cursor.DEFAULT); idle.playFromStart(); };
+        sc.setOnMouseMoved(e -> wake.run()); sc.setOnMousePressed(e -> wake.run());
+        fullView.setOnMouseClicked(e -> { if (e.getClickCount() == 2) exitFull(); else if (e.getClickCount() == 1) { toggle(); fullPlay.setGraphic(DeskUi.icon(player != null && player.getStatus() == MediaPlayer.Status.PLAYING ? "pause" : "play", 22)); } });
+        sc.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            switch (e.getCode()) {
+                case ESCAPE: case F: case F11: exitFull(); e.consume(); break;
+                case SPACE: case K: fullPlay.fire(); e.consume(); break;
+                case LEFT: case J: jump(-1); wake.run(); e.consume(); break;
+                case RIGHT: case L: jump(1); wake.run(); e.consume(); break;
+                case UP: volume.setValue(Math.min(1, volume.getValue() + 0.05)); e.consume(); break;
+                case DOWN: volume.setValue(Math.max(0, volume.getValue() - 0.05)); e.consume(); break;
+                default: wake.run();
+            }
+        });
+        full.fullScreenProperty().addListener((o, a, b) -> { if (!b && full != null) Platform.runLater(this::exitFull); });
+        full.setOnCloseRequest(e -> exitFull());
+        video.setMediaPlayer(null); // one picture at a time: the small one waits while the big one plays
+        full.show(); full.setFullScreen(true); full.toFront(); wake.run(); awake();
+        tick(player.getCurrentTime());
+    }
+    void exitFull() {
+        if (full == null) return; Stage s = full; full = null;
+        if (fullView != null) { fullView.setMediaPlayer(null); fullView = null; }
+        s.setFullScreen(false); s.close(); fullPlay = null; if (player != null && isVideo()) video.setMediaPlayer(player);
+        if (player != null) play.setGraphic(DeskUi.icon(player.getStatus() == MediaPlayer.Status.PLAYING ? "pause" : "play", 20));
+    }
     static String clock(Duration t) { if (t == null || t.isUnknown()) return "0:00"; long s = (long) t.toSeconds(); return s / 60 + ":" + String.format(Locale.ROOT, "%02d", s % 60); }
     long lastTick = -1;
     void tick(Duration t) {
@@ -135,6 +212,7 @@ final class DeskMedia {
         long step = (long) (t.toMillis() / 250); if (step == lastTick) return; lastTick = step;
         if (!counted && t.toSeconds() >= 30) count();
         time.setText(clock(t) + " / " + clock(total)); if (!seeking && total != null && total.toMillis() > 0) seek.setValue(t.toMillis() / total.toMillis());
+        if (full != null) { fullTime.setText(time.getText()); if (!seeking && total != null && total.toMillis() > 0) fullSeek.setValue(t.toMillis() / total.toMillis()); }
         long ms = (long) t.toMillis(); int line = -1; for (int i = 0; i < lyricTimes.size(); i++) if (lyricTimes.get(i)[0] <= ms) line = i;
         if (line >= 0 && line != lyricsView.getSelectionModel().getSelectedIndex()) { lyricsView.getSelectionModel().select(line); lyricsView.scrollTo(Math.max(0, line - 3)); }
     }

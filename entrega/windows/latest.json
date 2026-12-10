@@ -1,10 +1,10 @@
 {
-  "versionCode": 5010400,
-  "versionName": "5.77.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.77.0-app.zip",
-  "sha256": "b6f0acb752da9c6cdf071acb6c7966d9ffe68a3c6c9b117e4fb90893e2d6baa4",
-  "bytes": 9491021,
+  "versionCode": 5010500,
+  "versionName": "5.78.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.78.0-app.zip",
+  "sha256": "f8bd2d86d7c8883c60cb468c473c347a99275c24c08ac01667e6a601e952ab40",
+  "bytes": 9508433,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.77.0 (a novidade desta versão é do telemóvel)."
+  "notes": "Flash sem congelar, menus do botão direito legíveis, vídeo em ecrã inteiro sem o ecrã adormecer, estante com A ler/Por ler/Lidos e ordem, leitor com Aa, zoom e sítio exacto. Mesmo número que o Android 5.78.0."
 }

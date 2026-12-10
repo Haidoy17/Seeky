@@ -348,6 +348,26 @@ final class DeskSelfTest {
                   java.util.concurrent.ExecutorService laneA = DeskFlash.lane("t1", Thread.MIN_PRIORITY), laneB = DeskFlash.lane("t2", Thread.NORM_PRIORITY); java.util.concurrent.CountDownLatch busy = new java.util.concurrent.CountDownLatch(1);
                   laneA.execute(() -> { try { busy.await(); } catch (InterruptedException ignored) {} }); java.util.concurrent.Future<Boolean> quick = laneB.submit(() -> true); boolean free = quick.get(2, java.util.concurrent.TimeUnit.SECONDS); busy.countDown(); laneA.shutdown(); laneB.shutdown();
                   check(!bubbleCss.contains("dropshadow") && !panelCss.contains("dropshadow") && !css.contains(".flash-bubble.lifted") && free, "botão Flash sem sombra e pesquisa sem esperar pelo índice"); }
+                { // 5.78: right-click menus and tips in the Seeky colours; settings read without waiting for the database
+                  String css = new String(DeskSelfTest.class.getResourceAsStream("/seeky.css").readAllBytes(), StandardCharsets.UTF_8);
+                  boolean menus = css.contains(".context-menu { -fx-background-color: -seeky-surface") && css.contains(".context-menu .menu-item .label { -fx-text-fill: -seeky-ink") && css.contains(".context-menu .menu-item:focused .label") && css.contains(".tooltip { -fx-background-color: -seeky-raised");
+                  boolean opaque = css.substring(css.indexOf(".flash-panel {"), css.indexOf("}", css.indexOf(".flash-panel {"))).contains("-fx-background-radius: 0");
+                  s.put("t578", "um"); boolean cached = "um".equals(s.get("t578", ""));
+                  java.util.concurrent.CountDownLatch held = new java.util.concurrent.CountDownLatch(1), release = new java.util.concurrent.CountDownLatch(1);
+                  Thread busy = new Thread(() -> { synchronized (s) { held.countDown(); try { release.await(5, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {} } }); busy.start(); held.await();
+                  long t0 = System.nanoTime(); s.put("t578", "dois"); String v = s.get("t578", ""); long waited = (System.nanoTime() - t0) / 1_000_000; release.countDown(); busy.join(); s.flush();
+                  boolean saved = "dois".equals(s.rows("SELECT value FROM settings WHERE key='t578'").get(0)[0]);
+                  check(menus && opaque && cached && "dois".equals(v) && waited < 300 && saved, "menus do botão direito com as cores do Seeky e definições sem esperar (" + waited + " ms)"); }
+                { // 5.78: the shelf: all / being read / not read / finished; text files in any encoding
+                  java.io.File bkA = new java.io.File(home, "A578.epub"), bkB = new java.io.File(home, "B578.pdf"), bkC = new java.io.File(home, "C578.txt");
+                  for (java.io.File f : new java.io.File[]{bkA, bkB, bkC}) Files.write(f.toPath(), new byte[]{1});
+                  DeskReader.importBooks(s, Arrays.asList(bkA, bkB, bkC)); s.update("UPDATE books SET opened=?, position=3, total=10 WHERE path=?", System.currentTimeMillis(), bkB.getPath()); DeskReader.markRead(s, bkC, true);
+                  String like = " AND path LIKE '%578.%'"; java.util.function.IntFunction<Long> shelfN = st -> { try { String w = DeskReader.shelfWhere("", st); return s.count("SELECT COUNT(*) FROM books" + (w.isEmpty() ? " WHERE 1=1" : w) + like); } catch (Exception e) { return -1L; } };
+                  boolean states = shelfN.apply(0) == 3 && shelfN.apply(1) == 1 && shelfN.apply(2) == 1 && shelfN.apply(3) == 1;
+                  DeskReader.markRead(s, bkC, false); boolean unread = shelfN.apply(2) == 2;
+                  boolean search = DeskReader.shelfWhere("x", 1).equals(" WHERE (title LIKE ? OR path LIKE ?) AND opened>0 AND (total<=0 OR position+1<total)");
+                  String latin = DeskReader.decodeText("ação e coração".getBytes(java.nio.charset.Charset.forName("windows-1252"))), bom = DeskReader.decodeText(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'o', 'k'}), utf = DeskReader.decodeText("Gênesis".getBytes(StandardCharsets.UTF_8));
+                  check(states && unread && search && latin.equals("ação e coração") && bom.equals("ok") && utf.equals("Gênesis") && DeskUi.ICONS.containsKey("expand"), "estante: A ler, Por ler, Lidos e texto em qualquer codificação"); }
                 List<BibleGame.Question> q = new BibleGame(BibleGame.EASY, new Random(1), DeskStudy.verses(s)).round(); check(q.size() == BibleGame.ROUND, "jogo da Bíblia (" + q.size() + " perguntas)");
             }
             check(DeskThemes.ALL.size() >= 21 && DeskThemes.find("Petróleo").css().contains("-seeky-accent: #f7c9a1") && DeskThemes.find(DeskThemes.SCHEDULE) != null, "temas do telemóvel");

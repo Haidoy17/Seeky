@@ -1,0 +1,11 @@
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Signer #1 certificate SHA-256 digest: 98ce323b08c5ccd02eae3c651423e68269e8d1ce0e0baf9a48efada560ce0e05
+Signer #1 public key SHA-256 digest: 8e5bf57a8d5c92ef0f0fa617c1eac7093f9597fc45d528e3ae0f0eaf16a98757
+zipalign OK
+package: name='mz.bam.seeky.v51' versionCode='5010500' versionName='5.78.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+59c9f00bc3fe5684d2175a390d4d764c4fd6b1eeca087b16019fefb07df7b7a2  app/build/outputs/apk/release/app-release.apk

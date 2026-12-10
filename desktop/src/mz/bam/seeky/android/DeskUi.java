@@ -50,6 +50,8 @@ final class DeskUi {
         ICONS.put("phone", "M7 2.5 H17 Q18.5 2.5 18.5 4 V20 Q18.5 21.5 17 21.5 H7 Q5.5 21.5 5.5 20 V4 Q5.5 2.5 7 2.5 Z M10.5 18.5 H13.5");
         ICONS.put("course", "M2.5 9 L12 4.5 L21.5 9 L12 13.5 Z M6 11 V16 Q12 19.5 18 16 V11 M21.5 9 V14");
         ICONS.put("update", "M4 12 A8 8 0 0 1 18 6.5 M20 4 V9 H15 M20 12 A8 8 0 0 1 6 17.5 M4 20 V15 H9");
+        ICONS.put("expand", "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15");
+        ICONS.put("shrink", "M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20");
     }
     static Node icon(String name, double size) {
         SVGPath p = new SVGPath(); p.setContent(ICONS.getOrDefault(name, ICONS.get("note"))); p.getStyleClass().add("icon");
