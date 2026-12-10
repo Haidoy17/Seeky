@@ -10,6 +10,8 @@
  * "stop" (or the end) arrives on its standard input, or after 4 hours.
  *
  * Standard output: "MODE process" or "MODE system", then "READY", and at the end "DONE <frames>".
+ *   seeky-captura.exe --awake   (5.78: keeps the screen on while a video plays, until "stop" or the end of stdin)
+ *
  * Exit codes: 0 ok, 2 bad arguments, 3 the file could not be written, 4 no way to capture.
  */
 #define COBJMACROS
@@ -91,6 +93,14 @@ static DWORD WINAPI watch_input(LPVOID unused) {
 }
 
 int wmain(int argc, wchar_t **argv) {
+    if (argc == 2 && wcscmp(argv[1], L"--awake") == 0) {
+        /* 5.78: keeps the screen on and the computer awake while a video plays in the Seeky. Ends when a line "stop"
+         * or the end of the standard input arrives (the Seeky closed or paused), and Windows forgets the request. */
+        if (!SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)) { printf("FAILED\n"); fflush(stdout); return 4; }
+        printf("AWAKE\n"); fflush(stdout);
+        char line[64]; while (fgets(line, sizeof line, stdin)) { if (strncmp(line, "stop", 4) == 0) break; }
+        SetThreadExecutionState(ES_CONTINUOUS); return 0;
+    }
     if (argc == 2 && wcscmp(argv[1], L"--info") == 0) {
         /* what this computer offers: a sound output, and the Windows build (process capture needs 20348+) */
         CoInitializeEx(NULL, COINIT_MULTITHREADED);

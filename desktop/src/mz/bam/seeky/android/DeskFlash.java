@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 final class DeskFlash {
     final DeskMain d;
     final DeskFlashIndex index = DeskFlashIndex.standard();
-    Stage owner, bubble, panel; Scene panelScene;
+    Stage owner, bubble, panel; Scene panelScene; String panelTheme;
     TextField input; Label status; ListView<Result> results; String category = "Tudo", mode = "flash";
     final Map<String, ToggleButton> chips = new LinkedHashMap<>(); ToggleButton flashB, fullB, foldersB;
     final AtomicInteger generation = new AtomicInteger();
@@ -111,8 +111,8 @@ final class DeskFlash {
     void open(String text) {
         ensureOwner();
         if (panel == null) buildPanel();
-        panelScene.getRoot().setStyle(DeskThemes.current.css());
-        panelScene.getRoot().getStyleClass().removeAll("dark", "light"); panelScene.getRoot().getStyleClass().add(DeskThemes.current.light ? "light" : "dark");
+        // 5.78: the theme is applied again only when it changed (re-styling the whole panel on every open was slow).
+        String css = DeskThemes.current.css(); if (!css.equals(panelTheme)) { panelTheme = css; panelScene.getRoot().setStyle(css); panelScene.getRoot().getStyleClass().removeAll("dark", "light"); panelScene.getRoot().getStyleClass().add(DeskThemes.current.light ? "light" : "dark"); panelScene.setFill(DeskThemes.current.light ? Color.web("#f2eee6") : Color.web("#1c1c1c")); }
         double w = 460, h = 600;
         Rectangle2D v; double x, y;
         if (bubble != null && bubble.isShowing()) {
@@ -169,8 +169,10 @@ final class DeskFlash {
         Button power = DeskUi.iconButton("power", "Desligar flutuante", this::turnOff);
         HBox foot = DeskUi.row(open, DeskUi.grow(), power);
         root.getChildren().addAll(head, field, cats, status, results, modes, foot);
-        panelScene = new Scene(root, 460, 600); panelScene.setFill(Color.TRANSPARENT); panelScene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
-        panel = new Stage(StageStyle.TRANSPARENT); panel.initOwner(owner); panel.setAlwaysOnTop(true); panel.setScene(panelScene); panel.setTitle("Seeky Flash");
+        panelScene = new Scene(root, 460, 600); panelScene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
+        // 5.78: an opaque window. A transparent one is redrawn by the processor on Windows at every key and every
+        // result list, which made the panel slow to answer; the corners are square now, the rest looks the same.
+        panel = new Stage(StageStyle.UNDECORATED); panel.initOwner(owner); panel.setAlwaysOnTop(true); panel.setScene(panelScene); panel.setTitle("Seeky Flash");
         panelScene.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) panel.hide();
             else if (e.getCode() == KeyCode.DOWN && input.isFocused()) { results.requestFocus(); results.getSelectionModel().selectFirst(); }

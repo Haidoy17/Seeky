@@ -46,12 +46,34 @@ final class DeskStore implements AutoCloseable {
             s.execute("CREATE INDEX IF NOT EXISTS plays_at ON plays(at)");
             s.execute("CREATE TABLE IF NOT EXISTS focus(id INTEGER PRIMARY KEY,day TEXT NOT NULL,subject TEXT NOT NULL DEFAULT '',minutes INTEGER NOT NULL,ended INTEGER NOT NULL)");
         }
+        loadSettings();
     }
-    @Override public void close() { try { db.close(); } catch (SQLException ignored) {} }
+    @Override public void close() { writer.shutdown(); try { writer.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {} try { db.close(); } catch (SQLException ignored) {} }
 
     // ---- settings ----
-    synchronized String get(String key, String fallback) { try (PreparedStatement p = db.prepareStatement("SELECT value FROM settings WHERE key=?")) { p.setString(1, key); try (ResultSet r = p.executeQuery()) { return r.next() ? r.getString(1) : fallback; } } catch (SQLException e) { return fallback; } }
-    synchronized void put(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value == null ? "" : value); p.executeUpdate(); } catch (SQLException ignored) {} }
+    /** 5.78: the settings live in memory too. Reading one never waits for the database (the window, the Flash button
+     *  and the player asked for settings on the screen's thread, and froze while a long query held the connection);
+     *  saving goes to the database on a writer of its own, in order. */
+    final java.util.concurrent.ConcurrentHashMap<String, String> settings = new java.util.concurrent.ConcurrentHashMap<>();
+    volatile boolean settingsLoaded;
+    final java.util.concurrent.ExecutorService writer = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "seeky-settings"); t.setDaemon(true); return t; });
+    void loadSettings() {
+        if (settingsLoaded) return;
+        synchronized (this) {
+            if (settingsLoaded) return;
+            try (Statement st = db.createStatement(); ResultSet r = st.executeQuery("SELECT key,value FROM settings")) { while (r.next()) settings.putIfAbsent(r.getString(1), r.getString(2) == null ? "" : r.getString(2)); } catch (SQLException ignored) {}
+            settingsLoaded = true;
+        }
+    }
+    String get(String key, String fallback) { loadSettings(); String v = settings.get(key); return v == null ? fallback : v; }
+    void put(String key, String value) {
+        loadSettings(); String v = value == null ? "" : value;
+        if (v.equals(settings.put(key, v))) return; // unchanged: nothing to write
+        try { writer.execute(() -> write(key, v)); } catch (java.util.concurrent.RejectedExecutionException closed) { write(key, v); }
+    }
+    synchronized void write(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value); p.executeUpdate(); } catch (SQLException ignored) {} }
+    /** Waits for the settings still being saved (tests and closing). */
+    void flush() { try { writer.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {} }
 
     // ---- small query helpers ----
     /** 5.71: synchronized — the window and Seeky ligado (network threads) share this one connection. */

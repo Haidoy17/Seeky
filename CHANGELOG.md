@@ -1,5 +1,27 @@
 # Registo de alterações
 
+## 5.78.0 — 2026-12-10 (Windows; Android só o número e as Novidades)
+
+- **Windows: botão Flash sem congelar.** O painel de pesquisa é agora uma janela opaca (a transparente era
+  redesenhada pelo processador a cada tecla e a cada lista de resultados), o tema só é reaplicado quando muda, e as
+  definições ficam em memória: lê-las já não espera pela base de dados enquanto outra tarefa a usa (o botão, a
+  janela e o leitor congelavam aí); gravar vai para um escritor próprio, por ordem.
+- **Windows: menus do botão direito legíveis.** Os menus de contexto, submenus, listas das caixas de escolha e
+  dicas usam as cores do Seeky (antes: fundo branco com o texto claro, invisível, e só a barra azul ao passar).
+- **Windows: vídeo em ecrã inteiro.** Botão no canto do vídeo e na barra, ou duplo clique; controlos que se escondem
+  ao fim de 2,5 s; Esc, F ou duplo clique para sair; espaço pausa, ← → saltam, ↑ ↓ volume.
+- **Windows: o ecrã já não adormece a meio de um vídeo.** Enquanto um vídeo toca, o Seeky pede ao Windows que
+  mantenha o ecrã ligado (seeky-captura.exe --awake, SetThreadExecutionState); em pausa, no fim ou com música, deixa
+  de pedir.
+- **Windows: estante.** Filtros Todos · A ler · Por ler · Lidos, ordenação (lidos recentemente, título, adicionados,
+  formato, progresso), no menu de cada livro Marcar como lido / por ler e Mudar o título, e «Tirar da estante os
+  ficheiros em falta».
+- **Windows: leitor.** Nos livros de texto (EPUB, Word, TXT, FB2, MOBI, AZW3, ODT, RTF…) botão Aa com tamanho,
+  letra (serifa, sem serifa, fixa), largura das linhas e espaço entre linhas; Ctrl + / Ctrl − / Ctrl 0; ← → mudam de
+  capítulo; o livro abre no sítio exacto onde parou dentro do capítulo; TXT antigos em Windows-1252 ou UTF-16 já não
+  mostram «Ã§». No PDF: zoom guardado, Ctrl + roda do rato, Ajustar à largura, Início/Fim e clicar em «3 / 120» para
+  ir a uma página.
+
 ## 5.77.0 — 2026-12-05 (Android; Windows só o número)
 
 - **Android: Estudar com Seeky com novo visual.**

@@ -1,3 +1,7 @@
+## Seeky 5.78.0
+
+- Windows: Flash sem congelar, menus do botão direito legíveis, vídeo em ecrã inteiro sem o ecrã adormecer, estante com filtros e ordem, leitor com Aa, zoom e sítio exacto.
+
 ## Seeky 5.77.0
 
 - Android: Estudar com Seeky redesenhado (material em cartão, acções com ícone, conversa mais clara).

@@ -1,5 +1,6 @@
 package mz.bam.seeky.android;
 
+import javafx.collections.FXCollections;
 import javafx.concurrent.Worker;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
@@ -60,7 +61,8 @@ final class DeskReader {
         MenuItem files = new MenuItem("Importar livros…"); files.setOnAction(e -> chooseMany());
         MenuItem folder = new MenuItem("Importar pasta e subpastas…"); folder.setOnAction(e -> importFolder());
         MenuItem one = new MenuItem("Abrir um livro…"); one.setOnAction(e -> choose());
-        add.getItems().addAll(files, folder, one);
+        MenuItem missing = new MenuItem("Tirar da estante os ficheiros em falta"); missing.setOnAction(e -> forgetMissing());
+        add.getItems().addAll(files, folder, one, new SeparatorMenuItem(), missing);
         HBox modes = new HBox(4); ToggleGroup group = new ToggleGroup();
         for (int m = 0; m < MODES.length; m++) { final int mm = m; ToggleButton b = new ToggleButton(MODES[m]); b.setToggleGroup(group); b.getStyleClass().add("chip"); b.setSelected(m == mode); b.setOnAction(e -> { d.store.put("books_mode", mm + ""); page = 0; d.open("reader"); }); modes.getChildren().add(b); }
         TextField search = new TextField(filter); search.setPromptText("Procurar livros"); search.setPrefWidth(220);
@@ -75,7 +77,12 @@ final class DeskReader {
             banner.setAlignment(Pos.CENTER_LEFT); banner.getStyleClass().addAll("card", "resume-card"); banner.setPadding(new Insets(10, 14, 10, 10));
             page0.getChildren().add(banner);
         }
-        page0.getChildren().add(DeskUi.row(count, DeskUi.grow(), modes));
+        // 5.78: what to show (all, being read, not read yet, finished) and in which order, kept between visits
+        HBox states = new HBox(4); ToggleGroup sg = new ToggleGroup(); int state = shelfState();
+        for (int k = 0; k < STATES.length; k++) { final int kk = k; ToggleButton b = new ToggleButton(STATES[k]); b.setToggleGroup(sg); b.getStyleClass().addAll("chip", "small"); b.setSelected(k == state); b.setOnAction(e -> { d.store.put("books_state", kk + ""); page = 0; d.open("reader"); }); states.getChildren().add(b); }
+        ComboBox<String> order = new ComboBox<>(FXCollections.observableArrayList(ORDERS)); order.getSelectionModel().select(shelfOrder()); order.setTooltip(new Tooltip("Ordenar"));
+        order.setOnAction(e -> { d.store.put("books_order", order.getSelectionModel().getSelectedIndex() + ""); page = 0; d.open("reader"); });
+        page0.getChildren().add(DeskUi.row(count, states, DeskUi.grow(), order, modes));
         if (all == 0) {
             page0.getChildren().add(DeskUi.card(DeskUi.heading("A sua estante está vazia"), DeskUi.text("Importe os livros do computador (PDF, EPUB, Word, TXT, FB2, MOBI, AZW3, ODT, RTF ou CBZ), um a um ou uma pasta inteira com as subpastas. Ficam aqui com a capa e o ponto onde parou."),
                 DeskUi.row(DeskUi.button("Importar pasta", true, this::importFolder), DeskUi.button("Importar livros", false, this::chooseMany))));
@@ -88,15 +95,16 @@ final class DeskReader {
         Runnable[] draw = {null};
         draw[0] = () -> {
             String q = search.getText().trim(); filter = q;
-            String where = q.isEmpty() ? "" : " WHERE title LIKE ? OR path LIKE ?"; Object[] args = q.isEmpty() ? new Object[0] : new Object[]{"%" + q + "%", "%" + q + "%"};
+            String where = shelfWhere(q, state); Object[] args = q.isEmpty() ? new Object[0] : new Object[]{"%" + q + "%", "%" + q + "%"};
             long total = 0; List<Object[]> shown = new ArrayList<>();
             try {
                 total = d.store.count("SELECT COUNT(*) FROM books" + where, args);
                 int pages = (int) Math.max(1, (total + per - 1) / per); page = Math.max(0, Math.min(page, pages - 1));
                 Object[] pa = Arrays.copyOf(args, args.length + 2); pa[args.length] = per; pa[args.length + 1] = page * per;
-                shown = d.store.rows("SELECT path,title,kind,position,total,opened FROM books" + where + " ORDER BY opened DESC, title COLLATE NOCASE LIMIT ? OFFSET ?", pa);
+                shown = d.store.rows("SELECT path,title,kind,position,total,opened FROM books" + where + " ORDER BY " + ORDER_SQL[shelfOrder()] + " LIMIT ? OFFSET ?", pa);
             } catch (SQLException ignored) {}
             count.setText((total + (total == 1 ? " livro" : " livros")).toUpperCase(Locale.ROOT));
+            if (total == 0) { shelf.getChildren().setAll(DeskUi.card(DeskUi.heading(q.isEmpty() ? "Nenhum livro aqui" : "Nada encontrado com \"" + q + "\""), DeskUi.muted(state == 0 ? "Procure por outro nome." : "Escolha Todos para ver a estante inteira."))); pager.getChildren().clear(); return; }
             DeskCovers.newPage();
             shelf.getChildren().setAll(mode == 0 ? bookcase(shown, page0) : mode == 1 ? grid(shown) : list(shown));
             int pages = (int) Math.max(1, (total + per - 1) / per);
@@ -113,16 +121,52 @@ final class DeskReader {
         draw[0].run();
         return scroll;
     }
+    // ---- 5.78 · estante: filtros, ordem, lido / por ler, mudar o título, livros em falta ----
+    static final String[] STATES = {"Todos", "A ler", "Por ler", "Lidos"};
+    static final String[] ORDERS = {"Lidos recentemente", "Título (A–Z)", "Adicionados recentemente", "Formato", "Progresso"};
+    static final String[] ORDER_SQL = {"opened DESC, title COLLATE NOCASE", "title COLLATE NOCASE", "rowid DESC", "kind, title COLLATE NOCASE", "CASE WHEN total>0 THEN (position+1.0)/total ELSE 0 END DESC, opened DESC"};
+    int shelfState() { try { return Math.max(0, Math.min(STATES.length - 1, Integer.parseInt(d.store.get("books_state", "0")))); } catch (NumberFormatException e) { return 0; } }
+    int shelfOrder() { try { return Math.max(0, Math.min(ORDERS.length - 1, Integer.parseInt(d.store.get("books_order", "0")))); } catch (NumberFormatException e) { return 0; } }
+    /** The WHERE of the shelf: the words looked for (two "?" when given) and the state chosen. */
+    static String shelfWhere(String q, int state) {
+        List<String> parts = new ArrayList<>();
+        if (!q.isEmpty()) parts.add("(title LIKE ? OR path LIKE ?)");
+        if (state == 1) parts.add("opened>0 AND (total<=0 OR position+1<total)");
+        else if (state == 2) parts.add("opened=0");
+        else if (state == 3) parts.add("opened>0 AND total>0 AND position+1>=total");
+        return parts.isEmpty() ? "" : " WHERE " + String.join(" AND ", parts);
+    }
+    static void markRead(DeskStore store, File f, boolean read) throws SQLException {
+        if (read) store.update("UPDATE books SET total=CASE WHEN total>0 THEN total ELSE 1 END, position=CASE WHEN total>0 THEN total-1 ELSE 0 END, opened=? WHERE path=?", System.currentTimeMillis(), f.getPath());
+        else store.update("UPDATE books SET position=0, opened=0 WHERE path=?", f.getPath());
+    }
+    /** Books whose file is gone (moved, deleted or on a disk not plugged in). */
+    void forgetMissing() {
+        d.run("A ver os livros da estante…", () -> { List<String> gone = new ArrayList<>(); for (Object[] r : d.store.rows("SELECT path FROM books")) if (!new File(r[0] + "").isFile()) gone.add(r[0] + ""); return gone; }, gone -> {
+            if (gone.isEmpty()) { DeskUi.info("Estante em ordem", "Todos os livros da estante estão no computador."); return; }
+            if (!DeskUi.confirm("Tirar " + gone.size() + (gone.size() == 1 ? " livro em falta?" : " livros em falta?"), "Os ficheiros já não estão onde estavam (ou estão num disco desligado). Saem só da estante; as marcações ficam.")) return;
+            try { for (String g : gone) d.store.update("DELETE FROM books WHERE path=?", g); } catch (SQLException ignored) {}
+            page = 0; d.open("reader"); d.status(gone.size() + (gone.size() == 1 ? " livro tirado da estante." : " livros tirados da estante."));
+        });
+    }
+    void rename(File f, String current) {
+        String t = DeskUi.ask("Mudar o título", f.getName(), current); if (t == null || t.trim().isEmpty()) return;
+        try { d.store.update("UPDATE books SET title=? WHERE path=?", t.trim(), f.getPath()); } catch (SQLException ignored) {}
+        d.open("reader");
+    }
     double progress(Object[] b) { int total = ((Number) b[4]).intValue(), pos = ((Number) b[3]).intValue(); long opened = ((Number) b[5]).longValue(); return opened == 0 || total <= 0 ? 0 : Math.min(1, (pos + 1.0) / total); }
     void bind(Node n, File f) {
         n.setOnMouseClicked(e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) open(f); });
         MenuItem o = new MenuItem("Abrir"); o.setOnAction(e -> open(f));
         MenuItem dir = new MenuItem("Abrir a pasta"); dir.setOnAction(e -> DeskFiles.system(f.getParentFile()));
         MenuItem out = new MenuItem("Tirar da estante"); out.setOnAction(e -> forget(f));
+        MenuItem read = new MenuItem("Marcar como lido"); read.setOnAction(e -> { try { markRead(d.store, f, true); } catch (SQLException ignored) {} d.open("reader"); });
+        MenuItem unread = new MenuItem("Marcar como por ler"); unread.setOnAction(e -> { try { markRead(d.store, f, false); } catch (SQLException ignored) {} d.open("reader"); });
+        MenuItem title = new MenuItem("Mudar o título…"); title.setOnAction(e -> { String cur = f.getName(); try { List<Object[]> r = d.store.rows("SELECT title FROM books WHERE path=?", f.getPath()); if (!r.isEmpty()) cur = r.get(0)[0] + ""; } catch (SQLException ignored) {} rename(f, cur); });
         MenuItem sum = new MenuItem("Resumir o livro inteiro (Seeky IA)"); sum.setOnAction(e -> { d.ai.tab = "Resumir livro"; d.open("ai"); d.ai.summarise(f); });
         MenuItem mp3 = new MenuItem("Gravar em MP3…"); mp3.setOnAction(e -> DeskAudio.exportBook(d, f));
         MenuItem ask = new MenuItem("Perguntar a este livro (Seeky IA)"); ask.setOnAction(e -> { d.ai.tab = "Perguntar"; d.ai.addDocs(Collections.singletonList(f)); });
-        ContextMenu menu = new ContextMenu(o, dir, sum, ask, mp3, out); n.setOnContextMenuRequested(e -> menu.show(n, e.getScreenX(), e.getScreenY()));
+        ContextMenu menu = new ContextMenu(o, dir, new SeparatorMenuItem(), read, unread, title, new SeparatorMenuItem(), sum, ask, mp3, new SeparatorMenuItem(), out); n.setOnContextMenuRequested(e -> menu.show(n, e.getScreenX(), e.getScreenY()));
         n.setCursor(javafx.scene.Cursor.HAND); DeskUi.lift(n);
     }
     /** Kept as a picture (redrawn only when it changes): scrolling a long shelf no longer redraws every shadow. */
@@ -408,6 +452,7 @@ final class DeskReader {
         PDFRenderer render = new PDFRenderer(doc); int pages = doc.getNumberOfPages();
         String title = Optional.ofNullable(doc.getDocumentInformation().getTitle()).filter(s -> !s.trim().isEmpty()).orElse(f.getName().replaceFirst("(?i)\\.pdf$", ""));
         int[] at = {Math.min(Math.max(0, start), Math.max(0, pages - 1))}; double[] zoom = {1.4};
+        try { zoom[0] = Math.max(0.6, Math.min(3, Double.parseDouble(d.store.get("pdf_zoom", "1.4")))); } catch (NumberFormatException ignored) {}
         ImageView view = new ImageView(); view.setPreserveRatio(true);
         Label where = DeskUi.muted("");
         // 5.57: passages on the page (as on the phone) are boxes over the picture; a click shows the passage.
@@ -457,7 +502,17 @@ final class DeskReader {
             pageMark(f, title, at[0], snippet, draw);
         });
         Runnable prev = () -> { if (at[0] > 0) { at[0]--; draw.run(); } }, next = () -> { if (at[0] < pages - 1) { at[0]++; draw.run(); } };
-        Slider zoomBar = new Slider(0.6, 3, zoom[0]); zoomBar.setPrefWidth(120); zoomBar.setTooltip(new Tooltip("Zoom")); zoomBar.valueChangingProperty().addListener((o, a, b) -> { if (!b) { zoom[0] = zoomBar.getValue(); draw.run(); } });
+        Slider zoomBar = new Slider(0.6, 3, zoom[0]); zoomBar.setPrefWidth(120); zoomBar.setTooltip(new Tooltip("Zoom (Ctrl + roda do rato)"));
+        Runnable setZoom = () -> { double z = Math.round(zoomBar.getValue() * 100) / 100.0; if (Math.abs(z - zoom[0]) < 0.001) return; zoom[0] = z; d.store.put("pdf_zoom", String.format(Locale.ROOT, "%.2f", z)); draw.run(); };
+        javafx.animation.PauseTransition zoomLater = new javafx.animation.PauseTransition(javafx.util.Duration.millis(180)); zoomLater.setOnFinished(e -> setZoom.run());
+        zoomBar.valueChangingProperty().addListener((o, a, b) -> { if (!b) setZoom.run(); }); zoomBar.setOnMouseReleased(e -> setZoom.run());
+        // 5.78: "Ajustar à largura": the page as wide as the reading area; a click on "3 / 120" goes to a page
+        Button fitWidth = DeskUi.iconButton("expand", "Ajustar à largura (Ctrl 0)", () -> {
+            double w = scroll.getViewportBounds().getWidth() - 24; if (w <= 50) return;
+            try { org.apache.pdfbox.pdmodel.common.PDRectangle box; synchronized (doc) { box = doc.getPage(at[0]).getCropBox(); } double pts = (doc.getPage(at[0]).getRotation() % 180 == 0) ? box.getWidth() : box.getHeight(); zoomBar.setValue(Math.max(0.6, Math.min(3, w / (pts * 96 / 72)))); setZoom.run(); } catch (Exception ignored) {}
+        });
+        where.setCursor(javafx.scene.Cursor.HAND); where.setTooltip(new Tooltip("Ir para a página…"));
+        where.setOnMouseClicked(e -> { String g = DeskUi.ask("Ir para a página", "Página (1 a " + pages + ")", (at[0] + 1) + ""); if (g == null) return; try { int n = Integer.parseInt(g.replaceAll("\\D", "")); at[0] = Math.max(0, Math.min(pages - 1, n - 1)); draw.run(); } catch (NumberFormatException ignored) {} });
         java.util.function.Supplier<String> place = () -> "página " + (at[0] + 1);
         java.util.function.IntFunction<String> textOf = p -> { try { org.apache.pdfbox.text.PDFTextStripper s = new org.apache.pdfbox.text.PDFTextStripper(); s.setSortByPosition(true); s.setParagraphEnd(s.getLineSeparator()); s.setStartPage(p + 1); s.setEndPage(p + 1); String t; synchronized (doc) { t = s.getText(doc); } return pdfForVoice(t); } catch (Exception e) { return ""; } };
         // Selecting with the mouse: drag over the words (double click: one word); then colour, note, copy, listen, explain.
@@ -507,7 +562,7 @@ final class DeskReader {
         Button selListen = DeskUi.iconButton("speaker", "Ouvir a selecção", () -> DeskSpeech.say(d, selectedText.get()));
         Button selExplain = DeskUi.button("Explicar", true, () -> { String t = selectedText.get(); selBar.setVisible(false); ask("Explicar a selecção", prompt("explicar", ""), t, title + " · página " + (at[0] + 1)); }); selExplain.setGraphic(DeskUi.icon("sparkle", 16));
         selBar.getChildren().addAll(DeskMarks.dots(c -> markSel.accept(c, "")), new Separator(javafx.geometry.Orientation.VERTICAL), selNote, selCopy, selListen, selExplain);
-        HBox top = bar(title, where, prev, next, () -> listen(at, pages, "página", textOf, p -> { at[0] = p; draw.run(); }), zoomBar, markPage, DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
+        HBox top = bar(title, where, prev, next, () -> listen(at, pages, "página", textOf, p -> { at[0] = p; draw.run(); }), zoomBar, fitWidth, markPage, DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
         DeskBookSearch search = new DeskBookSearch(d, new DeskBookSearch.Source() {
             public int count() { return pages; }
             public String text(int i) { return textOf.apply(i); }
@@ -520,7 +575,18 @@ final class DeskReader {
         HBox.setHgrow(area, Priority.ALWAYS); HBox body = new HBox(12, area, search.panel); VBox.setVgrow(body, Priority.ALWAYS);
         VBox page = new VBox(10, top, body); page.setPadding(new javafx.geometry.Insets(14, 18, 10, 18)); page.getStyleClass().add("page");
         page.setOnKeyPressed(e -> { switch (e.getCode()) { case RIGHT: case PAGE_DOWN: next.run(); break; case LEFT: case PAGE_UP: prev.run(); break; case ESCAPE: clearSel.run(); break; case C: if (e.isShortcutDown() && sel[0] >= 0) selCopy.fire(); break; default: } });
-        page.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> { if (e.isShortcutDown() && e.getCode() == javafx.scene.input.KeyCode.F) { search.show(); e.consume(); } });
+        page.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            javafx.scene.input.KeyCode k = e.getCode();
+            if (e.isShortcutDown() && k == javafx.scene.input.KeyCode.F) { search.show(); e.consume(); }
+            // 5.78: Ctrl + / Ctrl − / Ctrl 0 change the zoom (kept for the next PDF)
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.EQUALS || k == javafx.scene.input.KeyCode.PLUS || k == javafx.scene.input.KeyCode.ADD)) { zoomBar.setValue(Math.min(3, zoom[0] + 0.2)); setZoom.run(); e.consume(); }
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.MINUS || k == javafx.scene.input.KeyCode.SUBTRACT)) { zoomBar.setValue(Math.max(0.6, zoom[0] - 0.2)); setZoom.run(); e.consume(); }
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.DIGIT0 || k == javafx.scene.input.KeyCode.NUMPAD0)) { fitWidth.fire(); e.consume(); }
+            else if (k == javafx.scene.input.KeyCode.HOME && !(e.getTarget() instanceof TextInputControl)) { at[0] = 0; draw.run(); e.consume(); }
+            else if (k == javafx.scene.input.KeyCode.END && !(e.getTarget() instanceof TextInputControl)) { at[0] = pages - 1; draw.run(); e.consume(); }
+        });
+        // Ctrl + roda do rato: zoom
+        scroll.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> { if (e.isShortcutDown() && e.getDeltaY() != 0) { zoomBar.setValue(Math.max(0.6, Math.min(3, zoom[0] + (e.getDeltaY() > 0 ? 0.15 : -0.15)))); zoomLater.playFromStart(); e.consume(); } });
         demoSearch = q -> { search.show(); search.field.setText(q); search.search(q); };
         d.show(page); keep(page, title, f, doc, where); page.requestFocus(); draw.run();
     }
@@ -573,7 +639,7 @@ final class DeskReader {
     static Book chapters(File f) throws Exception {
         String name = f.getName(), lower = name.toLowerCase(Locale.ROOT); Book b = new Book(); b.title = name.replaceFirst("\\.[^.]+$", "");
         if (lower.endsWith(".txt") || lower.endsWith(".md")) {
-            String all = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); b.kind = "txt";
+            String all = decodeText(Files.readAllBytes(f.toPath())); b.kind = "txt";
             int size = 40000; for (int i = 0; i < all.length(); i += size) { int end = Math.min(all.length(), i + size); int cut = all.lastIndexOf('\n', end); if (end < all.length() && cut > i) end = cut; b.texts.add(all.substring(i, end)); b.names.add("Parte " + (b.texts.size())); i = end - size; }
             if (b.texts.isEmpty()) { b.texts.add(""); b.names.add("Texto"); }
             return b;
@@ -588,10 +654,47 @@ final class DeskReader {
         if (b.texts.isEmpty()) throw new IOException("Este livro não tem texto legível.");
         return b;
     }
+    /** 5.78: text files in UTF-8 (with or without BOM), UTF-16 or, failing that, Windows-1252 (old Windows files
+     *  showed "Ã§" instead of "ç"). */
+    static String decodeText(byte[] raw) {
+        if (raw.length >= 3 && (raw[0] & 0xff) == 0xEF && (raw[1] & 0xff) == 0xBB && (raw[2] & 0xff) == 0xBF) return new String(raw, 3, raw.length - 3, StandardCharsets.UTF_8);
+        if (raw.length >= 2 && (raw[0] & 0xff) == 0xFF && (raw[1] & 0xff) == 0xFE) return new String(raw, 2, raw.length - 2, StandardCharsets.UTF_16LE);
+        if (raw.length >= 2 && (raw[0] & 0xff) == 0xFE && (raw[1] & 0xff) == 0xFF) return new String(raw, 2, raw.length - 2, StandardCharsets.UTF_16BE);
+        try { return StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(raw)).toString(); }
+        catch (java.nio.charset.CharacterCodingException e) { return new String(raw, java.nio.charset.Charset.forName("windows-1252")); }
+    }
+    // ---- 5.78 · Aa: letra, tamanho, largura e espaço entre linhas nos livros de texto (EPUB, Word, TXT, FB2, MOBI…) ----
+    static int fontPx = 19, widthPx = 760; static double lineHeight = 1.65; static String family = "serif";
+    static final String[] FAMILIES = {"serif", "sans", "mono"};
+    static String familyCss() { switch (family) { case "sans": return "'Segoe UI',Roboto,Arial,sans-serif"; case "mono": return "'Cascadia Code',Consolas,monospace"; default: return "Georgia,Cambria,'Segoe UI',serif"; } }
+    void loadLook() {
+        try { fontPx = Math.max(12, Math.min(40, Integer.parseInt(d.store.get("read_font_px", "19")))); } catch (NumberFormatException e) { fontPx = 19; }
+        try { widthPx = Math.max(480, Math.min(1400, Integer.parseInt(d.store.get("read_width_px", "760")))); } catch (NumberFormatException e) { widthPx = 760; }
+        try { lineHeight = Math.max(1.2, Math.min(2.4, Double.parseDouble(d.store.get("read_line", "1.65")))); } catch (NumberFormatException e) { lineHeight = 1.65; }
+        family = d.store.get("read_family", "serif"); if (!Arrays.asList(FAMILIES).contains(family)) family = "serif";
+    }
+    void saveLook() { d.store.put("read_font_px", fontPx + ""); d.store.put("read_width_px", widthPx + ""); d.store.put("read_line", String.format(Locale.ROOT, "%.2f", lineHeight)); d.store.put("read_family", family); }
+    /** The Aa button: a small panel with the size, the letter, the width of the lines and the space between them. */
+    MenuButton lookMenu(Runnable redraw) {
+        MenuButton aa = new MenuButton("Aa"); aa.setTooltip(new Tooltip("Letra e página (Ctrl + / Ctrl −)"));
+        Label size = DeskUi.muted(fontPx + " px");
+        Runnable changed = () -> { size.setText(fontPx + " px"); saveLook(); redraw.run(); };
+        Button smaller = DeskUi.button("A−", false, () -> { fontPx = Math.max(12, fontPx - 1); changed.run(); }), bigger = DeskUi.button("A+", false, () -> { fontPx = Math.min(40, fontPx + 1); changed.run(); });
+        ToggleGroup fg = new ToggleGroup(); HBox fams = new HBox(4);
+        String[][] names = {{"serif", "Serifa"}, {"sans", "Sem serifa"}, {"mono", "Fixa"}};
+        for (String[] n : names) { ToggleButton t = new ToggleButton(n[1]); t.setToggleGroup(fg); t.getStyleClass().addAll("chip", "small"); t.setSelected(n[0].equals(family)); t.setOnAction(e -> { family = n[0]; changed.run(); }); fams.getChildren().add(t); }
+        Slider width = new Slider(480, 1400, widthPx); width.setPrefWidth(200); width.valueChangingProperty().addListener((o, a, b) -> { if (!b) { widthPx = (int) width.getValue(); changed.run(); } }); width.setOnMouseReleased(e -> { widthPx = (int) width.getValue(); changed.run(); });
+        Slider line = new Slider(1.2, 2.4, lineHeight); line.setPrefWidth(200); line.valueChangingProperty().addListener((o, a, b) -> { if (!b) { lineHeight = line.getValue(); changed.run(); } }); line.setOnMouseReleased(e -> { lineHeight = line.getValue(); changed.run(); });
+        Button reset = DeskUi.button("Repor", false, () -> { fontPx = 19; widthPx = 760; lineHeight = 1.65; family = "serif"; width.setValue(widthPx); line.setValue(lineHeight); for (javafx.scene.control.Toggle t : fg.getToggles()) t.setSelected(((ToggleButton) t).getText().equals("Serifa")); changed.run(); });
+        VBox box = new VBox(10, DeskUi.heading("Letra e página"), DeskUi.row(smaller, size, bigger), fams, DeskUi.muted("Largura das linhas"), width, DeskUi.muted("Espaço entre linhas"), line, reset);
+        box.setPadding(new Insets(12)); box.getStyleClass().add("look-panel");
+        CustomMenuItem item = new CustomMenuItem(box, false); aa.getItems().add(item);
+        return aa;
+    }
     /** The chapter as HTML in the theme's colours, with its marks painted in. */
     static String chapterHtml(Book book, int at, List<DeskMarks.Mark> marks) {
         DeskThemes.Theme th = DeskThemes.current;
-        StringBuilder h = new StringBuilder("<html><head><meta charset='utf-8'><style>body{font-family:Georgia,'Segoe UI',serif;font-size:19px;line-height:1.65;max-width:760px;margin:24px auto;padding:0 24px;")
+        StringBuilder h = new StringBuilder("<html><head><meta charset='utf-8'><style>body{font-family:" + familyCss() + ";font-size:" + fontPx + "px;line-height:" + String.format(Locale.ROOT, "%.2f", lineHeight) + ";max-width:" + widthPx + "px;margin:24px auto;padding:0 24px;")
             .append("background:").append(DeskThemes.hex(th.bg)).append(";color:").append(DeskThemes.hex(th.ink)).append("}h2{font-family:'Segoe UI',sans-serif}a.passage{color:").append(DeskThemes.hex(th.accent))
             .append(";text-decoration:none;border-bottom:1px dotted;cursor:pointer}").append(DeskPassage.scrollbarCss()).append("::selection{background:").append(DeskThemes.hex(th.accent)).append(";color:").append(DeskThemes.hex(th.onAccent)).append("}</style></head><body><h2>").append(DeskNotesHtml.esc(book.names.get(at))).append("</h2>");
         for (String para : book.texts.get(at).split("\\n\\s*\\n|\\n")) if (!para.trim().isEmpty()) h.append("<p class='para'>").append(DeskMarks.paint(DeskNotesHtml.linkPassages(DeskNotesHtml.esc(para.trim())), marks)).append("</p>");
@@ -615,7 +718,11 @@ final class DeskReader {
         return h.append(DeskPassage.SCRIPT).append("</body></html>").toString();
     }
     void text(File f, Book book, int start, long showMark) {
+        loadLook();
         int[] at = {Math.min(Math.max(0, start), book.texts.size() - 1)};
+        // 5.78: the place inside the chapter is kept too (a book opens where the reading stopped, not at the chapter's top)
+        String scrollKey = "read_scroll_" + Integer.toHexString(f.getPath().hashCode());
+        double[] resume = {-1}; try { String[] kept = d.store.get(scrollKey, "").split(":"); if (kept.length == 2 && Integer.parseInt(kept[0]) == at[0]) resume[0] = Double.parseDouble(kept[1]); } catch (Exception ignored) {}
         WebView web = new WebView();
         Label where = DeskUi.muted("");
         ComboBox<String> toc = new ComboBox<>(); toc.getItems().addAll(book.names); toc.setPrefWidth(200); toc.setMinWidth(120);
@@ -632,6 +739,8 @@ final class DeskReader {
             final Object scrollY = y;
             where.setText((at[0] + 1) + " / " + book.texts.size()); remember(f, book.title, book.kind, at[0], book.texts.size()); toc.getSelectionModel().select(at[0]);
             if (scrollY != null) afterLoad.add(() -> web.getEngine().executeScript("window.scrollTo(0," + scrollY + ")"));
+            else if (resume[0] > 0) { double r = resume[0]; afterLoad.add(() -> { try { web.getEngine().executeScript("window.scrollTo(0," + String.format(Locale.ROOT, "%.4f", r) + "*Math.max(0,document.body.scrollHeight-window.innerHeight))"); } catch (Exception ignored) {} }); }
+            resume[0] = -1;
             selBar.setVisible(false);
             web.getEngine().loadContent(chapterHtml(book, at[0], DeskMarks.list(d.store, f.getPath(), at[0])));
         };
@@ -667,6 +776,10 @@ final class DeskReader {
             selBar.relocate(x, Math.max(8, y));
         });
         web.addEventFilter(javafx.scene.input.ScrollEvent.SCROLL, e -> selBar.setVisible(false));
+        javafx.animation.PauseTransition keepPlace = new javafx.animation.PauseTransition(javafx.util.Duration.millis(900));
+        keepPlace.setOnFinished(e -> { try { Object y = web.getEngine().executeScript("(function(){var m=document.body.scrollHeight-window.innerHeight;return m>0?window.scrollY/m:0;})()"); if (y instanceof Number) d.store.put(scrollKey, at[0] + ":" + String.format(Locale.ROOT, "%.4f", ((Number) y).doubleValue())); } catch (Exception ignored) {} });
+        web.addEventHandler(javafx.scene.input.ScrollEvent.SCROLL, e -> keepPlace.playFromStart());
+        web.addEventHandler(javafx.scene.input.KeyEvent.KEY_RELEASED, e -> keepPlace.playFromStart());
         web.getEngine().setOnAlert(e -> { String m = e.getData(); if (DeskPassage.alert(d, m)) return; if (m != null && m.startsWith("seekymark:")) { try { DeskMarks.menu(d, Long.parseLong(m.substring(10)), redraw); } catch (NumberFormatException ignored) {} } });
 
         toc.setOnAction(e -> { int i = toc.getSelectionModel().getSelectedIndex(); if (i >= 0 && i != at[0]) { at[0] = i; draw[0].run(); } });
@@ -679,7 +792,7 @@ final class DeskReader {
         };
         web.getEngine().getLoadWorker().stateProperty().addListener((o, a, st) -> { if (st == Worker.State.SUCCEEDED && readingAt[0] == at[0] && readingAt[1] >= 0 && DeskSpeech.busy()) try { web.getEngine().executeScript("window.seekyRead&&seekyRead(" + readingAt[1] + ")"); } catch (Exception ignored) {} });
         HBox top = bar(book.title, where, prev, next, () -> listen(at, book.texts.size(), book.texts.size() == 1 ? "página" : "parte", i -> book.texts.get(i), i -> { at[0] = i; draw[0].run(); }, follow), toc);
-        top.getChildren().addAll(aiMenu(book.title, place, () -> book.texts.get(at[0]), () -> selected[0]), noteButton(book.title, place), DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
+        top.getChildren().addAll(lookMenu(redraw), aiMenu(book.title, place, () -> book.texts.get(at[0]), () -> selected[0]), noteButton(book.title, place), DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
         // 5.59: Procurar no livro, across all the chapters; the chapter opens with the words lit up.
         Object[] pendingFind = {null};
         java.util.function.Consumer<Object[]> applyFind = pf -> { try { Object n = ((netscape.javascript.JSObject) web.getEngine().executeScript("window")).call("seekyFind", pf[0], pf[1]); } catch (Exception ignored) {} };
@@ -693,7 +806,16 @@ final class DeskReader {
         top.getChildren().add(Math.max(0, top.getChildren().size() - 3), DeskUi.iconButton("search", "Procurar no livro (Ctrl+F)", () -> { if (search.open()) search.close(); else search.show(); }));
         HBox.setHgrow(holder, Priority.ALWAYS); HBox body = new HBox(12, holder, search.panel); VBox.setVgrow(body, Priority.ALWAYS);
         VBox page = new VBox(10, top, body); page.setPadding(new javafx.geometry.Insets(14, 18, 10, 18)); page.getStyleClass().add("page");
-        page.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> { if (e.isShortcutDown() && e.getCode() == javafx.scene.input.KeyCode.F) { search.show(); e.consume(); } });
+        page.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+            javafx.scene.input.KeyCode k = e.getCode(); boolean typing = e.getTarget() instanceof TextInputControl;
+            if (e.isShortcutDown() && k == javafx.scene.input.KeyCode.F) { search.show(); e.consume(); }
+            // 5.78: keys of a reader: ← → chapters, Ctrl + / Ctrl − / Ctrl 0 the size of the letter
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.EQUALS || k == javafx.scene.input.KeyCode.PLUS || k == javafx.scene.input.KeyCode.ADD)) { fontPx = Math.min(40, fontPx + 1); saveLook(); redraw.run(); e.consume(); }
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.MINUS || k == javafx.scene.input.KeyCode.SUBTRACT)) { fontPx = Math.max(12, fontPx - 1); saveLook(); redraw.run(); e.consume(); }
+            else if (e.isShortcutDown() && (k == javafx.scene.input.KeyCode.DIGIT0 || k == javafx.scene.input.KeyCode.NUMPAD0)) { fontPx = 19; saveLook(); redraw.run(); e.consume(); }
+            else if (!typing && !e.isShortcutDown() && k == javafx.scene.input.KeyCode.LEFT) { prev.run(); e.consume(); }
+            else if (!typing && !e.isShortcutDown() && k == javafx.scene.input.KeyCode.RIGHT) { next.run(); e.consume(); }
+        });
         demoSearch = q -> { search.show(); search.field.setText(q); search.search(q); };
         d.show(page); keep(page, book.title, f, null, where);
         if (showMark > 0) afterLoad.add(() -> web.getEngine().executeScript("var e=document.getElementById('m" + showMark + "'); if(e){e.scrollIntoView({block:'center'}); e.style.outline='3px solid " + DeskThemes.hex(DeskThemes.current.accent) + "';}"));

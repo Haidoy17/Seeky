@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.77", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.78", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("search", "Seeky para Windows mais rápido e cómodo", "No computador: o botão Flash responde logo (painel opaco e definições sem esperar), os menus do botão direito já se lêem, os vídeos passam a ecrã inteiro (botão, duplo clique, Esc) sem o ecrã adormecer, a estante tem A ler, Por ler, Lidos e ordenação, e o leitor tem Aa (letra, tamanho, largura), zoom e Ajustar à largura no PDF e guarda o sítio exacto", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.77");
         panel.action("sparkle", "Estudar com Seeky com novo visual", "Cabeçalho com o estado da IA, o material num cartão com Mudar, as acções (Resumir, Explicar, Criar perguntas, Plano de revisão, Cartões) em cartões com ícone e descrição, conversa com as suas mensagens à direita, Copiar · Guardar · Cartões em cada resposta e caixa de escrita arredondada", false, () -> a.startActivity(new android.content.Intent(a, StudyAssistantActivity.class)));
         panel.section("Da 5.76");
         panel.action("music", "Transcrição de letras que chega ao fim", "A transcrição com IA corta o áudio em partes de 2 minutos (eram 6, e o Gemini não respondia a tempo), espera até 3 minutos por cada parte e tenta de novo até 3 vezes se a resposta demorar ou a ligação cair. As tarefas antigas são cortadas de novo ao retomar", false, () -> PlusUi.toast(a, "Retome a tarefa em Tarefas ou abra a música no leitor."));
