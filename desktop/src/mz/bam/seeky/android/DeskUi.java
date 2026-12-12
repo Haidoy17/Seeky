@@ -50,6 +50,17 @@ final class DeskUi {
         ICONS.put("phone", "M7 2.5 H17 Q18.5 2.5 18.5 4 V20 Q18.5 21.5 17 21.5 H7 Q5.5 21.5 5.5 20 V4 Q5.5 2.5 7 2.5 Z M10.5 18.5 H13.5");
         ICONS.put("course", "M2.5 9 L12 4.5 L21.5 9 L12 13.5 Z M6 11 V16 Q12 19.5 18 16 V11 M21.5 9 V14");
         ICONS.put("update", "M4 12 A8 8 0 0 1 18 6.5 M20 4 V9 H15 M20 12 A8 8 0 0 1 6 17.5 M4 20 V15 H9");
+        // polish: icons for the note toolbar (they were text symbols ⇤ ≡ ⇥ ☐ ❝)
+        ICONS.put("align-left", "M4 6 H20 M4 10 H14 M4 14 H20 M4 18 H14");
+        ICONS.put("align-center", "M4 6 H20 M7 10 H17 M4 14 H20 M7 18 H17");
+        ICONS.put("align-right", "M4 6 H20 M10 10 H20 M4 14 H20 M10 18 H20");
+        ICONS.put("indent", "M4 5 H20 M11 10 H20 M11 14 H20 M4 19 H20 M4 9.5 L7.5 12 L4 14.5");
+        ICONS.put("outdent", "M4 5 H20 M11 10 H20 M11 14 H20 M4 19 H20 M7.5 9.5 L4 12 L7.5 14.5");
+        ICONS.put("list-bullet", "M9 7 H20 M9 12 H20 M9 17 H20 M4.5 7 H5 M4.5 12 H5 M4.5 17 H5");
+        ICONS.put("list-number", "M10 7 H20 M10 12 H20 M10 17 H20 M4 5.5 L5.5 4.5 V9 M4 15 Q5.5 13.5 6.5 15 Q6.5 16 4 19 H7");
+        ICONS.put("list-check", "M4 5 H8 V9 H4 Z M4 15 H8 V19 H4 Z M11 7 H20 M11 17 H20 M4.5 16.5 L6 18 L8.5 14.5");
+        ICONS.put("quote", "M6 17 Q4 17 4 14 V11 Q4 7 8 6 M6 11 H9 V15 H6 M15 17 Q13 17 13 14 V11 Q13 7 17 6 M15 11 H18 V15 H15");
+        ICONS.put("palette", "M12 3.5 A8.5 8.5 0 1 0 12 20.5 Q14 20.5 13.5 18.5 Q13 16 15.5 16 H17.5 Q20.5 16 20.5 12 A8.5 8.5 0 0 0 12 3.5 Z M8 10 H8.5 M12 7.5 H12.5 M16 10 H16.5");
         ICONS.put("expand", "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15");
         ICONS.put("shrink", "M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20");
     }

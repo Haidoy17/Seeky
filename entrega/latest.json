@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010500,
-  "versionName": "5.78.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.78.0.apk",
-  "sha256": "59c9f00bc3fe5684d2175a390d4d764c4fd6b1eeca087b16019fefb07df7b7a2",
-  "bytes": 14088361,
-  "notes": "Windows: Flash sem congelar, menus do botão direito legíveis, vídeo em ecrã inteiro sem o ecrã adormecer, estante com filtros e ordem, leitor com Aa, zoom e sítio exacto."
+  "versionCode": 5010600,
+  "versionName": "5.79.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.79.0.apk",
+  "sha256": "a02442b8360106a67f13f2b57ff158fa17204bdd804b534f2f6b27d2d95e896e",
+  "bytes": 14089443,
+  "notes": "Windows: polish do design — tabela de Ficheiros limpa, selecção com contorno, alturas iguais, foco na cor do tema, ícones na barra das notas."
 }

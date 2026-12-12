@@ -1,5 +1,20 @@
 # Registo de alterações
 
+## 5.79.0 — 2026-12-12 (Windows; Android só o número e as Novidades)
+
+- **Windows: polish do design (mesmo visual, mais acabado).**
+  - Ficheiros: a tabela perdeu as linhas brancas entre colunas; cabeçalhos alinhados à esquerda com o conteúdo,
+    linhas mais altas, realce ao passar e linhas vazias sem faixa.
+  - Música e Vídeos: as faixas escolhidas têm um contorno na cor do tema em vez da barra de um lado (a linha já não
+    salta para a direita).
+  - Botões, caixas de escolha, menus e campos com a mesma altura (38 px) quando ficam lado a lado.
+  - Anel de foco do teclado e selecções na cor do tema, em vez do azul do Windows.
+  - «Continuar a ler» / «Voltar à leitura» na barra lateral com contorno, para não parecer o ecrã escolhido.
+  - Ligações alinhadas com o texto (sem recuo), sublinhadas só ao passar o rato.
+  - Bloco de notas: ícones desenhados (listas, tarefa, citação, alinhar, recuo, cor) em vez de símbolos de texto;
+    «Cor» à altura dos outros botões.
+  - Bíblia: capítulo seguinte com seta, como o anterior.
+
 ## 5.78.0 — 2026-12-10 (Windows; Android só o número e as Novidades)
 
 - **Windows: botão Flash sem congelar.** O painel de pesquisa é agora uma janela opaca (a transparente era

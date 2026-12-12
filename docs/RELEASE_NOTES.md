@@ -1,3 +1,7 @@
+## Seeky 5.79.0
+
+- Windows: polish do design — tabela de Ficheiros limpa, selecção com contorno, alturas iguais, foco na cor do tema, ícones na barra das notas.
+
 ## Seeky 5.78.0
 
 - Windows: Flash sem congelar, menus do botão direito legíveis, vídeo em ecrã inteiro sem o ecrã adormecer, estante com filtros e ordem, leitor com Aa, zoom e sítio exacto.

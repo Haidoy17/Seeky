@@ -174,23 +174,23 @@ final class DeskNotes {
         tool.apply(new String[]{"U", "Sublinhado (Ctrl+U)", "underline"}).setStyle("-fx-underline: true;");
         tool.apply(new String[]{"S", "Riscado", "strikeThrough"}).setStyle("-fx-strikethrough: true;");
         tool.apply(new String[]{"Destacar", "Destacar a amarelo", "mark"});
-        MenuButton color = new MenuButton("Cor"); color.setFocusTraversable(false);
+        MenuButton color = new MenuButton("Cor", DeskUi.icon("palette", 16)); color.setFocusTraversable(false);
         for (int i = 0; i < NotepadDoc.COLOR_KEYS.length; i++) { int c = NotepadDoc.COLOR_VALUES[i]; String hex = String.format(Locale.ROOT, "#%06x", c & 0xffffff); javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(7, javafx.scene.paint.Color.web(hex)); MenuItem m = new MenuItem(NotepadDoc.COLOR_NAMES[i], dot); m.setOnAction(e -> cmd.accept("color", hex)); color.getItems().add(m); }
         MenuItem noColor = new MenuItem("Sem cor"); noColor.setOnAction(e -> cmd.accept("color", DeskThemes.hex(DeskThemes.current.ink))); color.getItems().add(noColor);
         tools.getChildren().addAll(color, gap());
         tool.apply(new String[]{"Texto", "Texto normal", "block", "p"});
         for (int h = 1; h <= 3; h++) tool.apply(new String[]{"H" + h, "Título " + h, "block", "h" + h});
         tools.getChildren().add(gap());
-        tool.apply(new String[]{"• Lista", "Lista com pontos", "list", "ul"});
-        tool.apply(new String[]{"1. Lista", "Lista numerada", "list", "ol"});
-        tool.apply(new String[]{"☐ Tarefa", "Lista de tarefas (clique na caixa para marcar)", "list", "task"});
-        tool.apply(new String[]{"❝ Citação", "Citação", "block", "blockquote"});
+        iconTool(tool.apply(new String[]{"Lista", "Lista com pontos", "list", "ul"}), "list-bullet");
+        iconTool(tool.apply(new String[]{"Numerada", "Lista numerada", "list", "ol"}), "list-number");
+        iconTool(tool.apply(new String[]{"Tarefa", "Lista de tarefas (clique na caixa para marcar)", "list", "task"}), "list-check");
+        iconTool(tool.apply(new String[]{"Citação", "Citação", "block", "blockquote"}), "quote");
         tools.getChildren().add(gap());
-        tool.apply(new String[]{"⇤", "Alinhar à esquerda", "justifyLeft"});
-        tool.apply(new String[]{"≡", "Centrar", "justifyCenter"});
-        tool.apply(new String[]{"⇥", "Alinhar à direita", "justifyRight"});
-        tool.apply(new String[]{"→", "Aumentar o recuo", "indent"});
-        tool.apply(new String[]{"←", "Diminuir o recuo", "outdent"});
+        iconOnly(tool.apply(new String[]{"", "Alinhar à esquerda", "justifyLeft"}), "align-left");
+        iconOnly(tool.apply(new String[]{"", "Centrar", "justifyCenter"}), "align-center");
+        iconOnly(tool.apply(new String[]{"", "Alinhar à direita", "justifyRight"}), "align-right");
+        iconOnly(tool.apply(new String[]{"", "Aumentar o recuo", "indent"}), "indent");
+        iconOnly(tool.apply(new String[]{"", "Diminuir o recuo", "outdent"}), "outdent");
         tools.getChildren().add(gap());
         Button table = new Button("Tabela"); table.setFocusTraversable(false); table.setOnAction(e -> cmd.accept("html", "<table><tr><th>Coluna 1</th><th>Coluna 2</th><th>Coluna 3</th></tr><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></table><p><br></p>"));
         Button line = new Button("Linha"); line.setFocusTraversable(false); line.setOnAction(e -> cmd.accept("insertHorizontalRule", ""));
@@ -216,6 +216,9 @@ final class DeskNotes {
         javafx.application.Platform.runLater(() -> { if (title0.isEmpty() && body0.isEmpty()) title.requestFocus(); else page.requestFocus(); });
     }
     void passage(BibleReferences.Reference r) { DeskPassage.show(d, r); }
+    /** polish: toolbar buttons with a drawn icon (beside the word, or alone with the tooltip naming it). */
+    static Button iconTool(Button b, String icon) { b.setGraphic(DeskUi.icon(icon, 16)); b.setGraphicTextGap(6); return b; }
+    static Button iconOnly(Button b, String icon) { b.setGraphic(DeskUi.icon(icon, 16)); b.setAccessibleText(b.getTooltip().getText()); b.getStyleClass().add("icon-tool"); return b; }
     static Region gap() { Region r = new Region(); r.setPrefWidth(8); return r; }
     void insertPassage(java.util.function.BiConsumer<String, String> cmd) {
         String q = DeskUi.ask("Inserir passagem", "Por exemplo: João 3:16-18 ou Salmo 23", ""); if (q == null) return;
