@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.82", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.83", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("check", "Botão ✓ ao escrever uma nota", "Assim que começa a escrever no Bloco de notas aparece um botão ✓ no canto: toque nele para aceitar e guardar tudo o que escreveu (o teclado sai e a nota fica para ler). Para voltar a escrever, toque duas vezes no texto", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.82");
         panel.action("book", "Consultar passagem rápida, também no Flash", "Escreva Jo 3:16, Sl 23 ou umas palavras e a passagem aparece logo, sem internet, da Bíblia importada. No botão Flash há o botão Passagem. Com uma nota aberta, Guardar na nota põe a passagem nela; ao fechar sem guardar, o Seeky pergunta. Copiar, partilhar, capítulo inteiro, versões, decorar, guardar e recentes à mão. As etiquetas da nota já não ficam cortadas e as passagens na nota têm fundo próprio", false, () -> BibleLinks.query(a));
         panel.section("Da 5.81");
         panel.action("note", "Polish completo do Android", "Bloco de notas: tabelas desenhadas a sério, caixas de tarefa desenhadas, o mesmo alfinete em todas as vistas, pré-visualizações sem ☐ ☑ e ícones novos para modelos, linha divisória e sem cor. Em toda a app: filas de botões que se esbatem nas pontas, botão de pausa mais claro, marcações sem barra lateral e a acção principal dos Estudos em destaque", false, () -> NotepadActivity.open(a));

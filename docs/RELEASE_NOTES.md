@@ -1,3 +1,7 @@
+## Seeky 5.83.0
+
+- Android: botão ✓ ao escrever no Bloco de notas para aceitar e guardar; toque duplo para voltar a escrever.
+
 ## Seeky 5.82.0
 
 - Android: Consultar passagem rápida e sem internet, no botão Flash e no Bloco de notas, com Guardar na nota em uso (pergunta ao fechar); cabeçalho da nota e passagens na nota mais cuidados.

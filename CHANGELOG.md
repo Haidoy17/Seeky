@@ -1,5 +1,12 @@
 # Registo de alterações
 
+## 5.83.0 — 2026-12-13 (Android; Windows só o número)
+
+- **Android: botão ✓ ao escrever uma nota.** Assim que começa a escrever no Bloco de notas (no texto ou no título)
+  aparece no canto da barra um botão redondo ✓ na cor do tema. Ao tocar, tudo o que foi escrito é aceite e guardado
+  logo, o teclado sai e a nota fica para ler; o botão desaparece. Para voltar a escrever, toque duas vezes no texto
+  (a dica aparece nas três primeiras vezes).
+
 ## 5.82.0 — 2026-12-13 (Android; Windows só o número)
 
 - **Android: Consultar passagem rápida, para o culto.** Ao escrever «Jo 3:16», «Sl 23», «1 Co 13:4-7» ou umas
