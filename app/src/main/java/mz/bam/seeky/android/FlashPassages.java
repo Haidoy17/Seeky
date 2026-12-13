@@ -35,7 +35,7 @@ final class FlashPassages {
             List<BibleFinder.Hit> hits = typed != null ? java.util.Collections.emptyList() : BibleFind.local(app, q, 2); boolean ai = typed == null && BibleFind.aiReady(app);
             box.post(() -> {
                 if (id != serial) return; box.removeAllViews();
-                if (typed != null) box.addView(row(c, palette, typed.title, "Abrir a passagem", () -> launch.accept(PassageActivity.intent(c, typed.title, null, false))));
+                if (typed != null) box.addView(row(c, palette, typed.title, AppLanguage.text(c, "Consultar a passagem (sem internet, guardar na nota…)"), () -> launch.accept(PassageActivity.lookup(c, typed.title))));
                 for (int i = 0; i < hits.size(); i++) { BibleFinder.Hit h = hits.get(i); String t = h.text.length() > 120 ? h.text.substring(0, 120) + "…" : h.text;
                     box.addView(row(c, palette, h.title() + (i == 0 && BibleFinder.confident(hits) ? " · " + AppLanguage.text(c, "passagem encontrada") : ""), "«" + t + "»", () -> launch.accept(PassageActivity.intent(c, h.title(), null, false)))); }
                 if (ai) box.addView(row(c, palette, AppLanguage.text(c, "Perguntar à Seeky IA que passagem é"), AppLanguage.text(c, "Também por palavras suas"), () -> launch.accept(PassageActivity.intent(c, null, q, true))));

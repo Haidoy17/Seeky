@@ -173,8 +173,11 @@ public class Bible528Test {
         BibleLinks.query(a);drain();
         Dialog query=ShadowDialog.getLatestDialog();
         android.widget.EditText input=(android.widget.EditText)findInput(query.getWindow().getDecorView());
-        input.setText("isaias 3.1-7, 12");((UiDialog)query).getButton(DialogInterface.BUTTON_POSITIVE).performClick();drain();
-        assertTrue(shown().contains("Verso 12 de Isaías A."));
+        // 5.82: the passage shows as it is typed (no "Abrir" button any more)
+        input.setText("isaias 3.1-7, 12");input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        for(int i=0;i<4;i++){PassageLookup.WORK.submit(()->{}).get(20,java.util.concurrent.TimeUnit.SECONDS);drain();}
+        String l=BooksToolsTest.labels(query.getWindow().getDecorView());
+        assertTrue(l,l.contains("Isaías 3:1-7, 12")&&l.contains("Verso 12 de Isaías A.")&&l.contains("Verso 1 de Isaías A."));
     }
     static View findInput(View v){if(v instanceof android.widget.EditText)return v;if(v instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)v).getChildCount();i++){View f=findInput(((android.view.ViewGroup)v).getChildAt(i));if(f!=null)return f;}return null;}
 }

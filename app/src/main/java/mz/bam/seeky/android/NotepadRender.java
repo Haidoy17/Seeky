@@ -48,7 +48,13 @@ final class NotepadRender {
     static final class Ink extends ForegroundColorSpan implements Mine { Ink(int c) { super(c); } }
     static final class Size extends RelativeSizeSpan implements Mine { Size(float s) { super(s); } }
     /** The stripe beside a quote; 5.63: it covers only the text, not the room left under the block. */
-    static final class Quote implements LeadingMarginSpan, Mine {
+    static final class Quote implements LeadingMarginSpan, LineBackgroundSpan, Mine {
+        /** 5.82: a soft tint behind the quoted passage, so a verse in a note reads as one block. */
+        @Override public void drawBackground(Canvas c, Paint p, int left, int right, int top, int baseline, int bottom, CharSequence text, int start, int end, int line) {
+            int from = top, to = bottom;
+            if (text instanceof Spanned) { Spanned sp = (Spanned) text; for (Gap g : sp.getSpans(start, Math.max(start, end - 1), Gap.class)) { if (start <= sp.getSpanStart(g)) from += g.before; if (end >= sp.getSpanEnd(g)) to -= g.after; } }
+            int old = p.getColor(); Paint.Style style = p.getStyle(); p.setStyle(Paint.Style.FILL); p.setColor((color & 0x00ffffff) | 0x14000000); c.drawRect(left, from, right, Math.max(from, to), p); p.setColor(old); p.setStyle(style);
+        }
         final int color, stripe, gap; Quote(int c) { this(c, 3, 10); } Quote(int c, int stripe, int gap) { color = c; this.stripe = stripe; this.gap = gap; }
         int getColor() { return color; }
         @Override public int getLeadingMargin(boolean first) { return stripe + gap; }

@@ -133,6 +133,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
             public void close(){collapse(null);}public void open(){collapse(()->launchApp(null));}public void stop(){stopFloating();}
             public void mode(boolean flash){chooseMode(flash);}public void category(String category){chooseCategory(category);}
             public void folders(){directMode=true;panelView.setMode(false,true);search(input.getText().toString());}
+            public void passage(){String q=input.getText().toString().trim();String typed=BibleReferences.lookup(q)!=null||BibleFinder.looksLikeWords(q)?q:"";collapse(()->{try{startActivity(PassageActivity.lookup(QuickSearchService.this,typed));}catch(Exception e){AppDiagnostics.record(QuickSearchService.this,"flash-lookup",e);}});}
         });
         panelView=card;card.setElevation(dp(6));card.setCategory(quickCategory);card.setMode(prefs.getBoolean("flash_mode",true),false);input=card.input;status=card.status;results=card.results;
         int width=getResources().getDisplayMetrics().widthPixels,height=getResources().getDisplayMetrics().heightPixels;
