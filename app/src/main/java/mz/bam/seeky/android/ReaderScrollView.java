@@ -4,7 +4,7 @@ import android.view.*;
 import android.widget.ScrollView;
 
 /** A horizontal turn owns only its drag; vertical gestures and selection stay with Android. */
-final class ReaderScrollView extends ScrollView {
+final class ReaderScrollView extends CalmScrollView {
     final ReaderActivity reader;final PageSwipe swipe;boolean intercepted;
     ReaderScrollView(ReaderActivity reader){super(reader);this.reader=reader;swipe=new PageSwipe(Math.max(reader.dp(24),ViewConfiguration.get(reader).getScaledTouchSlop()*2),reader.dp(56),ViewConfiguration.getLongPressTimeout());setContentDescription(AppLanguage.text(reader,"Deslize para a esquerda ou direita para mudar de página."));}
     boolean selecting(){return reader.bookText!=null&&reader.bookText.getSelectionStart()>=0&&reader.bookText.getSelectionStart()!=reader.bookText.getSelectionEnd();}

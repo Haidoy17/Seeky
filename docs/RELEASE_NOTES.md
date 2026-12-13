@@ -1,3 +1,7 @@
+## Seeky 5.84.0
+
+- Android: leitura de livros e Bíblia sem tremer nem voltar ao topo; o teclado sai ao abrir o painel de formatação das notas.
+
 ## Seeky 5.83.0
 
 - Android: botão ✓ ao escrever no Bloco de notas para aceitar e guardar; toque duplo para voltar a escrever.
