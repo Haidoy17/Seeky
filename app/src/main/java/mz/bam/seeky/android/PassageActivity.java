@@ -10,6 +10,8 @@ import android.os.Bundle;
  * from a phrase, with its options, "Capítulo inteiro" for the whole chapter with the verse marked. Closes with it.
  */
 public final class PassageActivity extends Activity {
+    /** 5.82: Consultar passagem from the Flash bubble (what was typed in the Flash, if anything). */
+    static Intent lookup(Context c, String typed) { return new Intent(c, PassageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra("lookup", typed == null ? "" : typed); }
     static Intent intent(Context c, String reference, String words, boolean ai) {
         Intent i = new Intent(c, PassageActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (reference != null) i.putExtra("ref", reference); if (words != null) i.putExtra("find", words); return i.putExtra("ai", ai);
@@ -19,7 +21,8 @@ public final class PassageActivity extends Activity {
         super.onCreate(b);
         Runnable done = () -> { if (!isFinishing()) finish(); };
         String ref = getIntent().getStringExtra("ref"), words = getIntent().getStringExtra("find");
-        if (ref != null) { BibleReferences.Reference r = BibleReferences.lookup(ref); if (r == null) { finish(); return; } BibleFind.open(this, r, done); }
+        if (getIntent().hasExtra("lookup")) PassageLookup.show(this, getIntent().getStringExtra("lookup"), done);
+        else if (ref != null) { BibleReferences.Reference r = BibleReferences.lookup(ref); if (r == null) { finish(); return; } BibleFind.open(this, r, done); }
         else if (words != null) BibleFind.find(this, words, getIntent().getBooleanExtra("ai", false), done);
         else finish();
     }

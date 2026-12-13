@@ -104,12 +104,8 @@ final class BibleLinks {
         }catch(JSONException e){return null;}
     }
 
-    static void query(Activity a){
-        EditText input=PlusUi.input(a,"Ex.: Jo 3:16 ou um trecho: graça sobre graça","",300);
-        UiDialog dialog=new UiDialog.Builder(a).setTitle("Consultar passagem bíblica").setView(input).setPositiveButton("Abrir",null).setNeutralButton("Guardadas",(d,w)->saved(a)).setNegativeButton("Voltar à leitura",null).create();
-        dialog.show();
-        dialog.getButton(-1).setOnClickListener(v->{BibleReferences.Reference ref=BibleReferences.lookup(input.getText().toString());if(ref==null&&BibleFinder.looksLikeWords(input.getText().toString())){dialog.dismiss();BibleFind.find(a,input.getText().toString(),false,null);return;}if(ref==null){input.setError(AppLanguage.text(a,"Indique o livro, o capítulo e, se quiser, os versículos, ou escreva um trecho do versículo."));return;}dialog.dismiss();open(a,ref);});
-    }
+    /** 5.82: Consultar passagem — the verses show as they are typed, offline, with every action (PassageLookup). */
+    static void query(Activity a){PassageLookup.show(a,"",null);}
     static void open(Activity a,BibleReferences.Reference ref){if(ref!=null)new Passage(a,ref,-1).load();}
     /** A whole chapter with "Marcar como lido"; {@code done} runs after marking. */
     static void readChapter(Activity a,String book,int chapter,Runnable done){BibleReferences.Reference ref=BibleReferences.lookup(book+" "+chapter);if(ref==null)return;Passage p=new Passage(a,ref,-1);p.onRead=done;p.load();}

@@ -49,7 +49,7 @@ public final class NotepadActivity extends Activity {
     NotepadStore.Note note;
     EditText title, body;
     TextView reading, info, dateLine;
-    LinearLayout passages, contextRow, formatSheet, editorRoot;
+    LinearLayout passages, formatSheet, editorRoot; ViewGroup contextRow;
     ScrollView editorScroll;
     boolean dirty, readMode, applying;
     final ArrayDeque<String> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
@@ -60,6 +60,34 @@ public final class NotepadActivity extends Activity {
     final Runnable autosave = this::saveNow, refreshPassages = this::scanPassages, restyle = this::styleNow;
 
     static void open(Context c) { start(c, new Intent(c, NotepadActivity.class)); }
+    // ---- 5.82 · a nota em uso: Consultar passagem (também no botão Flash) pode guardar a passagem nela ----
+    static java.lang.ref.WeakReference<NotepadActivity> live = new java.lang.ref.WeakReference<>(null);
+    static final class InUse { final long id; final String title; InUse(long id, String title) { this.id = id; this.title = title == null ? "" : title; } }
+    /** The note being written (in the last 12 hours), or null. */
+    static InUse inUse(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("notepad", 0); long id = p.getLong("in_use_id", 0), at = p.getLong("in_use_at", 0);
+        return id > 0 && System.currentTimeMillis() - at < 12 * 3600_000L ? new InUse(id, p.getString("in_use_title", "")) : null;
+    }
+    static void markInUse(Context c, long id, String title) { if (id > 0) c.getSharedPreferences("notepad", 0).edit().putLong("in_use_id", id).putString("in_use_title", title == null ? "" : title).putLong("in_use_at", System.currentTimeMillis()).apply(); }
+    static void clearInUse(Context c) { c.getSharedPreferences("notepad", 0).edit().remove("in_use_id").remove("in_use_title").remove("in_use_at").apply(); }
+    /** A passage block into note {@code id}: into the open editor when it shows that note (at the cursor while writing,
+     *  else at the end), otherwise into the saved note. {@code done} gets whether it went in. */
+    static void addToNote(Context c, long id, String block, java.util.function.Consumer<Boolean> done) {
+        NotepadActivity n = live.get();
+        if (n != null && !n.isFinishing() && "edit".equals(n.screen) && n.note != null && n.note.id == id) { PlusUi.MAIN.post(() -> { n.insertBlock(block); done.accept(true); }); return; }
+        Context app = c.getApplicationContext();
+        PlusUi.WORK.execute(() -> {
+            boolean ok = false;
+            try { NotepadStore.Note note = NotepadStore.load(app, id); if (note != null && !note.locked) { String b = note.body == null ? "" : note.body.replaceAll("\\s+$", ""); note.body = (b.isEmpty() ? "" : b + "\n\n") + block + "\n"; NotepadStore.save(app, note); ok = true; } } catch (RuntimeException ignored) {}
+            boolean r = ok; PlusUi.MAIN.post(() -> done.accept(r));
+        });
+    }
+    /** Puts a block in the open note: at the cursor while writing, at the end while reading; saved at once. */
+    void insertBlock(String block) {
+        if (body == null) return; String current = body.getText().toString();
+        int at = typing && body.getSelectionEnd() >= 0 ? body.getSelectionEnd() : current.length();
+        applyEdit(NotepadText.insert(current, at, block, true)); dirty = true; saveNow();
+    }
     static void start(Context c, Intent i) { if (!(c instanceof Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i); }
     static void withPassage(Context c, String reference, String text, String version) { start(c, new Intent(c, NotepadActivity.class).putExtra("passage_title", reference).putExtra("passage_text", text).putExtra("passage_version", version)); }
     /** A new note linked to a book (library id, or the file's address and title) with the selected words. */
@@ -92,7 +120,7 @@ public final class NotepadActivity extends Activity {
     @Override protected void onPause() { super.onPause(); if (screen.equals("edit")) saveNow(); NotepadMedia.stop(); }
     /** 5.65: coming back to a note shows it to read again; a double touch writes. */
     @Override protected void onRestart() { super.onRestart(); if (screen.equals("edit") && body != null && body.length() > 0) stopTyping(); }
-    @Override protected void onDestroy() { PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.removeCallbacks(restyle); if (voice != null) voice.shutdown(); worker.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { if (isFinishing() && "edit".equals(screen) && live.get() == this) clearInUse(this); PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.removeCallbacks(restyle); if (voice != null) voice.shutdown(); worker.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { if (screen.equals("edit") && formatSheet != null && formatSheet.getVisibility() == View.VISIBLE) { formatSheet.setVisibility(View.GONE); return; } if (screen.equals("edit") || screen.equals("trash")) { if (screen.equals("edit")) saveNow(); list(); } else super.onBackPressed(); }
     void toast(String t) { PlusUi.toast(this, t); }
     String tr(String t) { return AppLanguage.text(this, t); }
@@ -105,6 +133,7 @@ public final class NotepadActivity extends Activity {
 
     // ================================================================ list
     void list() {
+        if ("edit".equals(screen)) clearInUse(this);
         screen = "list";
         FrameLayout root = new FrameLayout(this); root.setBackgroundColor(s.p.bg);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
@@ -590,6 +619,7 @@ public final class NotepadActivity extends Activity {
     }
     void editor(NotepadStore.Note n) {
         screen = "edit"; note = n; dirty = false; readMode = false; undo.clear(); redo.clear(); lastSnapshot = n.body;
+        live = new java.lang.ref.WeakReference<>(this); markInUse(this, n.id, n.shownTitle());
         int[] pp = paper(n.paper); ink = pp[2]; muted = pp[3];
         editorRoot = s.column();
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(bg);
@@ -611,7 +641,9 @@ public final class NotepadActivity extends Activity {
         LinearLayout page = s.column(); page.setPadding(dp(20), dp(6), dp(20), dp(24)); editorScroll.addView(page);
         editorRoot.addView(editorScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         dateLine = s.text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(n.updated > 0 ? n.updated : System.currentTimeMillis())), 13, muted, false); page.addView(dateLine);
-        contextRow = s.row(); page.addView(s.scroller(contextRow));
+        // 5.82: the folder, book, reminder and pin chips wrap onto a second line instead of being cut (and the title
+        // no longer sits over them)
+        contextRow = new UiFlow(this, dp(6), dp(6)); LinearLayout.LayoutParams crp = new LinearLayout.LayoutParams(-1, -2); crp.topMargin = dp(8); crp.bottomMargin = dp(6); page.addView(contextRow, crp);
         title = new EditText(this); title.setHint(tr("Título")); title.setText(n.title); title.setTextSize(28); title.setTypeface(ThemeStyle.BOLD); title.setTextColor(ink); title.setHintTextColor((muted & 0xffffff) | 0xaa000000); title.setBackground(null); title.setPadding(0, dp(8), 0, dp(4));
         title.addTextChangedListener(new SimpleWatcher(t -> changed()));
         page.addView(title);
@@ -763,11 +795,11 @@ public final class NotepadActivity extends Activity {
         if (note.locked) chips.add(new Object[]{"lock", tr("Bloqueada"), (Runnable) this::toggleLock});
         if (note.pinned) chips.add(new Object[]{"pin", tr("Fixada"), (Runnable) () -> { note.pinned = false; changed(); updateContext(); }});
         for (Object[] c : chips) {
-            LinearLayout chip = s.row(); chip.setPadding(dp(8), dp(4), dp(10), dp(4)); chip.setBackground(s.round((ink & 0xffffff) | 0x14000000, 14));
-            chip.addView(NoteIcons.of(this, (String) c[0], muted), new LinearLayout.LayoutParams(dp(15), dp(15)));
-            TextView t = s.text((String) c[1], 12.5f, muted, false); t.setSingleLine(true); t.setPadding(dp(5), 0, 0, 0); chip.addView(t);
+            LinearLayout chip = s.row(); chip.setPadding(dp(10), 0, dp(12), 0); chip.setMinimumHeight(dp(34)); chip.setBackground(s.round((ink & 0xffffff) | 0x14000000, 17));
+            chip.addView(NoteIcons.of(this, (String) c[0], muted), new LinearLayout.LayoutParams(dp(16), dp(16)));
+            TextView t = s.text((String) c[1], 13, muted, false); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMaxWidth(dp(220)); t.setIncludeFontPadding(false); t.setPadding(dp(6), 0, 0, 0); chip.addView(t);
             final Runnable r = (Runnable) c[2]; chip.setOnClickListener(v -> r.run()); Motion.touch(chip);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = dp(6); lp.topMargin = dp(6); contextRow.addView(chip, lp);
+            contextRow.addView(chip, new ViewGroup.LayoutParams(-2, dp(34)));
         }
     }
     String currentTitle() { return NotepadText.title(title.getText().toString(), body.getText().toString()); }
@@ -789,7 +821,7 @@ public final class NotepadActivity extends Activity {
         if (note.id == 0 && t.trim().isEmpty() && b.trim().isEmpty()) return;
         note.title = t; note.body = b;
         final NotepadStore.Note n = note; dirty = false;
-        worker.execute(() -> { NotepadStore.save(this, n); PlusUi.post(this, this::updateInfo); });
+        worker.execute(() -> { NotepadStore.save(this, n); if ("edit".equals(screen) && note == n) markInUse(this, n.id, NotepadText.title(n.title, n.body)); PlusUi.post(this, this::updateInfo); });
     }
     void remember() { String now = body.getText().toString(); if (now.equals(lastSnapshot)) return; undo.push(lastSnapshot); if (undo.size() > 150) undo.removeLast(); redo.clear(); lastSnapshot = now; }
     void setBody(String text, int start, int end) {
@@ -904,10 +936,8 @@ public final class NotepadActivity extends Activity {
         p.action("calendar", "Abrir o estudo bíblico", null, false, () -> BibleStudyActivity.open(this));
         p.show();
     }
-    void askPassage() {
-        EditText input = PlusUi.input(this, "Por exemplo: João 3:16-18 ou Salmo 23", "", 80);
-        new UiDialog.Builder(this).setTitle("Inserir passagem").setView(input).setPositiveButton("Inserir", (d, w) -> { BibleReferences.Reference r = BibleReferences.lookup(input.getText().toString()); if (r == null) { toast("Não reconheci a passagem. Escreva o livro, o capítulo e o versículo."); return; } insertPassage(r); }).setNegativeButton("Cancelar", null).show();
-    }
+    /** 5.82: "Passagem" opens Consultar passagem: the verses show as they are typed and go in at the cursor. */
+    void askPassage() { PassageLookup.forNote(this); }
     void insertPassage(BibleReferences.Reference r) {
         worker.execute(() -> {
             BibleStudyStore.Verses v = new BibleStudyStore.Verses(this); String text = v.text(r), version = v.version();

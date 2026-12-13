@@ -13,6 +13,7 @@ public final class FlashSearchActivity extends Activity {
    public void sizesChanged(){if(list!=null)((BaseAdapter)list.getAdapter()).notifyDataSetChanged();}
    public void folders(){openApp(true);}public void mode(boolean flash){getSharedPreferences("seeky",0).edit().putBoolean("flash_mode",flash).apply();panel.setMode(flash,false);search();}
    public void category(String name){category=name;panel.setCategory(name);search();}
+   public void passage(){String q=input.getText().toString().trim();try{startActivity(PassageActivity.lookup(FlashSearchActivity.this,BibleReferences.lookup(q)!=null||BibleFinder.looksLikeWords(q)?q:""));}catch(Exception e){AppDiagnostics.record(FlashSearchActivity.this,"flash-lookup",e);}}
   });
   panel.setFitsSystemWindows(true);panel.setMode(getSharedPreferences("seeky",0).getBoolean("flash_mode",true),false);input=panel.input;status=panel.status;list=new ListView(this);list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(PlusUi.dp(this,8));
   list.setAdapter(new BaseAdapter(){public int getCount(){return entries.size();}public Object getItem(int n){return entries.get(n);}public long getItemId(int n){return n;}public View getView(int n,View old,ViewGroup group){FileRowView row=old instanceof FileRowView?(FileRowView)old:new FileRowView(FlashSearchActivity.this,(e,v)->{});row.bind(entries.get(n),p.tint,p.ink,p.muted,p.accent,true,input.getText().toString());row.star.setVisibility(View.GONE);return row;}});

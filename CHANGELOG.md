@@ -1,5 +1,23 @@
 # Registo de alterações
 
+## 5.82.0 — 2026-12-13 (Android; Windows só o número)
+
+- **Android: Consultar passagem rápida, para o culto.** Ao escrever «Jo 3:16», «Sl 23», «1 Co 13:4-7» ou umas
+  palavras do versículo, a passagem aparece logo (sem botão Abrir), da Bíblia importada, sem internet.
+  - Botão **Passagem** no painel do botão Flash (e no Flash do Android Go); uma referência escrita no Flash abre
+    também esta consulta.
+  - **Nota em uso**: com uma nota aberta no Bloco de notas, «Guardar na nota «…»» põe a passagem nela (no cursor se
+    estiver a escrever, no fim se estiver a ler; se a nota estiver fechada, no fim da nota guardada). Ao fechar a
+    consulta sem guardar, o Seeky pergunta «Guardar na nota?» (Guardar / Não guardar). Sem nota em uso: «Nova nota
+    com a passagem».
+  - No mesmo painel: Copiar, Partilhar, Capítulo inteiro, Mais opções (versões lado a lado, ouvir, comentários,
+    tamanho da letra), Decorar, Guardar, Nova nota, Ler na Bíblia, escolher a versão, consultas recentes e Guardadas;
+    um trecho mostra os versículos de onde vem.
+  - No Bloco de notas, o botão Passagem usa esta consulta e insere no cursor.
+- **Android: nota.** As etiquetas do cabeçalho (pasta, livro, lembrete, fixada) passam para a linha seguinte em vez de
+  serem cortadas, mais altas, e o título já não fica por cima delas; as passagens citadas numa nota têm fundo
+  próprio, além da barra.
+
 ## 5.81.0 — 2026-12-13 (Android; Windows só o número)
 
 - **Android: polish completo do design.**

@@ -1,3 +1,7 @@
+## Seeky 5.82.0
+
+- Android: Consultar passagem rápida e sem internet, no botão Flash e no Bloco de notas, com Guardar na nota em uso (pergunta ao fechar); cabeçalho da nota e passagens na nota mais cuidados.
+
 ## Seeky 5.81.0
 
 - Android: polish completo do design (bloco de notas com tabelas e caixas desenhadas, ícones novos, filas de botões esbatidas, pausa mais clara, marcações sem barra lateral).

@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010800,
-  "versionName": "5.81.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.81.0.apk",
-  "sha256": "4d1e162877845f4e44fd73cb81ef92633c9089d1875362ccdc844afcab0794ea",
-  "bytes": 14107632,
-  "notes": "Polish completo do Android: bloco de notas com tabelas e caixas desenhadas, ícones novos, filas de botões esbatidas, pausa mais clara, marcações sem barra lateral."
+  "versionCode": 5010900,
+  "versionName": "5.82.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.82.0.apk",
+  "sha256": "3903a3cec721a9869076d9b19b6c2e8824c1853101f1ec925708efb194bce3a9",
+  "bytes": 14121027,
+  "notes": "Consultar passagem rápida e sem internet, no botão Flash e no Bloco de notas, com Guardar na nota em uso; cabeçalho da nota e passagens na nota mais cuidados."
 }
