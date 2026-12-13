@@ -117,8 +117,9 @@ public final class BibleReaderActivity extends Activity {
 
         stage = new FrameLayout(this);
         pages = new LinearLayout(this); pages.setOrientation(LinearLayout.VERTICAL);
-        firstScroll = new ScrollView(this); firstText = page(firstScroll);
-        secondScroll = new ScrollView(this); secondText = page(secondScroll);
+        // 5.84: a page that moves only with the finger (it shook and went back to the top while being dragged)
+        firstScroll = new CalmScrollView(this); firstText = page(firstScroll);
+        secondScroll = new CalmScrollView(this); secondText = page(secondScroll);
         stage.addView(pages, new FrameLayout.LayoutParams(-1, -1));
         // 5.67: one floating pill at the bottom: ‹  Capítulo 14 de 21  ›
         before = round("‹", "Capítulo anterior", () -> step(-1)); after = round("›", "Capítulo seguinte", () -> step(1));

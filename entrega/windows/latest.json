@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011000,
-  "versionName": "5.83.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.83.0-app.zip",
-  "sha256": "08763e4f8096d899fbbcfc44f738e95db99d6d4415933133367fcad0d14dc50a",
-  "bytes": 9533065,
+  "versionCode": 5011100,
+  "versionName": "5.84.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.84.0-app.zip",
+  "sha256": "88e607fa43f35a638156c64eb81778899728d428e9c0741f744776ec004c7d66",
+  "bytes": 9533363,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.83.0 (botão ✓ no Bloco de notas do telemóvel); no Windows nada muda."
+  "notes": "Mesmo número que o Android 5.84.0 (leitura sem tremer e teclado no painel das notas); no Windows nada muda."
 }

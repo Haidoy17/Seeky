@@ -121,7 +121,7 @@ public final class NotepadActivity extends Activity {
     /** 5.65: coming back to a note shows it to read again; a double touch writes. */
     @Override protected void onRestart() { super.onRestart(); if (screen.equals("edit") && body != null && body.length() > 0) stopTyping(); }
     @Override protected void onDestroy() { if (isFinishing() && "edit".equals(screen) && live.get() == this) clearInUse(this); PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.removeCallbacks(restyle); if (voice != null) voice.shutdown(); worker.shutdown(); super.onDestroy(); }
-    @Override public void onBackPressed() { if (screen.equals("edit") && formatSheet != null && formatSheet.getVisibility() == View.VISIBLE) { formatSheet.setVisibility(View.GONE); return; } if (screen.equals("edit") || screen.equals("trash")) { if (screen.equals("edit")) saveNow(); list(); } else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (screen.equals("edit") && formatSheet != null && formatSheet.getVisibility() == View.VISIBLE) { showFormat(false); return; } if (screen.equals("edit") || screen.equals("trash")) { if (screen.equals("edit")) saveNow(); list(); } else super.onBackPressed(); }
     void toast(String t) { PlusUi.toast(this, t); }
     String tr(String t) { return AppLanguage.text(this, t); }
     int dp(float n) { return s.dp(n); }
@@ -705,11 +705,20 @@ public final class NotepadActivity extends Activity {
         showDone();
     }
     View doneButton;
+    /** 5.84: while the format panel (headings, colours, lists…) is open the keyboard steps aside so nothing is
+     *  hidden under it; the selection stays, and the keyboard comes back when the panel closes (if writing). */
+    void showFormat(boolean show) {
+        if (formatSheet == null) return;
+        formatSheet.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (body == null) return;
+        if (show) { body.setShowSoftInputOnFocus(false); hideKeyboard(); }
+        else if (typing) { body.setShowSoftInputOnFocus(true); body.requestFocus(); InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(body, InputMethodManager.SHOW_IMPLICIT); }
+    }
     /** The ✓ shows only while something is being written (the text or the title). */
     void showDone() { if (doneButton != null) doneButton.setVisibility(typing || (title != null && title.hasFocus()) ? View.VISIBLE : View.GONE); }
     /** ✓: everything written is kept (saved now), the keyboard goes away and the note is read; double touch to write again. */
     void finishTyping() {
-        dirty = true; saveNow(); stopTyping();
+        dirty = true; saveNow(); if (formatSheet != null) formatSheet.setVisibility(View.GONE); stopTyping();
         if (title != null) title.clearFocus(); if (body != null) body.clearFocus(); if (editorRoot != null) { editorRoot.setFocusableInTouchMode(true); editorRoot.requestFocus(); }
         showDone();
         android.content.SharedPreferences pr = getSharedPreferences("notepad", 0); int told = pr.getInt("done_hint", 0); // the hint the first 3 times only
@@ -865,7 +874,7 @@ public final class NotepadActivity extends Activity {
         int[] sel = range(); int a = sel[0], b = sel[1];
         switch (what) {
             case "read": readMode = !readMode; showMode(); return;
-            case "format": formatSheet.setVisibility(formatSheet.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); if (readMode) { readMode = false; showMode(); } return;
+            case "format": showFormat(formatSheet.getVisibility() != View.VISIBLE); if (readMode) { readMode = false; showMode(); } return;
             case "bold": applyEdit(NotepadText.wrap(text, a, b, "**")); return;
             case "italic": applyEdit(NotepadText.wrap(text, a, b, "*")); return;
             case "under": applyEdit(NotepadText.wrap(text, a, b, "__")); return;

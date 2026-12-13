@@ -40,6 +40,9 @@ public class Notes565Test {
         assertEquals("a ler: sem o botão ✓",View.GONE,a.doneButton.getVisibility());
         a.startTyping(3);assertTrue(a.typing);assertTrue(a.body.getShowSoftInputOnFocus());assertEquals(3,a.body.getSelectionStart());
         assertEquals("a escrever: o ✓ aparece",View.VISIBLE,a.doneButton.getVisibility());
+        // 5.84: the format panel sends the keyboard away (nothing hidden under it) and brings it back when it closes
+        a.tool("format");drain(a);assertEquals(View.VISIBLE,a.formatSheet.getVisibility());assertFalse("painel aberto: sem teclado",a.body.getShowSoftInputOnFocus());assertTrue(a.typing);
+        a.tool("format");drain(a);assertEquals(View.GONE,a.formatSheet.getVisibility());assertTrue("painel fechado: o teclado volta",a.body.getShowSoftInputOnFocus());
         // 5.83: ✓ keeps everything written and goes back to reading; a double touch writes again
         a.body.getText().append(" Amém.");a.doneButton.performClick();drain(a);
         assertFalse(a.typing);assertFalse(a.body.getShowSoftInputOnFocus());assertEquals(View.GONE,a.doneButton.getVisibility());

@@ -23,8 +23,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.83", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.84", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Leitura sem tremer", "Nos livros e na Bíblia, arrastar a página já não a faz tremer nem voltar ao topo, e ao abrir um livro o lugar guardado não puxa a página quando já começou a deslizar", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.action("note", "Teclado sai no painel de formatação", "No Bloco de notas, ao abrir o painel Aa (títulos, cores, listas) o teclado sai para não tapar nada; ao fechar o painel volta para continuar a escrever", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.83");
         panel.action("check", "Botão ✓ ao escrever uma nota", "Assim que começa a escrever no Bloco de notas aparece um botão ✓ no canto: toque nele para aceitar e guardar tudo o que escreveu (o teclado sai e a nota fica para ler). Para voltar a escrever, toque duas vezes no texto", false, () -> NotepadActivity.open(a));
         panel.section("Da 5.82");
         panel.action("book", "Consultar passagem rápida, também no Flash", "Escreva Jo 3:16, Sl 23 ou umas palavras e a passagem aparece logo, sem internet, da Bíblia importada. No botão Flash há o botão Passagem. Com uma nota aberta, Guardar na nota põe a passagem nela; ao fechar sem guardar, o Seeky pergunta. Copiar, partilhar, capítulo inteiro, versões, decorar, guardar e recentes à mão. As etiquetas da nota já não ficam cortadas e as passagens na nota têm fundo próprio", false, () -> BibleLinks.query(a));

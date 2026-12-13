@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.84.0 — 2026-12-13 (Android; Windows só o número)
+
+- **Android: leitura sem tremer.** Nos livros (EPUB, Word, TXT…) e na Bíblia, arrastar a página fazia-a tremer e
+  voltar ao topo: o texto seleccionável recebia o foco ao toque e o Android «mostrava o cursor», que estava no início.
+  A página (CalmScrollView) passa a mover-se só com o dedo; o cursor só puxa a página enquanto se seleccionam
+  palavras (as pegas continuam a levar a página). Ao abrir um livro, o lugar guardado já não puxa a página se o
+  leitor já começou a deslizar.
+- **Android: Bloco de notas.** Ao abrir o painel de formatação (Aa: títulos, cores, listas…) o teclado sai para não
+  tapar o painel; a selecção mantém-se e, ao fechar o painel, o teclado volta se estava a escrever. O ✓ também
+  fecha o painel.
+
 ## 5.83.0 — 2026-12-13 (Android; Windows só o número)
 
 - **Android: botão ✓ ao escrever uma nota.** Assim que começa a escrever no Bloco de notas (no texto ou no título)
