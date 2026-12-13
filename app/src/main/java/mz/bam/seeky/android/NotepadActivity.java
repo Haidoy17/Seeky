@@ -378,9 +378,14 @@ public final class NotepadActivity extends Activity {
         for (int part = 0; part < 2; part++) {
             List<View> rows = part == 0 ? open : done; if (rows.isEmpty()) continue;
             boolean folded = part == 1 && foldDone;
-            TextView h = s.text((part == 0 ? tr("Por fazer") : tr("Concluídas")) + " · " + rows.size() + (part == 1 ? (folded ? "   ›" : "   ⌄") : ""), 19, s.p.ink, true); h.setPadding(dp(4), dp(18), 0, dp(8));
-            if (part == 1) { h.setContentDescription(tr(folded ? "Mostrar as concluídas" : "Esconder as concluídas")); h.setOnClickListener(v -> { getSharedPreferences("notepad", 0).edit().putBoolean("tasks_done_folded", !folded).apply(); drawList(); }); }
-            listBox.addView(h); if (folded) continue;
+            TextView h = s.text((part == 0 ? tr("Por fazer") : tr("Concluídas")) + " · " + rows.size(), 19, s.p.ink, true);
+            // polish: a drawn chevron (it was a text symbol) that turns when the finished tasks fold away
+            LinearLayout headRow = s.row(); headRow.setPadding(dp(4), dp(18), 0, dp(8)); headRow.addView(h);
+            if (part == 1) {
+                Icons chevron = new Icons(this, "chevron", s.p.muted); chevron.setRotation(folded ? 0 : 90); LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(18), dp(18)); cp.leftMargin = dp(10); headRow.addView(chevron, cp);
+                headRow.setContentDescription(tr(folded ? "Mostrar as concluídas" : "Esconder as concluídas")); headRow.setOnClickListener(v -> { getSharedPreferences("notepad", 0).edit().putBoolean("tasks_done_folded", !folded).apply(); drawList(); }); headRow.setMinimumHeight(dp(48));
+            }
+            listBox.addView(headRow); if (folded) continue;
             LinearLayout group = s.column(); group.setBackground(s.round(s.p.surface, 22)); group.setPadding(dp(12), dp(2), dp(12), dp(2));
             for (int i = 0; i < Math.min(rows.size(), part == 0 ? 500 : 50); i++) { if (i > 0) { View line = new View(this); line.setBackgroundColor(s.p.line); group.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(.7f)))); } group.addView(rows.get(i)); }
             listBox.addView(group);

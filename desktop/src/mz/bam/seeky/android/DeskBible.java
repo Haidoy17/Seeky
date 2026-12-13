@@ -66,7 +66,7 @@ final class DeskBible {
         chapterPick.setOnAction(e -> chapterGrid(Math.max(1, chaptersOf(bible, books.getValue())), chap.getValue(), n -> chap.getValueFactory().setValue(n)).show(chapterPick, javafx.geometry.Side.BOTTOM, 0, 6));
         books.valueProperty().addListener((o, a, b) -> bookPick.setText(b + "  ▾")); chap.valueProperty().addListener((o, a, b) -> chapterPick.setText(b + "  ▾"));
         HBox capsule = new HBox(0, bookPick, chapterPick); capsule.getStyleClass().add("bible-capsule");
-        HBox nav = DeskUi.row(capsule, DeskUi.iconButton("back", "Capítulo anterior", () -> { if (chap.getValue() > 1) chap.decrement(); }), DeskUi.button("Seguinte", false, chap::increment), DeskUi.grow(),
+        HBox nav = DeskUi.row(capsule, DeskUi.iconButton("back", "Capítulo anterior", () -> { if (chap.getValue() > 1) chap.decrement(); }), DeskReader.nextButton(chap::increment), DeskUi.grow(),
             DeskUi.iconButton("speaker", "Ouvir o capítulo", () -> DeskSpeech.toggle(d, plainChapter(bible))), DeskUi.button("Marcar como lido", false, () -> { d.study.markRead(book, chapter); d.status(book + " " + chapter + " marcado como lido hoje."); }));
         page.getChildren().addAll(nav, text);
         chapterView(bible, text);

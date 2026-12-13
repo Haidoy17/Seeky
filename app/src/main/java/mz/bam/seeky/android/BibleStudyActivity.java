@@ -26,7 +26,7 @@ public final class BibleStudyActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved){super.onCreate(saved);s=new Screens(this);cardMode=getSharedPreferences(BibleStudyStore.PREFS,0).getString("card_mode","text");home();}
     @Override protected void onResume(){super.onResume();if(mode.equals("home"))home();}
-    @Override public void onBackPressed(){if(mode.equals("home"))super.onBackPressed();else home();}
+    @Override public void onBackPressed(){if(mode.equals("home"))super.onBackPressed();else if(mode.equals("topic"))topics();else home();}
 
     /** Everything the home screen shows, read off the main thread. */
     static final class Day {
@@ -61,7 +61,9 @@ public final class BibleStudyActivity extends Activity {
         LinearLayout hero=s.column();hero.setPadding(s.dp(18),s.dp(16),s.dp(18),s.dp(18));
         GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(22));hero.setBackground(g);
         int ink=AppPalette.contrast(0xffffffff,s.p.heroStart)>=3?0xffffffff:0xff141820;
-        TextView streak=s.text(d.streak>0?"🔥 "+d.streak+" "+AppLanguage.text(this,d.streak==1?"dia seguido":"dias seguidos"):AppLanguage.text(this,"Comece hoje a sua sequência"),22,ink,true);hero.addView(streak);
+        TextView streak=s.text(d.streak>0?d.streak+" "+AppLanguage.text(this,d.streak==1?"dia seguido":"dias seguidos"):AppLanguage.text(this,"Comece hoje a sua sequência"),22,ink,true);
+        // polish: a drawn icon beside the streak instead of an emoji
+        LinearLayout streakRow=s.row();streakRow.addView(new Icons(this,d.streak>0?"flash":"calendar",ink),new LinearLayout.LayoutParams(s.dp(24),s.dp(24)));streak.setPadding(s.dp(10),0,0,0);streakRow.addView(streak);hero.addView(streakRow);
         TextView today=s.text(AppLanguage.text(this,"Hoje")+": "+d.today.size()+" "+AppLanguage.text(this,"de")+" "+d.daily+" "+AppLanguage.text(this,d.daily==1?"capítulo":"capítulos")+" · "+AppLanguage.text(this,BibleStudyCore.plan(d.plan)[1]),14,ink,false);today.setPadding(0,s.dp(4),0,s.dp(10));hero.addView(today);
         hero.addView(bar(Math.min(1f,d.today.size()/(float)Math.max(1,d.daily)),ink,(ink&0xffffff)|0x40000000),new LinearLayout.LayoutParams(-1,s.dp(10)));
         content.addView(hero,new LinearLayout.LayoutParams(-1,-2));
@@ -77,6 +79,16 @@ public final class BibleStudyActivity extends Activity {
         s.addChip(planRow,s.chip("calendar",AppLanguage.text(this,"Plano")+": "+AppLanguage.text(this,BibleStudyCore.plan(d.plan)[1]),false,this::choosePlan));
         reading.addView(s.scroller(planRow),s.gap(10));
         content.addView(reading,new LinearLayout.LayoutParams(-1,-2));
+
+        // 5.80: Temas bíblicos — subjects and the passages that speak of them
+        content.addView(s.section("Temas bíblicos"));
+        LinearLayout themes=s.card();
+        themes.addView(s.text("Passagens por assunto: escolha um tema e veja o que a Bíblia diz sobre ele.",14,s.p.muted,false));
+        LinearLayout themeRow=s.row();
+        for(BibleTopics.Topic t:BibleTopics.popular())s.addChip(themeRow,s.chip(null,t.name(AppLanguage.english(this)),false,()->topic(t)));
+        themes.addView(s.scroller(themeRow),s.gap(12));
+        themes.addView(s.button(AppLanguage.text(this,"Ver todos os temas")+" ("+BibleTopics.all().size()+")",false,this::topics),s.gap(12));
+        content.addView(themes,new LinearLayout.LayoutParams(-1,-2));
 
         content.addView(s.section("Esta semana"));
         LinearLayout week=s.card();week.addView(weekBars(d));
@@ -104,6 +116,92 @@ public final class BibleStudyActivity extends Activity {
         content.addView(s.entry("edit","As minhas marcações","Destaques, sublinhados e notas dos livros",()->HighlightsActivity.open(this,null)),s.gap(8));
         content.addView(s.entry("search","Consultar passagem","Isaías 3.1-7, 12 · Jo 3:16 · Salmo 23",()->BibleLinks.query(this)),s.gap(8));
     }
+    // Temas bíblicos (5.80) -------------------------------------------------------------------------
+    String topicQuery="";boolean topicBibleOrder;
+    /** Every subject, A to Z, with a search box; a tap opens the passages of that subject. */
+    void topics(){
+        mode="topics";LinearLayout content=s.page();
+        content.addView(s.header("Temas bíblicos",BibleTopics.all().size()+" "+AppLanguage.text(this,"temas"),this::home));
+        LinearLayout field=s.row();field.setPadding(s.dp(14),0,s.dp(8),0);field.setBackground(s.round(s.p.surface,24));
+        field.addView(new Icons(this,"search",s.p.muted),new LinearLayout.LayoutParams(s.dp(20),s.dp(20)));
+        EditText query=new EditText(this);query.setHint(AppLanguage.text(this,"Procurar tema (ex.: perdão, ansiedade)"));query.setText(topicQuery);query.setSingleLine(true);query.setBackground(null);query.setTextSize(15);query.setTextColor(s.p.ink);query.setHintTextColor(s.p.muted);query.setPadding(s.dp(10),0,0,0);
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        field.addView(query,new LinearLayout.LayoutParams(0,s.dp(50),1));
+        content.addView(field,new LinearLayout.LayoutParams(-1,s.dp(50)));
+        LinearLayout list=s.column();content.addView(list,s.gap(6));
+        Runnable fill=()->{
+            list.removeAllViews();List<BibleTopics.Topic> found=BibleTopics.search(topicQuery);boolean en=AppLanguage.english(this);
+            if(found.isEmpty()){TextView none=s.text(AppLanguage.text(this,"Nenhum tema com")+" «"+topicQuery+"».",15,s.p.muted,false);none.setPadding(s.dp(4),s.dp(18),0,0);list.addView(none);return;}
+            String letter="";
+            for(BibleTopics.Topic t:found){
+                String first=BibleTopics.fold(t.name).substring(0,1).toUpperCase(Locale.ROOT);
+                if(!first.equals(letter)&&topicQuery.isEmpty()){letter=first;TextView h=s.text(letter,13,s.p.accent,true);h.setPadding(s.dp(6),s.dp(14),0,s.dp(4));list.addView(h);}
+                list.addView(topicRow(t,en),new LinearLayout.LayoutParams(-1,-2));
+            }
+        };
+        query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence c,int a,int b,int d){}public void onTextChanged(CharSequence c,int a,int b,int d){}public void afterTextChanged(Editable e){topicQuery=e.toString();fill.run();}});
+        fill.run();
+    }
+    View topicRow(BibleTopics.Topic t,boolean en){
+        LinearLayout r=s.row();r.setPadding(s.dp(6),s.dp(9),s.dp(8),s.dp(9));r.setMinimumHeight(s.dp(60));
+        TextView badge=s.text(t.initials(),15,s.p.accent,true);badge.setGravity(Gravity.CENTER);badge.setBackground(s.round(s.p.tint,23));
+        r.addView(badge,new LinearLayout.LayoutParams(s.dp(46),s.dp(46)));
+        LinearLayout words=s.column();words.setPadding(s.dp(14),0,s.dp(6),0);
+        TextView name=s.text(t.name(en),17,s.p.ink,false);words.addView(name);
+        words.addView(s.text(t.refs.size()+" "+AppLanguage.text(this,"passagens"),13,s.p.muted,false));
+        r.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        r.addView(new Icons(this,"chevron",s.p.muted),new LinearLayout.LayoutParams(s.dp(18),s.dp(18)));
+        r.setContentDescription(t.name(en));r.setOnClickListener(v->topic(t));Motion.touch(r);return r;
+    }
+    /** One subject: every passage with its words in the person's Bible, to read, memorise, copy or share. */
+    void topic(BibleTopics.Topic t){
+        mode="topic";LinearLayout content=s.page();boolean en=AppLanguage.english(this);
+        List<BibleReferences.Reference> refs=BibleTopics.passages(t,topicBibleOrder);
+        content.addView(s.header(t.name(en),refs.size()+" "+AppLanguage.text(this,"passagens"),this::topics));
+        LinearLayout tools=s.row();
+        List<String[]> loaded=new ArrayList<>();
+        s.addChip(tools,s.chip("filters",topicBibleOrder?"Ordem bíblica":"Mais directas primeiro",false,()->{topicBibleOrder=!topicBibleOrder;topic(t);}));
+        s.addChip(tools,s.chip("copy","Copiar tudo",false,()->{if(loaded.isEmpty())return;copy(t.name,BibleTopics.shareText(t,loaded));}));
+        s.addChip(tools,s.chip("share","Partilhar",false,()->{if(!loaded.isEmpty())share(t.name,BibleTopics.shareText(t,loaded));}));
+        content.addView(s.scroller(tools));
+        TextView loading=s.text("A abrir as passagens…",14,s.p.muted,false);loading.setPadding(s.dp(4),s.dp(16),0,0);content.addView(loading);
+        PlusUi.run(this,()->{
+            BibleStudyStore.Verses bible=new BibleStudyStore.Verses(this);String version=bible.version();List<String[]> out=new ArrayList<>();
+            for(BibleReferences.Reference r:refs)out.add(new String[]{r.title,bible.available()?bible.text(r):""});
+            PlusUi.post(this,()->{
+                if(!mode.equals("topic"))return;content.removeView(loading);loaded.addAll(out);
+                if(!bible.available()){
+                    LinearLayout note=s.card();note.addView(s.text("Sem Bíblia importada: vê só as referências. Para ler as palavras aqui, descarregue uma Bíblia.",14,s.p.ink,false));
+                    note.addView(s.button("Descarregar uma Bíblia",true,()->BibleCatalog.show(this)),s.gap(12));content.addView(note,s.gap(12));
+                } else if(!version.isEmpty()){TextView v=s.text(version,12,s.p.muted,false);v.setPadding(s.dp(4),s.dp(12),0,0);content.addView(v);}
+                for(int i=0;i<out.size();i++)content.addView(passageCard(refs.get(i),out.get(i)[1],version),s.gap(i==0?10:12));
+            });
+        });
+    }
+    View passageCard(BibleReferences.Reference ref,String words,String version){
+        LinearLayout c=s.card();c.setPadding(s.dp(18),s.dp(16),s.dp(18),s.dp(8));
+        TextView title=s.text(ref.title,16,s.p.accent,true);c.addView(title);
+        if(!words.isEmpty()){TextView w=s.text(words,17,s.p.ink,false);w.setLineSpacing(s.dp(4),1.05f);w.setPadding(0,s.dp(8),0,0);w.setTextIsSelectable(true);c.addView(w);}
+        else{TextView w=s.text("Toque para abrir a passagem.",14,s.p.muted,false);w.setPadding(0,s.dp(6),0,0);c.addView(w);}
+        LinearLayout actions=s.row();actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);actions.setPadding(0,s.dp(4),0,0);
+        actions.addView(iconAction("book","Ler o capítulo",()->BibleLinks.open(this,ref)));
+        if(!words.isEmpty()){
+            actions.addView(iconAction("quiz","Decorar",()->PlusUi.run(this,()->{boolean added=false;try(BibleStudyStore st=new BibleStudyStore(this)){added=st.addCard(ref,words,version,System.currentTimeMillis());}catch(Exception ignored){}boolean ok=added;PlusUi.post(this,()->PlusUi.toast(this,ok?"Cartão criado para decorar.":"Este versículo já está nos cartões."));})));
+            actions.addView(iconAction("copy","Copiar",()->copy(ref.title,ref.title+"\n"+words)));
+            actions.addView(iconAction("share","Partilhar",()->share(ref.title,ref.title+"\n"+words+(version.isEmpty()?"":"\n("+version+")"))));
+        }
+        c.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        c.setOnClickListener(v->BibleLinks.open(this,ref));Motion.touch(c);
+        return c;
+    }
+    View iconAction(String icon,String label,Runnable action){
+        FrameLayout f=new FrameLayout(this);f.addView(new Icons(this,icon,s.p.muted),new FrameLayout.LayoutParams(s.dp(22),s.dp(22),Gravity.CENTER));
+        f.setContentDescription(AppLanguage.text(this,label));f.setOnClickListener(v->action.run());Motion.touch(f);
+        f.setLayoutParams(new LinearLayout.LayoutParams(s.dp(48),s.dp(48)));return f;
+    }
+    void copy(String label,String text){((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(label,text));PlusUi.toast(this,"Copiado.");}
+    void share(String subject,String text){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_SUBJECT,subject);i.putExtra(Intent.EXTRA_TEXT,text);try{startActivity(Intent.createChooser(i,AppLanguage.text(this,"Partilhar")));}catch(Exception e){PlusUi.toast(this,"Não há aplicação para partilhar.");}}
+
     static String[] split(String bookChapter){int at=bookChapter.lastIndexOf(' ');return new String[]{bookChapter.substring(0,at),bookChapter.substring(at+1)};}
     LinearLayout.LayoutParams barParams(int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,s.dp(8));lp.topMargin=s.dp(top);return lp;}
     View bar(float fraction,int fill,int track){
@@ -127,7 +225,7 @@ public final class BibleStudyActivity extends Activity {
     View weekBars(Day d){
         LinearLayout row=s.row();row.setGravity(Gravity.BOTTOM);
         String[] letters={"S","T","Q","Q","S","S","D"};String today=BibleStudyCore.day(System.currentTimeMillis());
-        int max=Math.max(d.daily,1);for(int n:d.perDay)max=Math.max(max,n);
+        int max=Math.max(d.daily,1);boolean any=false;for(int n:d.perDay){max=Math.max(max,n);any|=n>0;}
         for(int i=0;i<7;i++){
             LinearLayout col=s.column();col.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.BOTTOM);
             boolean isToday=d.week.get(i).equals(today);
@@ -137,7 +235,7 @@ public final class BibleStudyActivity extends Activity {
             TextView dot=s.text(d.cardsDay[i]>0?"•":" ",14,s.p.accent,true);dot.setGravity(Gravity.CENTER);col.addView(dot);
             TextView letter=s.text(letters[i],13,isToday?s.p.accent:s.p.muted,true);letter.setGravity(Gravity.CENTER);col.addView(letter);
             col.setContentDescription(d.week.get(i)+": "+d.perDay[i]+" "+AppLanguage.text(this,"capítulos"));
-            row.addView(col,new LinearLayout.LayoutParams(0,s.dp(126),1));
+            row.addView(col,new LinearLayout.LayoutParams(0,s.dp(any?126:62),1)); // polish: no tall empty chart in a week without reading
         }
         return row;
     }

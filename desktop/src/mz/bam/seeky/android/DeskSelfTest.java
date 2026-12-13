@@ -368,6 +368,8 @@ final class DeskSelfTest {
                   boolean search = DeskReader.shelfWhere("x", 1).equals(" WHERE (title LIKE ? OR path LIKE ?) AND opened>0 AND (total<=0 OR position+1<total)");
                   String latin = DeskReader.decodeText("ação e coração".getBytes(java.nio.charset.Charset.forName("windows-1252"))), bom = DeskReader.decodeText(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'o', 'k'}), utf = DeskReader.decodeText("Gênesis".getBytes(StandardCharsets.UTF_8));
                   check(states && unread && search && latin.equals("ação e coração") && bom.equals("ok") && utf.equals("Gênesis") && DeskUi.ICONS.containsKey("expand"), "estante: A ler, Por ler, Lidos e texto em qualquer codificação"); }
+                { int refs = 0; boolean ok = BibleTopics.all().size() >= 80; for (BibleTopics.Topic t : BibleTopics.all()) { int got = BibleTopics.passages(t, false).size(); refs += got; ok &= got == t.refs.size(); }
+                  check(ok && BibleTopics.search("ansiedade").size() == 1 && refs > 900, "temas bíblicos: " + BibleTopics.all().size() + " temas, " + refs + " passagens"); }
                 List<BibleGame.Question> q = new BibleGame(BibleGame.EASY, new Random(1), DeskStudy.verses(s)).round(); check(q.size() == BibleGame.ROUND, "jogo da Bíblia (" + q.size() + " perguntas)");
             }
             check(DeskThemes.ALL.size() >= 21 && DeskThemes.find("Petróleo").css().contains("-seeky-accent: #f7c9a1") && DeskThemes.find(DeskThemes.SCHEDULE) != null, "temas do telemóvel");

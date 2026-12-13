@@ -23,8 +23,13 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.78", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.80", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Temas bíblicos", "No Estudo bíblico, 98 temas (Agradecimento, Ansiedade, Fé, Perdão, Família…) com mais de mil passagens: escolha um tema e leia todas as passagens que falam dele, na sua Bíblia, para copiar, partilhar, decorar ou abrir o capítulo. Também no computador", false, () -> BibleStudyActivity.open(a));
+        panel.action("star", "Android mais acabado", "Tarefas concluídas com seta desenhada, a etiqueta Catálogo local só aparece quando há algo a dizer, e o Estudo bíblico com ícone em vez de emoji", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.79");
+        panel.action("star", "Seeky para Windows mais acabado", "No computador: a tabela de Ficheiros sem as linhas brancas, a música escolhida com um contorno em vez da barra de lado, botões e caixas da mesma altura, o foco do teclado na cor do tema, Continuar a ler com contorno, ícones desenhados na barra das notas e o capítulo seguinte da Bíblia com seta", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
+        panel.section("Da 5.78");
         panel.action("search", "Seeky para Windows mais rápido e cómodo", "No computador: o botão Flash responde logo (painel opaco e definições sem esperar), os menus do botão direito já se lêem, os vídeos passam a ecrã inteiro (botão, duplo clique, Esc) sem o ecrã adormecer, a estante tem A ler, Por ler, Lidos e ordenação, e o leitor tem Aa (letra, tamanho, largura), zoom e Ajustar à largura no PDF e guarda o sítio exacto", false, () -> PlusUi.toast(a, "Esta novidade é do Seeky para Windows."));
         panel.section("Da 5.77");
         panel.action("sparkle", "Estudar com Seeky com novo visual", "Cabeçalho com o estado da IA, o material num cartão com Mudar, as acções (Resumir, Explicar, Criar perguntas, Plano de revisão, Cartões) em cartões com ícone e descrição, conversa com as suas mensagens à direita, Copiar · Guardar · Cartões em cada resposta e caixa de escrita arredondada", false, () -> a.startActivity(new android.content.Intent(a, StudyAssistantActivity.class)));

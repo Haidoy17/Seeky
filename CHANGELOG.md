@@ -1,5 +1,33 @@
 # Registo de alterações
 
+## 5.80.0 — 2026-12-13 (Android e Windows)
+
+- **Temas bíblicos (Android e Windows).** No Estudo bíblico há agora 98 temas (Agradecimento, Ajuda, Alegria,
+  Ansiedade, Fé, Família, Perdão, Paz, Oração…) com 1069 passagens. A lista vai de A a Z com o círculo das iniciais e
+  procura sem acentos (também em inglês); ao escolher um tema abrem-se todas as passagens que falam dele, com as
+  palavras da Bíblia importada: copiar, partilhar, decorar (cria o cartão) ou abrir o capítulo; «Copiar tudo» e
+  ordem «mais directas primeiro» ou «ordem bíblica». Sem Bíblia importada vêem-se as referências e o botão para
+  descarregar uma. No computador: lista à esquerda e passagens à direita. Só as referências vêm com o Seeky (não
+  é copiada nenhuma tradução); as palavras são as da Bíblia de cada pessoa.
+- **Android: polish do design.** Em Tarefas, «Concluídas» com uma seta desenhada (era um símbolo de texto) e área
+  de toque maior; no Início, a etiqueta «Catálogo local» só aparece quando há um estado a mostrar; no Estudo
+  bíblico, a sequência de dias com um ícone em vez de emoji.
+
+## 5.79.0 — 2026-12-12 (Windows; Android só o número e as Novidades)
+
+- **Windows: polish do design (mesmo visual, mais acabado).**
+  - Ficheiros: a tabela perdeu as linhas brancas entre colunas; cabeçalhos alinhados à esquerda com o conteúdo,
+    linhas mais altas, realce ao passar e linhas vazias sem faixa.
+  - Música e Vídeos: as faixas escolhidas têm um contorno na cor do tema em vez da barra de um lado (a linha já não
+    salta para a direita).
+  - Botões, caixas de escolha, menus e campos com a mesma altura (38 px) quando ficam lado a lado.
+  - Anel de foco do teclado e selecções na cor do tema, em vez do azul do Windows.
+  - «Continuar a ler» / «Voltar à leitura» na barra lateral com contorno, para não parecer o ecrã escolhido.
+  - Ligações alinhadas com o texto (sem recuo), sublinhadas só ao passar o rato.
+  - Bloco de notas: ícones desenhados (listas, tarefa, citação, alinhar, recuo, cor) em vez de símbolos de texto;
+    «Cor» à altura dos outros botões.
+  - Bíblia: capítulo seguinte com seta, como o anterior.
+
 ## 5.78.0 — 2026-12-10 (Windows; Android só o número e as Novidades)
 
 - **Windows: botão Flash sem congelar.** O painel de pesquisa é agora uma janela opaca (a transparente era
