@@ -105,7 +105,7 @@ public final class BibleReaderActivity extends Activity {
         bookChip = chip(capsule, "", this::chooseBook); chapterChip = chip(capsule, "", this::chooseChapter);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, dp(42)); cp.rightMargin = dp(8); chips.addView(capsule, cp);
         versionChip = chip(chips, "", () -> chooseVersion(false));
-        HorizontalScrollView hs = new HorizontalScrollView(this); hs.setHorizontalScrollBarEnabled(false); hs.addView(chips);
+        HorizontalScrollView hs = PlusUi.fade(new HorizontalScrollView(this)); hs.setHorizontalScrollBarEnabled(false); hs.addView(chips);
         bar.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
         View speak = icon("speaker", "Ouvir o capítulo", this::listen); bar.addView(speak, new LinearLayout.LayoutParams(dp(44), dp(44)));
         bar.addView(icon("more", "Mais", this::menu), new LinearLayout.LayoutParams(dp(44), dp(44)));

@@ -796,7 +796,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         lyricSource = text("", 11, palette.muted);
         lyricSource.setPadding(dp(16), dp(10), dp(16), dp(4));
         box.addView(lyricSource);
-        HorizontalScrollView bar = new HorizontalScrollView(this);
+        HorizontalScrollView bar = PlusUi.fade(new HorizontalScrollView(this));
         bar.setHorizontalScrollBarEnabled(false);
         LinearLayout tools = new LinearLayout(this);
         tools.setPadding(dp(12), dp(2), dp(12), dp(6));

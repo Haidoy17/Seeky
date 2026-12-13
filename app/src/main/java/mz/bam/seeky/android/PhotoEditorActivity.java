@@ -281,7 +281,7 @@ public final class PhotoEditorActivity extends Activity {
     // ---- ferramentas ----
 
     HorizontalScrollView strip(View... items) {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        HorizontalScrollView scroll = PlusUi.fade(new HorizontalScrollView(this));
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(this);
         row.setPadding(dp(10), dp(4), dp(10), dp(4));

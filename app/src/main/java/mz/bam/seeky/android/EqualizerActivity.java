@@ -100,7 +100,7 @@ public final class EqualizerActivity extends Activity {
         top.addView(power);
         root.addView(top);
 
-        HorizontalScrollView ps = new HorizontalScrollView(this);
+        HorizontalScrollView ps = PlusUi.fade(new HorizontalScrollView(this));
         ps.setHorizontalScrollBarEnabled(false);
         presets = new LinearLayout(this);
         presets.setPadding(0, dp(14), 0, dp(10));
