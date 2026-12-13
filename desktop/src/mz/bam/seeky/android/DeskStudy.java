@@ -40,6 +40,11 @@ final class DeskStudy {
         ProgressBar bar = new ProgressBar(progress / 100.0); bar.setMaxWidth(Double.MAX_VALUE);
         page.getChildren().add(DeskUi.card(DeskUi.row(DeskUi.heading("Plano de leitura"), DeskUi.grow(), plans), DeskUi.muted(BibleStudyCore.plan(plan)[3]), bar, DeskUi.text(progress + "% lido · " + (streak > 0 ? streak + " dias seguidos" : "sem sequência ainda"))));
         VBox today = todayCard(); if (today != null) page.getChildren().add(today);
+        // 5.80: Temas bíblicos — choose a subject, read every passage that speaks of it
+        FlowPane themes = new FlowPane(8, 8);
+        for (BibleTopics.Topic t : BibleTopics.popular()) { Button b = new Button(t.name); b.getStyleClass().add("topic-chip"); b.setOnAction(e -> { d.topics.chosen = t; d.open("topics"); }); themes.getChildren().add(b); }
+        page.getChildren().add(DeskUi.card(DeskUi.row(DeskUi.heading("Temas bíblicos"), DeskUi.grow(), DeskUi.button("Ver todos os temas (" + BibleTopics.all().size() + ")", true, () -> d.open("topics"))),
+            DeskUi.muted("Passagens por assunto: escolha um tema e veja o que a Bíblia diz sobre ele."), themes));
         // This week
         HBox week = new HBox(8); Set<String> active = days();
         for (String day : BibleStudyCore.week(System.currentTimeMillis())) { Label l = new Label(day.substring(8)); l.getStyleClass().add(active.contains(day) ? "day-done" : "day"); l.setMinSize(40, 40); l.setAlignment(Pos.CENTER); week.getChildren().add(l); }

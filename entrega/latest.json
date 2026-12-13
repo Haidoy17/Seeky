@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010600,
-  "versionName": "5.79.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.79.0.apk",
-  "sha256": "a02442b8360106a67f13f2b57ff158fa17204bdd804b534f2f6b27d2d95e896e",
-  "bytes": 14089443,
-  "notes": "Windows: polish do design — tabela de Ficheiros limpa, selecção com contorno, alturas iguais, foco na cor do tema, ícones na barra das notas."
+  "versionCode": 5010700,
+  "versionName": "5.80.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.80.0.apk",
+  "sha256": "55fcdfeb31ef59d011d9a914462517157e28deb43db1bc3b65890b5cc498afe7",
+  "bytes": 14105546,
+  "notes": "Temas bíblicos no Estudo bíblico (98 temas, 1069 passagens) no Android e no Windows; polish do design no Android."
 }

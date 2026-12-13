@@ -46,7 +46,7 @@ public final class DeskMain extends Application {
         resume.setVisible(show); resume.setManaged(show);
         if (show) { resume.setText(open ? "Voltar à leitura" : "Continuar a ler"); resume.setTooltip(new Tooltip(open ? reader.openTitle : last[1] + "")); }
     }
-    DeskBible bible; DeskStudy study; DeskNotes notes; DeskReader reader; DeskFiles files; DeskMedia media; DeskFocus focus; DeskLibrary music, videos; DeskFlash flash; DeskSync sync; DeskStudies studies; DeskAiHub ai;
+    DeskBible bible; DeskStudy study; DeskNotes notes; DeskReader reader; DeskFiles files; DeskMedia media; DeskFocus focus; DeskLibrary music, videos; DeskFlash flash; DeskSync sync; DeskStudies studies; DeskAiHub ai; DeskTopics topics;
 
 
     @Override public void start(Stage stage) throws Exception {
@@ -54,7 +54,7 @@ public final class DeskMain extends Application {
         // 5.71: an error in any part of the Seeky is written down and shown, and the window stays open
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> { DeskMain.log(t.getName(), e); if (!(e instanceof OutOfMemoryError)) Platform.runLater(() -> { try { status("Ocorreu um erro (" + e.getClass().getSimpleName() + "). O Seeky continua aberto; o registo está em erros.txt."); } catch (Exception ignored) {} }); });
         store = new DeskStore();
-        bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this);
+        bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this); topics = new DeskTopics(this);
         root = new BorderPane();
         root.getStyleClass().add("root-pane"); theme(store.get("theme", DeskThemes.DEFAULT));
         nav.getStyleClass().add("nav"); nav.setPadding(new Insets(18, 12, 18, 12)); nav.setPrefWidth(232);
@@ -105,7 +105,7 @@ public final class DeskMain extends Application {
         if ("1".equals(store.get("maximized", "0"))) window.maximize();
         stage.setOnHidden(e -> store.put("maximized", window.maximized ? "1" : "0"));
         String shots = getParameters().getNamed().get("screenshots");
-        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
+        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
         worker.execute(() -> DeskUpdates.check(this, false));
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
@@ -131,6 +131,9 @@ public final class DeskMain extends Application {
             if (store.bible() == 0) {
                 DeskBible.importFile(store, DeskSelfTest.myBible(DeskStore.folder("exemplo")), "Exemplo (teste)", () -> false);
                 bible.book = "Génesis"; bible.chapter = 1;
+                // 5.80: a few example verses (written for the screenshots) so Temas bíblicos shows words
+                long b = store.bible(); String[][] demo = {{"Salmos 92:1", "Bom é dar graças ao Senhor e cantar ao seu nome (exemplo)."}, {"Salmos 92:2", "Anunciar de manhã a sua bondade e de noite a sua fidelidade (exemplo)."}, {"Colossenses 3:15", "Que a paz de Cristo guie o coração; e sede agradecidos (exemplo)."}, {"Salmos 50:23", "Quem oferece louvor e gratidão honra a Deus (exemplo)."}};
+                for (String[] v : demo) { BibleReferences.Reference r = BibleReferences.lookup(v[0]); store.update("INSERT OR REPLACE INTO verses(bible,book,chapter,verse,text) VALUES(?,?,?,?,?)", b, r.book, r.chapter, r.verse, v[1]); }
             }
             demoBook = new java.io.File(DeskStore.home(), "O caminho da fé.txt");
             if (!demoBook.isFile()) {
@@ -207,6 +210,7 @@ public final class DeskMain extends Application {
         else if (id.equals("studies-courses")) { studies.tab = "Cursos"; open("studies"); studies.tab = "Hoje"; }
         else if (id.equals("studies-course")) { List<Object[]> r = studies.rows("SELECT id FROM st_courses ORDER BY id LIMIT 1"); if (!r.isEmpty()) studies.course = ((Number) r.get(0)[0]).longValue(); open("studies"); studies.course = 0; }
         else if (id.equals("studies-subject")) { List<Object[]> r = studies.rows("SELECT id FROM st_subjects ORDER BY id LIMIT 1"); if (!r.isEmpty()) { studies.subject = ((Number) r.get(0)[0]).longValue(); studies.subjectTab = "Cartões"; } open("studies"); studies.subject = 0; }
+        else if (id.equals("topics")) { topics.chosen = BibleTopics.named("Agradecimento"); open("topics"); }
         else if (id.equals("ai")) { ai.tab = "Perguntar"; open("ai"); }
         else if (id.equals("ai-plan")) { ai.tab = "Plano de estudo"; open("ai"); ai.tab = "Perguntar"; }
         else if (id.equals("music-player")) { List<DeskLibrary.Track> t = DeskLibrary.tracks(store, DeskLibrary.AUDIO, "", new ArrayList<>(), "title", 20); media.queue.clear(); media.queue.addAll(t); media.index = t.isEmpty() ? -1 : 0; if (!t.isEmpty()) { media.now.setText(t.get(0).title); media.who.setText(t.get(0).artist + " · " + t.get(0).album); } media.shuffle = true; media.repeat = 1; media.lyricsOpen = true; media.show("[00:05.00] Grande é o Senhor\n[00:09.50] e mui digno de louvor\n[00:14.00] na cidade do nosso Deus"); open("music"); }
@@ -234,6 +238,7 @@ public final class DeskMain extends Application {
             case "bible": view = bible.view(); break;
             case "study": view = study.view(); break;
             case "game": view = study.game(); break;
+            case "topics": view = topics.view(); id = "study"; break;
             case "notes": view = notes.view(); break;
             case "reader": view = reader.view(); break;
             case "files": view = files.view(); break;

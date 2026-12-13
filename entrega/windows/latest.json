@@ -1,10 +1,10 @@
 {
-  "versionCode": 5010600,
-  "versionName": "5.79.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.79.0-app.zip",
-  "sha256": "b1c338a82762b9d5dad24e8ebd3f57d2bace460319b6b2a11373300700f823f7",
-  "bytes": 9510574,
+  "versionCode": 5010700,
+  "versionName": "5.80.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.80.0-app.zip",
+  "sha256": "4980b0b7953e50ad22477e2ac255d27547135b734ed4a18cbd82eef356876823",
+  "bytes": 9530955,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Polish do design: tabela de Ficheiros limpa, selecção com contorno, botões da mesma altura, foco na cor do tema, ícones na barra das notas. Mesmo número que o Android 5.79.0."
+  "notes": "Temas bíblicos no Estudo bíblico: 98 temas e 1069 passagens com as palavras da sua Bíblia. Mesmo número que o Android 5.80.0."
 }
