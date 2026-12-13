@@ -258,8 +258,9 @@ public final class NotepadActivity extends Activity {
     String when(long t) { return android.text.format.DateUtils.isToday(t) ? DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(t)) : new SimpleDateFormat("dd/MM", Locale.ROOT).format(new Date(t)); }
     String preview(NotepadStore.Note n) {
         if (n.locked) return tr("Nota bloqueada");
-        String p = NotepadText.plain(n.body).replaceAll("\\s+", " ").trim();
-        String t = n.shownTitle(); if (n.title.trim().isEmpty() && p.startsWith(t)) p = p.substring(t.length()).trim();
+        // polish: lines joined with " · " and the task boxes left out (they showed as ☐ ☑ in the list)
+        String p = NotepadText.plain(n.body).replaceAll("(?m)^[☐☑]\\s*", "").replaceAll("\\s*\\n+\\s*", " · ").replaceAll("\\s+", " ").trim();
+        String t = n.shownTitle(); if (n.title.trim().isEmpty() && p.startsWith(t)) p = p.substring(t.length()).replaceFirst("^\\s*·\\s*", "").trim();
         return p;
     }
     /** Small icons for what a note holds: tasks done/total, passages, pictures, recordings, reminder, lock. */
@@ -296,6 +297,14 @@ public final class NotepadActivity extends Activity {
         r.addView(second); r.addView(folderLine(n));
         bind(r, n); return r;
     }
+    /** polish: a drawn check box (rounded square, filled with a tick when done) instead of the ☐ ☑ characters. */
+    View taskBox(boolean done) {
+        FrameLayout f = new FrameLayout(this); FrameLayout box = new FrameLayout(this);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setCornerRadius(dp(6)); g.setColor(done ? s.p.accent : 0); g.setStroke(dp(2), done ? s.p.accent : s.p.muted); box.setBackground(g);
+        if (done) box.addView(new Icons(this, "check", s.p.onAccent), new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        f.addView(box, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.START | Gravity.TOP)); ((FrameLayout.LayoutParams) box.getLayoutParams()).topMargin = dp(1);
+        f.setClickable(true); return f;
+    }
     int tint(NotepadStore.Note n) { return n.color == 0 ? s.p.surface : blend(s.p.surface, n.color, s.p.light ? .5f : .22f); }
     View card(NotepadStore.Note n) {
         LinearLayout c = s.column(); c.setBackground(s.round(tint(n), 22)); c.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -316,11 +325,10 @@ public final class NotepadActivity extends Activity {
         Bitmap thumb = firstImage(n); if (thumb != null) { ImageView iv = new ImageView(this); iv.setImageBitmap(thumb); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setClipToOutline(true); iv.setBackground(s.round(s.p.tint, 10)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(80)); lp.topMargin = dp(8); c.addView(iv, lp); }
         LinearLayout foot = s.row(); foot.setPadding(0, dp(10), 0, 0); foot.addView(chip(when(n.updated))); View m = markRow(n); if (m != null) { m.setPadding(dp(6), 0, 0, 0); foot.addView(m); } c.addView(foot);
         f.addView(c, new FrameLayout.LayoutParams(-1, -2));
-        if (n.pinned) { View ribbon = new Ribbon(this, s.p.accent); f.addView(ribbon, new FrameLayout.LayoutParams(dp(18), dp(24), Gravity.TOP | Gravity.END)); ((FrameLayout.LayoutParams) ribbon.getLayoutParams()).rightMargin = dp(14); }
+        if (n.pinned) { View pin = NoteIcons.of(this, "pin", s.p.accent); FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP | Gravity.END); lp.rightMargin = dp(12); lp.topMargin = dp(14); f.addView(pin, lp); } // polish: the same pin as in the other views
         bind(f, n); return f;
     }
     Bitmap firstImage(NotepadStore.Note n) { if (n.locked) return null; for (NotepadDoc.Block b : NotepadDoc.parse(n.body)) if (b.kind.equals("image")) return NotepadRender.bitmap(this, b.ref, dp(160)); return null; }
-    static final class Ribbon extends View { final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); Ribbon(Context c, int color) { super(c); p.setColor(color); } @Override protected void onDraw(Canvas c) { float w = getWidth(), h = getHeight(); Path path = new Path(); path.moveTo(0, 0); path.lineTo(w, 0); path.lineTo(w, h); path.lineTo(w / 2, h * .75f); path.lineTo(0, h); path.close(); c.drawPath(path, p); } }
     static int blend(int a, int b, float t) { return Color.rgb((int) (Color.red(a) + (Color.red(b) - Color.red(a)) * t), (int) (Color.green(a) + (Color.green(b) - Color.green(a)) * t), (int) (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t)); }
 
     // ---- tasks tab: every task of every note (5.63: with a reminder that rings, sorting and a folding "Concluídas") ----
@@ -358,7 +366,7 @@ public final class NotepadActivity extends Activity {
         List<Task> all = tasks(); List<View> open = new ArrayList<>(), done = new ArrayList<>();
         for (Task task : all) {
             LinearLayout r = s.row(); r.setPadding(dp(4), dp(10), dp(4), dp(10)); r.setGravity(Gravity.TOP);
-            TextView box = s.text(task.done ? "☑" : "☐", 22, s.p.accent, false); box.setContentDescription(tr(task.done ? "Desmarcar" : "Marcar como feita")); box.setOnClickListener(v -> toggleTask(task)); r.addView(box, new LinearLayout.LayoutParams(dp(36), -2));
+            View box = taskBox(task.done); box.setContentDescription(tr(task.done ? "Desmarcar" : "Marcar como feita")); box.setOnClickListener(v -> toggleTask(task)); r.addView(box, new LinearLayout.LayoutParams(dp(40), dp(32)));
             LinearLayout col = s.column(); TextView t = s.text(task.text, 16, task.done ? s.p.muted : s.p.ink, false); if (task.done) t.setPaintFlags(t.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG); col.addView(t);
             if (task.alarm != null && !task.done) {
                 LinearLayout when = s.row(); when.setPadding(0, dp(3), 0, dp(1));

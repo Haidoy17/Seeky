@@ -259,15 +259,14 @@ final class Highlights {
     static LinearLayout quote(Screens s,Entry e,int maxLines,float size){
         int color=color(e.kind);
         LinearLayout card=new LinearLayout(s.a);card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setBackground(s.round(blend(s.p.surface,color,s.p.light?.22f:.13f),16));
-        View bar=new View(s.a);bar.setBackground(s.round(color,3));
-        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(s.dp(5),-1);bp.setMargins(s.dp(10),s.dp(12),0,s.dp(12));card.addView(bar,bp);
+        // polish: the mark's colour as a soft tint with a thin outline all round (no bar down one side)
+        android.graphics.drawable.GradientDrawable bg=s.round(blend(s.p.surface,color,s.p.light?.22f:.13f),16);bg.setStroke(Math.max(1,s.dp(1)),(color&0x00ffffff)|0x88000000);card.setBackground(bg);
         TextView text=new TextView(s.a);text.setText(e.text);text.setTextSize(size);text.setTextColor(s.p.ink);text.setTypeface(android.graphics.Typeface.SERIF);text.setLineSpacing(s.dp(3),1.1f);
         String st=style(e.kind);
         if(st.equals("underline")||st.equals("squiggle")){text.setPaintFlags(text.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);}
         if(st.equals("strike")){text.setPaintFlags(text.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);}
         if(maxLines>0){text.setMaxLines(maxLines);text.setEllipsize(TextUtils.TruncateAt.END);}else text.setTextIsSelectable(true);
-        text.setPadding(s.dp(12),s.dp(12),s.dp(14),s.dp(12));
+        text.setPadding(s.dp(16),s.dp(12),s.dp(16),s.dp(12));
         card.addView(text,new LinearLayout.LayoutParams(0,-2,1));
         return card;
     }

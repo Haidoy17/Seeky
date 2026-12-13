@@ -59,7 +59,7 @@ final class Icons extends View {
             case "course":line(canvas,2,9,12,4,22,9,12,14,2,9);line(canvas,6,11,6,17,12,20,18,17,18,11);line(canvas,22,9,22,17);break;
             case "flash":line(canvas,14,2,5,14,11,14,10,22,20,9,14,9,14,2);break;
             case "play":line(canvas,8,4,20,12,8,20,8,4);break;
-            case "pause":line(canvas,8,5,8,19);line(canvas,16,5,16,19);break;
+            case "pause":canvas.drawRoundRect(6.5f,4.5f,10.5f,19.5f,1.6f,1.6f,p);canvas.drawRoundRect(13.5f,4.5f,17.5f,19.5f,1.6f,1.6f,p);break; // polish: two rounded bars (two thin lines read as "| |")
             case "globe":canvas.drawCircle(12,12,9,p);canvas.drawOval(8,3,16,21,p);line(canvas,3,12,21,12);break;
             case "palette":canvas.drawCircle(12,12,9,p);canvas.drawCircle(8,8,1,p);canvas.drawCircle(15,7,1,p);canvas.drawCircle(17,13,1,p);canvas.drawCircle(8,15,1,p);break;
             case "account":canvas.drawCircle(12,8,4,p);canvas.drawArc(3,13,21,27,180,180,false,p);break;

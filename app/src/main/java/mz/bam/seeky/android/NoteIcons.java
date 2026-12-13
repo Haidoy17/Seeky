@@ -51,7 +51,8 @@ final class NoteIcons extends View {
             case "cards": rr(c, 3.5f, 4, 20.5f, 11, 2.5f, true); rr(c, 3.5f, 13.5f, 20.5f, 20.5f, 2.5f, true); break;
             case "grid": rr(c, 3.5f, 3.5f, 10.8f, 10.8f, 2.2f, true); rr(c, 13.2f, 3.5f, 20.5f, 10.8f, 2.2f, true); rr(c, 3.5f, 13.2f, 10.8f, 20.5f, 2.2f, true); rr(c, 13.2f, 13.2f, 20.5f, 20.5f, 2.2f, true); break;
             case "search": line.setStrokeWidth(1.9f); c.drawCircle(10.5f, 10.5f, 6.3f, fill); c.drawCircle(10.5f, 10.5f, 6.3f, line); ln(c, 15.3f, 15.3f, 20, 20); break;
-            case "templates": rr(c, 8.5f, 3, 20, 16, 2, false); rr(c, 4, 7.5f, 15.5f, 21, 2, true); ln(c, 7, 12, 12.5f, 12, 7, 15, 12.5f, 15, 7, 18, 10.5f, 18); break;
+            // polish: a page with a ready-made layout (it looked like the copy icon)
+            case "templates": rr(c, 4.5f, 3, 19.5f, 21, 2.5f, false); rr(c, 7.5f, 6, 16.5f, 10.5f, 1.2f, true); ln(c, 7.5f, 14, 16.5f, 14, 7.5f, 17.5f, 13, 17.5f); break;
             case "compose": path.moveTo(12, 4.5f); path.lineTo(6.5f, 4.5f); path.quadTo(4, 4.5f, 4, 7); path.lineTo(4, 17.5f); path.quadTo(4, 20, 6.5f, 20); path.lineTo(17, 20); path.quadTo(19.5f, 20, 19.5f, 17.5f); path.lineTo(19.5f, 12); c.drawPath(path, line);
                 path.reset(); path.moveTo(18.3f, 3.2f); path.lineTo(20.8f, 5.7f); path.lineTo(12.5f, 14); path.lineTo(9.3f, 14.7f); path.lineTo(10, 11.5f); path.close(); c.drawPath(path, fill); c.drawPath(path, line); break;
             case "sparkle": star(path, 10, 13, 8, 1.6f); c.drawPath(path, fill); c.drawPath(path, line); path.reset(); star(path, 18.5f, 5, 3.2f, .7f); c.drawPath(path, solid); dot(c, 19.5f, 17.5f, 1.2f); break;
@@ -85,15 +86,15 @@ final class NoteIcons extends View {
             case "outdent": ln(c, 4, 5, 20, 5, 11, 10, 20, 10, 11, 14, 20, 14, 4, 19, 20, 19); path.moveTo(7.5f, 9); path.lineTo(4, 12); path.lineTo(7.5f, 15); path.close(); c.drawPath(path, solid); break;
             case "quote": for (int k = 0; k < 2; k++) { float x = 4 + k * 9; r.set(x, 7, x + 6, 13); c.drawOval(r, solid); path.reset(); path.moveTo(x + 6, 10); path.quadTo(x + 6, 16.5f, x + 1, 18); c.drawPath(path, line); } break;
             case "marker": path.moveTo(14.5f, 3.5f); path.lineTo(20.5f, 9.5f); path.lineTo(12, 18); path.lineTo(6, 12); path.close(); c.drawPath(path, fill); c.drawPath(path, line); path.reset(); path.moveTo(6, 12); path.lineTo(3.5f, 18); path.lineTo(7, 18.5f); path.lineTo(12, 18); c.drawPath(path, line); r.set(3, 20.2f, 21, 21.8f); c.drawRoundRect(r, .8f, .8f, solid); break;
-            case "rule": dot(c, 4, 12, 1.4f); ln(c, 7.5f, 12, 16.5f, 12); dot(c, 20, 12, 1.4f); line.setAlpha(110); ln(c, 6, 6.5f, 18, 6.5f, 6, 17.5f, 18, 17.5f); line.setAlpha(255); break;
+            // polish: a dividing line between two paragraphs (the dots looked like a menu)
+            case "rule": line.setAlpha(110); ln(c, 5, 5.5f, 19, 5.5f, 5, 8.5f, 14, 8.5f, 5, 15.5f, 19, 15.5f, 5, 18.5f, 14, 18.5f); line.setAlpha(255); line.setStrokeWidth(2.2f); ln(c, 3, 12, 21, 12); break;
             case "bullets": for (int i = 0; i < 3; i++) { float y = 6 + i * 6; dot(c, 5, y, 1.7f); ln(c, 9.5f, y, 20.5f, y); } break;
             case "numbers": {
                 Paint t = new Paint(Paint.ANTI_ALIAS_FLAG); t.setColor(color); t.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)); t.setTextSize(6.2f); t.setTextAlign(Paint.Align.CENTER);
                 for (int i = 0; i < 3; i++) { float y = 6 + i * 6; c.drawText(String.valueOf(i + 1), 5, y + 2.2f, t); ln(c, 9.5f, y, 20.5f, y); } break;
             }
-            case "nocolor": {
-                Paint t = new Paint(Paint.ANTI_ALIAS_FLAG); t.setColor(color); t.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)); t.setTextSize(15); t.setTextAlign(Paint.Align.CENTER);
-                c.drawText("A", 12, 16.5f, t); r.set(4, 19, 20, 21.6f); c.drawRoundRect(r, 1, 1, fill); line.setStrokeWidth(2f); ln(c, 4.5f, 20.5f, 19.5f, 3.5f); break;
+            case "nocolor": { // polish: an empty colour swatch, crossed out ("sem cor")
+                c.drawCircle(12, 12, 8, fill); c.drawCircle(12, 12, 8, line); line.setStrokeWidth(2f); ln(c, 6.3f, 17.7f, 17.7f, 6.3f); break;
             }
             default: break;
         }

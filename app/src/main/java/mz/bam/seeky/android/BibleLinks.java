@@ -245,10 +245,10 @@ final class BibleLinks {
         void build(){
             LinearLayout root=new LinearLayout(a);root.setOrientation(LinearLayout.VERTICAL);
             versions=new LinearLayout(a);versions.setGravity(Gravity.CENTER_VERTICAL);
-            HorizontalScrollView versionScroll=new HorizontalScrollView(a);versionScroll.setHorizontalScrollBarEnabled(false);versionScroll.addView(versions);
+            HorizontalScrollView versionScroll=PlusUi.fade(new HorizontalScrollView(a));versionScroll.setHorizontalScrollBarEnabled(false);versionScroll.addView(versions);
             LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(-1,-2);vp.bottomMargin=dp(8);root.addView(versionScroll,vp);
             LinearLayout actions=new LinearLayout(a);actions.setGravity(Gravity.CENTER_VERTICAL);
-            HorizontalScrollView actionScroll=new HorizontalScrollView(a);actionScroll.setHorizontalScrollBarEnabled(false);actionScroll.addView(actions);
+            HorizontalScrollView actionScroll=PlusUi.fade(new HorizontalScrollView(a));actionScroll.setHorizontalScrollBarEnabled(false);actionScroll.addView(actions);
             root.addView(actionScroll,new LinearLayout.LayoutParams(-1,-2));
             chip(actions,"book","Ler na Bíblia",false,()->{if(dialog!=null)dialog.dismiss();BibleReaderActivity.open(a,ref.book,whole?chapter:(ref.ranges.isEmpty()?ref.chapter:ref.ranges.get(0)[0]),ref.explicit&&!ref.ranges.isEmpty()?ref.ranges.get(0)[1]:0);});
             chip(actions,"copy","Copiar",false,this::copy);

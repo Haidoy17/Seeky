@@ -332,7 +332,7 @@ public final class ScanActivity extends Activity {
     LinearLayout adjustments;
 
     void buildEditTools() {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        HorizontalScrollView scroll = PlusUi.fade(new HorizontalScrollView(this));
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout strip = new LinearLayout(this);
         strip.setPadding(dp(10), dp(6), dp(10), dp(4));

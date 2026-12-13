@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.80", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.81", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("note", "Polish completo do Android", "Bloco de notas: tabelas desenhadas a sério, caixas de tarefa desenhadas, o mesmo alfinete em todas as vistas, pré-visualizações sem ☐ ☑ e ícones novos para modelos, linha divisória e sem cor. Em toda a app: filas de botões que se esbatem nas pontas, botão de pausa mais claro, marcações sem barra lateral e a acção principal dos Estudos em destaque", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.80");
         panel.action("book", "Temas bíblicos", "No Estudo bíblico, 98 temas (Agradecimento, Ansiedade, Fé, Perdão, Família…) com mais de mil passagens: escolha um tema e leia todas as passagens que falam dele, na sua Bíblia, para copiar, partilhar, decorar ou abrir o capítulo. Também no computador", false, () -> BibleStudyActivity.open(a));
         panel.action("star", "Android mais acabado", "Tarefas concluídas com seta desenhada, a etiqueta Catálogo local só aparece quando há algo a dizer, e o Estudo bíblico com ícone em vez de emoji", false, () -> NotepadActivity.open(a));
         panel.section("Da 5.79");

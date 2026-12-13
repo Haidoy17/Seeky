@@ -189,7 +189,7 @@ public final class LibraryActivity extends Activity {
         sp.setMargins(dp(14), dp(6), dp(14), dp(2));
         root.addView(search, sp);
 
-        HorizontalScrollView ts = new HorizontalScrollView(this);
+        HorizontalScrollView ts = PlusUi.fade(new HorizontalScrollView(this));
         ts.setHorizontalScrollBarEnabled(false);
         tabs = new LinearLayout(this);
         tabs.setPadding(dp(12), dp(8), dp(12), dp(6));

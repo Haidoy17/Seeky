@@ -54,7 +54,7 @@ final class Screens {
         c.setContentDescription(AppLanguage.text(a,label));c.setOnClickListener(v->action.run());Motion.touch(c);return c;
     }
     LinearLayout chips(){return row();}
-    HorizontalScrollView scroller(LinearLayout row){HorizontalScrollView h=new HorizontalScrollView(a);h.setHorizontalScrollBarEnabled(false);h.addView(row);return h;}
+    HorizontalScrollView scroller(LinearLayout row){HorizontalScrollView h=PlusUi.fade(new HorizontalScrollView(a));h.setHorizontalScrollBarEnabled(false);h.addView(row);return h;}
     void addChip(LinearLayout row,View chip){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.rightMargin=dp(8);row.addView(chip,lp);}
     /** Icon tile, title and subtitle in one tappable row. */
     LinearLayout entry(String icon,String title,String subtitle,Runnable action){

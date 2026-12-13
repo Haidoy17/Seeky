@@ -1,5 +1,22 @@
 # Registo de alterações
 
+## 5.81.0 — 2026-12-13 (Android; Windows só o número)
+
+- **Android: polish completo do design.**
+  - Bloco de notas:
+    - as tabelas aparecem desenhadas a sério no modo de leitura (células, linhas e cabeçalho com cor), em vez de
+      caracteres «│» em letra fixa;
+    - em Tarefas, caixas de marcar desenhadas (quadrado arredondado, com visto quando feita) em vez de ☐ ☑;
+    - na grelha, o mesmo alfinete das outras vistas para as notas fixadas (era uma fita);
+    - as pré-visualizações das notas juntam as linhas com «·» e deixam de mostrar ☐ ☑;
+    - ícones redesenhados: Modelos (parecia o de copiar), Linha divisória (parecia um menu) e Sem cor.
+  - Em toda a app, as filas de botões que deslizam na horizontal esbatem-se nas pontas em vez de cortarem um
+    botão a meio (passagens, Decorar, Flash, música, leitor, digitalizador, editor de fotos…).
+  - O ícone de pausa passou a duas barras arredondadas (duas linhas finas pareciam «| |»).
+  - As minhas marcações: a citação tem a cor da marcação em fundo e contorno, sem a barra de um lado.
+  - Estudos: em «O seu estudo de hoje» e nos outros cartões de estudo, a primeira acção (Rever agora…) fica em
+    destaque, preenchida.
+
 ## 5.80.0 — 2026-12-13 (Android e Windows)
 
 - **Temas bíblicos (Android e Windows).** No Estudo bíblico há agora 98 temas (Agradecimento, Ajuda, Alegria,

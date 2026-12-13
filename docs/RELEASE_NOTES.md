@@ -1,3 +1,7 @@
+## Seeky 5.81.0
+
+- Android: polish completo do design (bloco de notas com tabelas e caixas desenhadas, ícones novos, filas de botões esbatidas, pausa mais clara, marcações sem barra lateral).
+
 ## Seeky 5.80.0
 
 - Android e Windows: Temas bíblicos no Estudo bíblico (98 temas, 1069 passagens, com as palavras da sua Bíblia).

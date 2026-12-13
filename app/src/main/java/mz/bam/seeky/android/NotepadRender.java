@@ -188,6 +188,34 @@ final class NotepadRender {
 
     // ---------------------------------------------------------------- reading view and PDF
     /** Clean text of a note: marks become styles. {@code actions} null for the PDF (no taps). */
+    /** One row of a note's table, drawn as cells of equal width with lines round them; the first row is the header. */
+    static final class TableRow extends ReplacementSpan {
+        final List<String> cells; final int cols, width, ink, line, head; final boolean header, last;
+        TableRow(List<String> cells, int cols, boolean header, boolean last, int width, int ink, int muted, int accent) {
+            this.cells = cells; this.cols = Math.max(1, cols); this.header = header; this.last = last; this.width = Math.max(200, width); this.ink = ink;
+            this.line = (muted & 0x00ffffff) | 0x66000000; this.head = (accent & 0x00ffffff) | 0x22000000;
+        }
+        int rowHeight(Paint p) { return Math.round(p.getTextSize() * 2.2f); }
+        @Override public int getSize(Paint p, CharSequence t, int start, int end, Paint.FontMetricsInt fm) {
+            if (fm != null) { int h = rowHeight(p); fm.ascent = fm.top = -h + Math.round(p.getTextSize() * 0.3f); fm.descent = fm.bottom = Math.round(p.getTextSize() * 0.3f); }
+            return width;
+        }
+        @Override public void draw(Canvas c, CharSequence t, int start, int end, float x, int top, int y, int bottom, Paint p) {
+            Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+            stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(Math.max(1f, p.getTextSize() / 16f)); stroke.setColor(line);
+            float l = x + stroke.getStrokeWidth(), r = x + width - stroke.getStrokeWidth(), tp = top, bt = bottom, cw = (r - l) / cols;
+            if (header) { fill.setColor(head); c.drawRect(l, tp, r, bt, fill); }
+            c.drawLine(l, tp, r, tp, stroke); if (last) c.drawLine(l, bt, r, bt, stroke);
+            for (int k = 0; k <= cols; k++) c.drawLine(l + k * cw, tp, l + k * cw, bt, stroke);
+            TextPaint tp2 = new TextPaint(p); tp2.setColor(ink); tp2.setFakeBoldText(header); float pad = p.getTextSize() * 0.5f;
+            float base = (tp + bt) / 2f - (tp2.descent() + tp2.ascent()) / 2f;
+            for (int k = 0; k < cols; k++) {
+                String cell = k < cells.size() ? cells.get(k) : "";
+                CharSequence fit = TextUtils.ellipsize(cell, tp2, cw - 2 * pad, TextUtils.TruncateAt.END);
+                c.drawText(fit, 0, fit.length(), l + k * cw + pad, base, tp2);
+            }
+        }
+    }
     static SpannableStringBuilder render(Context c, String body, int ink, int muted, int accent, float unit, int imageWidth, Actions actions) {
         SpannableStringBuilder out = new SpannableStringBuilder();
         List<NotepadDoc.Block> blocks = NotepadDoc.parse(body);
@@ -214,15 +242,14 @@ final class NotepadRender {
                     int[] width = new int[cols];
                     List<List<String>> plain = new ArrayList<>();
                     for (List<String> r : b.rows) { List<String> pr = new ArrayList<>(); for (int k = 0; k < cols; k++) { String t = k < r.size() ? NotepadText.strip(r.get(k)) : ""; pr.add(t); width[k] = Math.max(width[k], t.length()); } plain.add(pr); }
+                    // polish: a drawn table (cells, lines and a tinted header row) instead of "│" characters in monospace;
+                    // the words stay in the text underneath, for copying and screen readers.
                     for (int r = 0; r < plain.size(); r++) {
                         if (r > 0) out.append('\n');
                         int rs = out.length();
-                        StringBuilder row = new StringBuilder();
-                        for (int k = 0; k < cols; k++) { String t = plain.get(r).get(k); row.append(k == 0 ? "│ " : " │ ").append(t); for (int pad = t.length(); pad < width[k]; pad++) row.append(' '); }
-                        out.append(row).append(" │");
-                        if (r == 0) out.setSpan(new StyleSpan(Typeface.BOLD), rs, out.length(), 33);
+                        out.append(String.join(" | ", plain.get(r)).trim().isEmpty() ? " " : String.join(" | ", plain.get(r)));
+                        out.setSpan(new TableRow(plain.get(r), cols, r == 0, r == plain.size() - 1, imageWidth, ink, muted, accent), rs, out.length(), 33);
                     }
-                    out.setSpan(new TypefaceSpan("monospace"), start, out.length(), 33); out.setSpan(new RelativeSizeSpan(.88f), start, out.length(), 33);
                     break;
                 }
                 default: {
