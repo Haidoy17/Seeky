@@ -636,6 +636,12 @@ public final class NotepadActivity extends Activity {
         // 5.62: no second look ("Ver / editar"): the note is written in its final form.
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(48), dp(48)); mp.leftMargin = dp(8);
         top.addView(circle("more", "Mais opções", this::editorMenu), mp);
+        // 5.83: while writing, a round ✓ accepts and keeps everything written (keyboard away, note saved);
+        // a double touch on the page writes again
+        FrameLayout done = new FrameLayout(this); done.setBackground(s.round(s.p.accent, 26)); done.setElevation(dp(3));
+        done.addView(new Icons(this, "check", s.p.onAccent), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
+        done.setContentDescription(tr("Concluir e guardar")); done.setOnClickListener(v -> finishTyping()); Motion.touch(done);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(52), dp(52)); dlp.leftMargin = dp(10); top.addView(done, dlp); doneButton = done;
         editorRoot.addView(top);
         editorScroll = new ScrollView(this); editorScroll.setFillViewport(true);
         LinearLayout page = s.column(); page.setPadding(dp(20), dp(6), dp(20), dp(24)); editorScroll.addView(page);
@@ -646,6 +652,7 @@ public final class NotepadActivity extends Activity {
         contextRow = new UiFlow(this, dp(6), dp(6)); LinearLayout.LayoutParams crp = new LinearLayout.LayoutParams(-1, -2); crp.topMargin = dp(8); crp.bottomMargin = dp(6); page.addView(contextRow, crp);
         title = new EditText(this); title.setHint(tr("Título")); title.setText(n.title); title.setTextSize(28); title.setTypeface(ThemeStyle.BOLD); title.setTextColor(ink); title.setHintTextColor((muted & 0xffffff) | 0xaa000000); title.setBackground(null); title.setPadding(0, dp(8), 0, dp(4));
         title.addTextChangedListener(new SimpleWatcher(t -> changed()));
+        title.setOnFocusChangeListener((v, focused) -> showDone());
         page.addView(title);
         body = new NoteField(this); body.setText(NotepadText.clean(n.body)); body.setHint(tr("Escreva aqui… Passagens como João 3:16 são reconhecidas.")); body.setGravity(Gravity.TOP); body.setMinLines(12); body.setTextSize(17); body.setTextColor(ink); body.setHintTextColor((muted & 0xffffff) | 0xaa000000);
         body.setPadding(0, dp(6), 0, dp(40)); body.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -656,7 +663,7 @@ public final class NotepadActivity extends Activity {
         final float[] down = new float[2];
         // 5.65: an existing note opens to be read and worked on (select, format, tick) without the keyboard;
         // a double touch anywhere starts writing there.
-        typing = n.id == 0 && n.body.trim().isEmpty(); body.setShowSoftInputOnFocus(typing);
+        typing = n.id == 0 && n.body.trim().isEmpty(); body.setShowSoftInputOnFocus(typing); showDone();
         final android.view.GestureDetector taps = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDoubleTap(android.view.MotionEvent e) { if (!typing) { startTyping(body.getOffsetForPosition(e.getX(), e.getY())); return true; } return false; }
         });
@@ -695,8 +702,20 @@ public final class NotepadActivity extends Activity {
         typing = true; body.setShowSoftInputOnFocus(true); body.requestFocus();
         body.setSelection(Math.max(0, Math.min(at, body.length())));
         InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(body, InputMethodManager.SHOW_IMPLICIT);
+        showDone();
     }
-    void stopTyping() { typing = false; if (body != null) { body.setShowSoftInputOnFocus(false); hideKeyboard(); } }
+    View doneButton;
+    /** The ✓ shows only while something is being written (the text or the title). */
+    void showDone() { if (doneButton != null) doneButton.setVisibility(typing || (title != null && title.hasFocus()) ? View.VISIBLE : View.GONE); }
+    /** ✓: everything written is kept (saved now), the keyboard goes away and the note is read; double touch to write again. */
+    void finishTyping() {
+        dirty = true; saveNow(); stopTyping();
+        if (title != null) title.clearFocus(); if (body != null) body.clearFocus(); if (editorRoot != null) { editorRoot.setFocusableInTouchMode(true); editorRoot.requestFocus(); }
+        showDone();
+        android.content.SharedPreferences pr = getSharedPreferences("notepad", 0); int told = pr.getInt("done_hint", 0); // the hint the first 3 times only
+        if (told < 3) { pr.edit().putInt("done_hint", told + 1).apply(); toast("Guardado. Toque duas vezes no texto para voltar a escrever."); }
+    }
+    void stopTyping() { typing = false; if (body != null) { body.setShowSoftInputOnFocus(false); hideKeyboard(); } showDone(); }
     void hideKeyboard() { InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE); if (im != null && body != null) im.hideSoftInputFromWindow(body.getWindowToken(), 0); }
     /** 5.65 · More in the bar over a selection: formats, colour, quote, task, list, passage, look up, read aloud, to-do. */
     android.view.ActionMode.Callback selectionBar() {

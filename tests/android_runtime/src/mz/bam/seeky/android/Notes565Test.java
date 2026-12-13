@@ -37,7 +37,15 @@ public class Notes565Test {
         List<String> items=new ArrayList<>();for(int i=0;i<menu.size();i++)items.add(menu.getItem(i).getTitle().toString());
         assertTrue(items.toString(),items.containsAll(Arrays.asList("Negrito","Itálico","Sublinhar","Realçar","Cor…","Citação","Tarefa","Encontrar passagem","Ler em voz alta","Criar tarefa")));
         // a double touch writes
+        assertEquals("a ler: sem o botão ✓",View.GONE,a.doneButton.getVisibility());
         a.startTyping(3);assertTrue(a.typing);assertTrue(a.body.getShowSoftInputOnFocus());assertEquals(3,a.body.getSelectionStart());
+        assertEquals("a escrever: o ✓ aparece",View.VISIBLE,a.doneButton.getVisibility());
+        // 5.83: ✓ keeps everything written and goes back to reading; a double touch writes again
+        a.body.getText().append(" Amém.");a.doneButton.performClick();drain(a);
+        assertFalse(a.typing);assertFalse(a.body.getShowSoftInputOnFocus());assertEquals(View.GONE,a.doneButton.getVisibility());
+        assertTrue(NotepadStore.load(app,id).body,NotepadStore.load(app,id).body.endsWith("Amém."));
+        { android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(360,200,android.graphics.Bitmap.Config.ARGB_8888);a.startTyping(0);View top=(View)a.doneButton.getParent();View root=a.getWindow().getDecorView();root.measure(View.MeasureSpec.makeMeasureSpec(360,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(800,View.MeasureSpec.EXACTLY));root.layout(0,0,360,800);top.draw(new android.graphics.Canvas(b));
+          try(java.io.FileOutputStream out=new java.io.FileOutputStream(System.getProperty("seeky.screenshot")+"-5830-concluir.png")){b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);} }
         a.stopTyping();assertFalse(a.typing);
     }
 

@@ -1,8 +1,8 @@
 {
-  "versionCode": 5010900,
-  "versionName": "5.82.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.82.0.apk",
-  "sha256": "3903a3cec721a9869076d9b19b6c2e8824c1853101f1ec925708efb194bce3a9",
-  "bytes": 14121027,
-  "notes": "Consultar passagem rápida e sem internet, no botão Flash e no Bloco de notas, com Guardar na nota em uso; cabeçalho da nota e passagens na nota mais cuidados."
+  "versionCode": 5011000,
+  "versionName": "5.83.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.83.0.apk",
+  "sha256": "e4168f752936c3534d75e0326e3e07049b22e4eacf93e0f10ea460152052b669",
+  "bytes": 14122224,
+  "notes": "Bloco de notas: botão ✓ ao escrever para aceitar e guardar; toque duplo para voltar a escrever."
 }
