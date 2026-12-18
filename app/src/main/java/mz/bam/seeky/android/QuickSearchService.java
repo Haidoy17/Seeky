@@ -51,7 +51,7 @@ public final class QuickSearchService extends Service {
     @Override public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);db=new Catalog(getApplicationContext());prefs=getSharedPreferences("seeky",0);instance=this;colors();prefs.registerOnSharedPreferenceChangeListener(themeListener);CatalogEvents.add(catalogListener);registerReceiver(screenReceiver,new IntentFilter(Intent.ACTION_SCREEN_OFF));}
     @Override public int onStartCommand(Intent i,int flags,int id){
         String action=i==null?MONITOR:i.getAction();
-        if(STOP_ALL.equals(action)){prefs.edit().putBoolean("monitor_enabled",false).putBoolean("float_enabled",false).apply();stopSelf();return START_NOT_STICKY;}
+        if(STOP_ALL.equals(action)){prefs.edit().putBoolean("monitor_enabled",false).putBoolean("float_enabled",false).apply();FlashWatch.cancel(this);stopSelf();return START_NOT_STICKY;}
         if(SHOW.equals(action)){prefs.edit().putBoolean("float_enabled",true).apply();FlashTileService.refresh(this);recovery.succeeded();}
         if(STOP.equals(action)){prefs.edit().putBoolean("float_enabled",false).apply();FlashTileService.refresh(this);serial++;if(signal!=null)signal.cancel();searches.cancel();expanded=false;remove();}
         boolean watch=prefs.getBoolean("monitor_enabled",true)&&StorageAccess.all(this);
@@ -59,6 +59,7 @@ public final class QuickSearchService extends Service {
         if(!watch&&!wantedOverlay){stopSelf();return START_NOT_STICKY;}
         try{
             NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);nm.createNotificationChannel(new NotificationChannel("seeky_float","Detecção e pesquisa Seeky",NotificationManager.IMPORTANCE_LOW));
+            if(overlay&&window==null&&Build.VERSION.SDK_INT>=35)try{bubble();}catch(Exception e){overlayProblem(e);} // 5.85: a visible bubble first, so Android lets a restarted service stay in the foreground
             Notification notification=notification();if(Build.VERSION.SDK_INT>=34)startForeground(NOTIFICATION,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(NOTIFICATION,notification);running=true;prefs.edit().remove("service_warning").apply();
             if(watch&&tracker==null){tracker=new FileTracker(getApplicationContext(),db);tracker.start();monitoring=true;}
             if(!watch&&tracker!=null){tracker.close();tracker=null;monitoring=false;}
@@ -67,7 +68,8 @@ public final class QuickSearchService extends Service {
             if(EXPAND.equals(action)&&overlay&&window!=null&&!expanded)expand();
             if(!overlay&&window!=null)remove();
             updateNotification();handler.removeCallbacks(permissionCheck);handler.postDelayed(permissionCheck,15000);
-        }catch(Exception e){prefs.edit().putString("service_warning",e.toString()).apply();Toast.makeText(this,"O Android impediu a activação do Seeky: "+e.getMessage(),Toast.LENGTH_LONG).show();stopSelf();return START_NOT_STICKY;}
+            FlashWatch.schedule(this); // 5.85: if the phone stops the Seeky, the bubble comes back by itself
+        }catch(Exception e){FlashWatch.schedule(this);prefs.edit().putString("service_warning",e.toString()).apply();Toast.makeText(this,"O Android impediu a activação do Seeky: "+e.getMessage(),Toast.LENGTH_LONG).show();stopSelf();return START_NOT_STICKY;}
         return START_STICKY;
     }
     Notification notification(){

@@ -1,3 +1,7 @@
+## Seeky 5.85.0
+
+- Android: botão Flash flutuante que já não desaparece (vigia e pedido de bateria sem restrições), Bíblia sem tremer ao descer e menu Mais mais simples.
+
 ## Seeky 5.84.0
 
 - Android: leitura de livros e Bíblia sem tremer nem voltar ao topo; o teclado sai ao abrir o painel de formatação das notas.

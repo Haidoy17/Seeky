@@ -1,0 +1,10 @@
+JUnit version 4.13.2
+Time: 132.541
+There was 1 failure:
+1) morePageOffersTheNewFeatures(mz.bam.seeky.android.Presentation5190Test)
+java.lang.AssertionError
+Tests run: 527,  Failures: 1
+
+Correcção: o cartão «Novidades» do Mais ainda dizia 5.84; corrigido e repetido:
+Time: 16.929
+OK (29 tests)

@@ -310,7 +310,9 @@ public class Features5230Test {
         a.tab = "Ferramentas"; a.render(); f.drain();
         String labels = BooksToolsTest.labels(a.shell);
         for (String item : new String[]{"Transferir por Wi-Fi", "Ferramentas de PDF", "Digitalizar documento", "Mapa do armazenamento", "Pasta privada",
-                "Estatísticas e metas de leitura", "Bibliotecas gratuitas", "Vocabulário", "Provas e trabalhos", "Pomodoro"}) assertTrue(item, labels.contains(item));
+                "Estatísticas e metas de leitura", "Provas e trabalhos", "Pomodoro"}) assertTrue(item, labels.contains(item));
+        // 5.85: pouco usadas saem do «Mais» e ficam nas ferramentas de leitura e biblioteca
+        for (String gone : new String[]{"Bibliotecas gratuitas", "Vocabulário", "Equalizador e efeitos", "Widget no ecrã inicial"}) assertFalse(gone, labels.contains(gone));
     }
 
     @Test public void panelsOpenWithTheirMainActions() throws Exception {

@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.84", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.85", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("flash", "Botão Flash sempre presente", "O botão Flash flutuante já não desaparece ao fim de alguns minutos: o Seeky vigia-o e volta a pô-lo sozinho. Para ficar firme, permita que o Seeky funcione sem restrições de bateria (o Seeky pergunta uma vez)", false, () -> FlashSettings.show(a));
+        panel.action("book", "Bíblia sem tremer ao descer", "Ao ler a Bíblia e descer, a barra de cima desliza para fora em vez de desaparecer de repente, e a página já não muda de tamanho debaixo do dedo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
+        panel.action("star", "Menu Mais mais simples", "Saíram do Mais o Equalizador (está na Música), o Widget (em Preferências) e as Bibliotecas gratuitas e o Vocabulário (em Ferramentas de leitura e biblioteca)", false, () -> ToolsActivity.open(a, "home"));
+        panel.section("Da 5.84");
         panel.action("book", "Leitura sem tremer", "Nos livros e na Bíblia, arrastar a página já não a faz tremer nem voltar ao topo, e ao abrir um livro o lugar guardado não puxa a página quando já começou a deslizar", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.action("note", "Teclado sai no painel de formatação", "No Bloco de notas, ao abrir o painel Aa (títulos, cores, listas) o teclado sai para não tapar nada; ao fechar o painel volta para continuar a escrever", false, () -> NotepadActivity.open(a));
         panel.section("Da 5.83");
