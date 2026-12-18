@@ -1,0 +1,6 @@
+Android · pull_request · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/50250997650
+Windows · pull_request · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/50250997680
+Android · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/50250971413
+Windows · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/50250971330
+commit c8ec7bfeec2b07ceec10b8ff46be14c0c0587aae
+Nota: o trabalho build do Windows (push) falhou na 1.ª tentativa por HTTP 429 ao descarregar dependências; repetido com sucesso.
