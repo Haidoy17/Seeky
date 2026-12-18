@@ -50,7 +50,6 @@ public class Cleanup5220Test {
         String labels = BooksToolsTest.labels(a.shell);
         assertTrue(labels.contains("Limpeza e cache"));
         assertTrue(labels.contains("APKs duplicados"));
-        assertTrue(labels.contains("Widget no ecrã inicial"));
     }
 
     @Test public void widgetShortcutsOpenTheRightPlace() throws Exception {

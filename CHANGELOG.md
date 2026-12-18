@@ -1,5 +1,19 @@
 # Registo de alterações
 
+## 5.85.0 — 2026-12-18 (Android; Windows só o número)
+
+- **Android: o botão Flash flutuante já não desaparece.** Telefones que poupam bateria paravam o Seeky em segundo
+  plano e a bolha só voltava ao abrir a app. Agora uma vigia (a cada 15 minutos e depois de reiniciar o telefone)
+  volta a ligar o Flash se estiver ligado nas preferências; no Android 15 a bolha aparece antes de o serviço
+  arrancar, como o sistema exige; ao abrir o Seeky o Flash é retomado; e o Seeky pede uma vez para funcionar sem
+  restrições de bateria («Manter o botão Flash»).
+- **Android: Bíblia sem tremer ao descer.** A barra de cima escondia-se com GONE e a página mudava de altura
+  debaixo do dedo, o que fazia tremer. A barra passa a flutuar por cima do texto e desliza para fora/para dentro
+  só depois de 24 dp de movimento claro num sentido.
+- **Android: menu Mais mais simples.** Saem do Mais: Equalizador e efeitos (continua na Música e no leitor),
+  Widget no ecrã inicial (agora em Preferências), Bibliotecas gratuitas e Vocabulário (agora em Ferramentas de
+  leitura e biblioteca). Nada foi apagado.
+
 ## 5.84.0 — 2026-12-13 (Android; Windows só o número)
 
 - **Android: leitura sem tremer.** Nos livros (EPUB, Word, TXT…) e na Bíblia, arrastar a página fazia-a tremer e
