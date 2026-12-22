@@ -112,7 +112,6 @@ public final class BibleReaderActivity extends Activity {
         LinearLayout head = new LinearLayout(this); head.setOrientation(LinearLayout.VERTICAL); head.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         progress = new View(this); track = new FrameLayout(this); track.addView(progress, new FrameLayout.LayoutParams(0, -1));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, dp(3)); tp.setMargins(dp(18), 0, dp(18), dp(2)); head.addView(track, tp);
-        root.addView(head, new LinearLayout.LayoutParams(-1, -2));
         voiceChip = new TextView(this); voiceChip.setVisibility(View.GONE);
 
         stage = new FrameLayout(this);
@@ -127,15 +126,24 @@ public final class BibleReaderActivity extends Activity {
         where = new TextView(this); where.setTextSize(13); where.setTypeface(ThemeStyle.BOLD); where.setGravity(Gravity.CENTER); where.setPadding(dp(10), 0, dp(10), 0); where.setOnClickListener(v -> chooseChapter());
         dock.addView(before, new LinearLayout.LayoutParams(dp(44), dp(44))); dock.addView(where, new LinearLayout.LayoutParams(-2, dp(44))); dock.addView(after, new LinearLayout.LayoutParams(dp(44), dp(44)));
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, dp(52), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL); dl.bottomMargin = dp(18); stage.addView(dock, dl);
+        // 5.85: the top bar lies over the page (it used to sit above it and, when "Ocultar menus" hid it, the page
+        // changed height under the finger and shook); the text starts below it and slides under it when it hides
+        stage.addView(head, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        head.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> { int h = b - t; if (h != ob - ot) for (TextView pageText : new TextView[]{firstText, secondText}) pageText.setPadding(pageText.getPaddingLeft(), dp(6) + h, pageText.getPaddingRight(), pageText.getPaddingBottom()); });
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+        topBar = head;
         setContentView(root); paint(root);
         // 5.65: "Ocultar menus ao rolar": the top bar and ‹ › go away while reading down and come back going up.
-        topBar = head;
+        final int[] travel = {0}; final boolean[] hidden = {false};
         firstScroll.setOnScrollChangeListener((v, x, y, ox, oy) -> {
             if (!prefs.getBoolean("hide_menus", true)) return;
-            boolean hide = y > oy + 4 && y > dp(80), show = y < oy - 4 || y < dp(40);
-            if (hide && topBar.getVisibility() == View.VISIBLE) { topBar.setVisibility(View.GONE); dock.animate().alpha(0f).translationY(dp(40)); }
-            else if (show && topBar.getVisibility() != View.VISIBLE) { topBar.setVisibility(View.VISIBLE); dock.animate().alpha(1f).translationY(0); }
+            int dy = y - oy; if (dy == 0) return;
+            // only a clear movement in one direction (24 dp) hides or shows the bars, and only by sliding them: the
+            // page itself never changes size while it is being read
+            travel[0] = (travel[0] > 0) == (dy > 0) ? travel[0] + dy : dy;
+            boolean hide = !hidden[0] && travel[0] > dp(24) && y > topBar.getHeight(), show = hidden[0] && (travel[0] < -dp(24) || y < dp(8));
+            if (hide) { hidden[0] = true; topBar.animate().translationY(-topBar.getHeight()).setDuration(180); dock.animate().alpha(0f).translationY(dp(40)).setDuration(180); }
+            else if (show) { hidden[0] = false; topBar.animate().translationY(0).setDuration(180); dock.animate().alpha(1f).translationY(0).setDuration(180); }
         });
     }
     View topBar, progress; FrameLayout track; LinearLayout capsule, dock; TextView where;
@@ -145,7 +153,7 @@ public final class BibleReaderActivity extends Activity {
         scroll.addView(t, new FrameLayout.LayoutParams(-1, -2)); scroll.setFillViewport(true); return t;
     }
     void paint(View root) {
-        int paper = paper(); root.setBackgroundColor(paper); getWindow().setStatusBarColor(paper); getWindow().setNavigationBarColor(paper);
+        int paper = paper(); root.setBackgroundColor(paper); if (topBar != null) topBar.setBackgroundColor(paper); getWindow().setStatusBarColor(paper); getWindow().setNavigationBarColor(paper);
         if (Build.VERSION.SDK_INT >= 23) getWindow().getDecorView().setSystemUiVisibility(AppPalette.contrast(paper, 0xff000000) > 7 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
         int soft = ThemeColors.blend(paper, ink(), .07f);
         GradientDrawable cap = new GradientDrawable(); cap.setCornerRadius(dp(21)); cap.setColor(soft); capsule.setBackground(cap);
@@ -161,7 +169,7 @@ public final class BibleReaderActivity extends Activity {
             t.setGravity(align == 1 ? Gravity.CENTER_HORIZONTAL : align == 2 ? Gravity.END : Gravity.START);
             if (Build.VERSION.SDK_INT >= 26) t.setJustificationMode(align == 3 ? android.text.Layout.JUSTIFICATION_MODE_INTER_WORD : android.text.Layout.JUSTIFICATION_MODE_NONE);
         }
-        if (root instanceof LinearLayout && ((LinearLayout) root).getChildAt(0) instanceof LinearLayout && ((LinearLayout) ((LinearLayout) root).getChildAt(0)).getChildAt(0) instanceof LinearLayout) { LinearLayout bar = (LinearLayout) ((LinearLayout) ((LinearLayout) root).getChildAt(0)).getChildAt(0); for (int k = 0; k < bar.getChildCount(); k++) if (bar.getChildAt(k) instanceof FrameLayout) recolor((FrameLayout) bar.getChildAt(k)); }
+        if (topBar instanceof LinearLayout && ((LinearLayout) topBar).getChildAt(0) instanceof LinearLayout) { LinearLayout bar = (LinearLayout) ((LinearLayout) topBar).getChildAt(0); for (int k = 0; k < bar.getChildCount(); k++) if (bar.getChildAt(k) instanceof FrameLayout) recolor((FrameLayout) bar.getChildAt(k)); }
     }
     void recolor(FrameLayout f) { String name = (String) f.getTag(); if (name == null) return; f.removeAllViews(); f.addView(new Icons(this, name, ink()), new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)); }
     FrameLayout icon(String name, String label, Runnable action) {
