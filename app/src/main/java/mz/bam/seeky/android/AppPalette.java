@@ -14,7 +14,13 @@ final class AppPalette {
  /** Estilo de ícone: 0 quadrado tingido, 1 contorno, 2 sem caixa, 3 círculo. */
  static final int TILE_TINT=0,TILE_OUTLINE=1,TILE_NONE=2,TILE_CIRCLE=3;
  static final String[] NAMES={SYSTEM,SCHEDULE,SAND,FOREST,AURORA,GOLD,NEON,GLASS,ICE,CHARCOAL,CYAN,SLATE,SAGE,MIST,MINT_TEAL,PINE,MINT,PETROL,QUARTZ,LEAF,PRODUCTIVE,"Claro","Escuro","Jade","Oceano","Coral","Âmbar","Rosa","Grafite","Azul royal","Turquesa","Esmeralda","Laranja","Vinho","Lavanda","Céu","Noite"};
- final int bg,surface,ink,muted,accent,line,tint,heroStart,heroEnd,onAccent;final boolean light,modern;
+ final int bg,surface,ink,muted,accent,line,tint,heroStart,heroEnd,onAccent;
+ /** 5.86: cor única dos ícones de linha (tinta suavizada) — ícones monocromáticos em todo o Seeky. */
+ /** Cor legível por cima da cor de destaque (branco ou quase preto). */
+ static int on(int color){return contrast(color,0xffffffff)>=contrast(color,0xff111318)?0xffffffff:0xff111318;}
+ int glyph(){return ThemeColors.blend(ink,bg,light?.18f:.12f);}
+ /** Fundo neutro e muito leve das caixas de ícones. */
+ int well(){return ThemeColors.blend(surface,ink,light?.045f:.07f);}final boolean light,modern;
  /** Identidade do tema moderno ("areia", "aurora", "neon"…; "classic" nos restantes), segunda cor dos cartões empilhados, raio dos cartões e estilo dos ícones. */
  final String style;final int secondary,radius,tile;
  /** Cabeçalho sem barra: logótipo e informação directamente sobre o fundo (Areia, Floresta, Néon, Vidro, Gelo). */

@@ -23,8 +23,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.85", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.86", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("grid", "Ícones e temas mais elegantes", "Ícones redesenhados em linha fina, numa só cor, em todo o Seeky: categorias, menus, listas de ficheiros e escolhas. Os temas clássicos perderam as ondas e o roxo de fundo: cabeçalho sóbrio com a cor do tema e texto sempre legível", false, () -> ThemeSettings.show(a));
+        panel.section("Da 5.85");
         panel.action("flash", "Botão Flash sempre presente", "O botão Flash flutuante já não desaparece ao fim de alguns minutos: o Seeky vigia-o e volta a pô-lo sozinho. Para ficar firme, permita que o Seeky funcione sem restrições de bateria (o Seeky pergunta uma vez)", false, () -> FlashSettings.show(a));
         panel.action("book", "Bíblia sem tremer ao descer", "Ao ler a Bíblia e descer, a barra de cima desliza para fora em vez de desaparecer de repente, e a página já não muda de tamanho debaixo do dedo", false, () -> BibleReaderActivity.open(a, null, 0, 0));
         panel.action("star", "Menu Mais mais simples", "Saíram do Mais o Equalizador (está na Música), o Widget (em Preferências) e as Bibliotecas gratuitas e o Vocabulário (em Ferramentas de leitura e biblioteca)", false, () -> ToolsActivity.open(a, "home"));
