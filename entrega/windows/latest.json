@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011200,
-  "versionName": "5.85.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.85.0-app.zip",
-  "sha256": "8c6dd5fe48576a6c1dcc9d2fb9f7b7712053cbe9c14a4d78e55c41d2dc1c8c21",
-  "bytes": 9534033,
+  "versionCode": 5011300,
+  "versionName": "5.86.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.86.0-app.zip",
+  "sha256": "1de8b67a971b1ddc50bac548e1579274e459ef47303c12727013c0206995089e",
+  "bytes": 9534267,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.85.0 (as novidades desta versão são do Android)."
+  "notes": "Mesmo número que o Android 5.86.0 (as novidades desta versão são do Android)."
 }
