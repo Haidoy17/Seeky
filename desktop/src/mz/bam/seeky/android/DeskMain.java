@@ -32,12 +32,14 @@ public final class DeskMain extends Application {
     javafx.animation.PauseTransition hideStatus;
     final VBox nav = new VBox(4);
     final Map<String, Button> navButtons = new LinkedHashMap<>();
+    /** 5.87: a lente de vidro da barra lateral, que desliza entre as secções. */
+    DeskGlass.Lens navLens;
     String current = "";
     final Button resume = new Button("Voltar à leitura");
     /** Marks a module as the one shown (a book opened from the Flash, a mark or the start screen is in Livros). */
     void selectNav(String id) {
         current = id; for (Map.Entry<String, Button> e : navButtons.entrySet()) e.getValue().getStyleClass().remove("selected");
-        Button b = navButtons.get(id); if (b != null) b.getStyleClass().add("selected"); resumeButton();
+        Button b = navButtons.get(id); if (b != null) b.getStyleClass().add("selected"); if (navLens != null) navLens.moveTo(b, true); resumeButton();
     }
     /** Shows "Voltar à leitura" in the side bar while a book is open and another screen is shown. */
     void resumeButton() {
@@ -61,6 +63,7 @@ public final class DeskMain extends Application {
         Label brand = new Label("Seeky"); brand.getStyleClass().add("brand");
         VBox head = new VBox(0, brand); head.setPadding(new Insets(0, 10, 16, 10));
         nav.getChildren().add(head);
+        navLens = new DeskGlass.Lens(nav, true);
         item("home", "Início", "home"); item("bible", "Bíblia", "book"); item("study", "Estudo bíblico", "study"); item("studies", "Estudos", "course"); item("ai", "Seeky IA", "sparkle"); item("game", "Jogo da Bíblia", "game");
         item("notes", "Bloco de notas", "note"); item("reader", "Livros", "reader"); item("focus", "Foco", "timer"); item("files", "Ficheiros", "folder"); item("music", "Música", "music"); item("videos", "Vídeos", "video"); item("phone", "Telemóvel", "phone");
         Region gap = new Region(); VBox.setVgrow(gap, Priority.ALWAYS); nav.getChildren().add(gap);
@@ -105,6 +108,7 @@ public final class DeskMain extends Application {
         if ("1".equals(store.get("maximized", "0"))) window.maximize();
         stage.setOnHidden(e -> store.put("maximized", window.maximized ? "1" : "0"));
         String shots = getParameters().getNamed().get("screenshots");
+        if (shots != null && getParameters().getNamed().get("theme") != null) theme(getParameters().getNamed().get("theme")); // 5.87: capturas num tema escolhido
         if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
         worker.execute(() -> DeskUpdates.check(this, false));
     }
@@ -256,6 +260,7 @@ public final class DeskMain extends Application {
         resumeButton();
         for (Map.Entry<String, Button> e : navButtons.entrySet()) e.getValue().getStyleClass().remove("selected");
         Button b = navButtons.get(id); if (b != null) b.getStyleClass().add("selected");
+        if (navLens != null) navLens.moveTo(b, true);
         show(view);
     }
     /** Shows something inside the current area (a book, a note…), with a short fade and rise. */

@@ -5,6 +5,7 @@ import android.content.*;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -91,6 +92,12 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     int muted() { return isVideo ? 0xccffffff : palette.muted; }
 
     /** Botão redondo só com ícone, área de toque de 48 dp e descrição para leitores de ecrã. */
+    /** Cor do símbolo dentro da lente: escuro na lente clara (e por cima do vídeo), claro na lente escura. */
+    int lensInk() { return isVideo || palette.light ? 0xff15171a : palette.ink; }
+
+    /** 5.87: botão redondo de vidro fumado por cima do vídeo. */
+    FrameLayout glassButton(String symbol, String description, int size, Runnable action) { FrameLayout b = iconButton(symbol, description, size, action); b.setBackground(new android.graphics.drawable.LayerDrawable(new Drawable[]{new GlassDrawable(this, true, false, -1), ripple(Color.TRANSPARENT, 999)})); return b; }
+
     FrameLayout iconButton(String symbol, String description, int size, Runnable action) {
         FrameLayout b = new FrameLayout(this);
         Icons icon = new Icons(this, symbol, ink());
@@ -182,20 +189,10 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         head.addView(iconButton("more", "Mais opções", 22, this::menu), new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(head);
 
+        /* 5.87: Capa · Letra · Fila em vidro líquido (a lente desliza entre eles) */
         segments = new LinearLayout(this);
-        segments.setPadding(dp(3), dp(3), dp(3), dp(3));
-        segments.setBackground(round(palette.tint, 18));
-        String[][] tabs = {{"Capa", "Capa do álbum"}, {"Letra", "Letra"}, {"Fila", "Fila de reprodução"}};
-        for (int i = 0; i < tabs.length; i++) {
-            final int target = i;
-            TextView t = text(tabs[i][0], 13, palette.ink);
-            t.setGravity(Gravity.CENTER);
-            t.setTypeface(ThemeStyle.BOLD);
-            t.setPadding(0, dp(7), 0, dp(7));
-            t.setContentDescription(AppLanguage.text(this, tabs[i][1]));
-            t.setOnClickListener(v -> showPage(target));
-            segments.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        }
+        segments.setClipToPadding(false);
+        segments.setPadding(0, dp(4), 0, dp(6));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.setMargins(dp(24), dp(6), dp(24), dp(4));
         root.addView(segments, sp);
@@ -253,7 +250,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
         LinearLayout transport = new LinearLayout(this);
         transport.setGravity(Gravity.CENTER);
-        transport.setPadding(dp(12), dp(6), dp(12), dp(2));
+        transport.setPadding(dp(8), dp(6), dp(8), dp(6));
+        transport.setBackground(new GlassDrawable(this, false, false, -1));
+        transport.setElevation(dp(6));
         FrameLayout shuffle = iconButton("shuffle", "Aleatório", 22, this::toggleShuffle);
         shuffleIcon = (Icons) shuffle.getChildAt(0);
         transport.addView(shuffle, new LinearLayout.LayoutParams(0, dp(52), 1));
@@ -276,10 +275,13 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         bp.topMargin = -dp(10);
         repeat.addView(repeatBadge, bp);
         transport.addView(repeat, new LinearLayout.LayoutParams(0, dp(52), 1));
-        root.addView(transport);
+        LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(-1, -2);
+        tpl.setMargins(dp(16), dp(8), dp(16), dp(4));
+        root.addView(transport, tpl);
 
         LinearLayout actions = new LinearLayout(this);
-        actions.setPadding(dp(12), dp(8), dp(12), dp(2));
+        actions.setPadding(dp(8), dp(4), dp(8), dp(4));
+        actions.setBackground(new GlassDrawable(this, false, false, 22));
         actions.addView(action("tune", "Equalizador", () -> EqualizerActivity.open(this)), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout speed = new LinearLayout(this);
         speed.setOrientation(LinearLayout.VERTICAL);
@@ -298,7 +300,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         actions.addView(speed, new LinearLayout.LayoutParams(0, -2, 1));
         actions.addView(action("timer", "Temporizador", () -> NarrationIndex.sleep(this)), new LinearLayout.LayoutParams(0, -2, 1));
         actions.addView(action("share", "Partilhar", this::share), new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(actions);
+        LinearLayout.LayoutParams apl = new LinearLayout.LayoutParams(-1, -2);
+        apl.setMargins(dp(16), dp(8), dp(16), dp(4));
+        root.addView(actions, apl);
 
         status = text("A preparar…", 11, palette.muted);
         status.setGravity(Gravity.CENTER);
@@ -320,14 +324,13 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     void buildPlay(int size) {
         play = new FrameLayout(this);
-        GradientDrawable circle = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ThemeColors.blend(palette.accent, Color.WHITE, .12f), palette.accent});
-        circle.setShape(GradientDrawable.OVAL);
+        /* 5.87: botão principal como lente de vidro (ícone escuro), como no iOS */
+        Drawable circle = new GlassDrawable(this, isVideo, true, -1);
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(Color.WHITE);
         play.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40ffffff), circle, mask));
-        play.setElevation(dp(6));
-        playIcon = new Icons(this, "playfill", palette.onAccent);
+        playIcon = new Icons(this, "playfill", lensInk());
         play.addView(playIcon, new FrameLayout.LayoutParams(dp(size * 34 / 76), dp(size * 34 / 76), Gravity.CENTER));
         play.setContentDescription(AppLanguage.text(this, "Reproduzir"));
         play.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); command(service != null && service.playing ? MediaPlaybackService.PAUSE : MediaPlaybackService.PLAY); poke(); });
@@ -370,13 +373,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         lyricsPanel.setVisibility(target == LYRICS ? View.VISIBLE : View.GONE);
         queueList.setVisibility(target == QUEUE ? View.VISIBLE : View.GONE);
         stage.setPadding(dp(target == COVER ? 28 : 12), dp(10), dp(target == COVER ? 28 : 12), dp(6));
-        for (int i = 0; i < segments.getChildCount(); i++) {
-            TextView t = (TextView) segments.getChildAt(i);
-            boolean on = i == target;
-            t.setBackground(on ? round(palette.surface, 15) : null);
-            t.setElevation(on ? dp(2) : 0);
-            t.setTextColor(on ? palette.ink : palette.muted);
-        }
+        segments.removeAllViews();
+        segments.addView(GlassNav.tabs(this, "player", new String[]{"Capa", "Letra", "Fila"}, target, true, this::showPage), new LinearLayout.LayoutParams(-1, -2));
         if (target == LYRICS && !uri.toString().equals(lyricsFor)) loadLyrics();
         if (target == QUEUE) refreshQueue();
     }
@@ -426,14 +424,14 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
         boolean tracks = MediaQueue.size() > 1;
-        if (tracks) center.addView(iconButton("skipprev", "Faixa anterior", 26, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(dp(56), dp(56)));
-        center.addView(iconButton(MediaSkip.backIcon(this), AppLanguage.text(this, "Recuar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(-MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
+        if (tracks) center.addView(glassButton("skipprev", "Faixa anterior", 26, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        center.addView(glassButton(MediaSkip.backIcon(this), AppLanguage.text(this, "Recuar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(-MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
         buildPlay(72);
         LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(72), dp(72));
         pp.setMargins(dp(18), 0, dp(18), 0);
         center.addView(play, pp);
-        center.addView(iconButton(MediaSkip.forwardIcon(this), AppLanguage.text(this, "Avançar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
-        if (tracks) center.addView(iconButton("skipnext", "Faixa seguinte", 26, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        center.addView(glassButton(MediaSkip.forwardIcon(this), AppLanguage.text(this, "Avançar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
+        if (tracks) center.addView(glassButton("skipnext", "Faixa seguinte", 26, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(dp(56), dp(56)));
         ui.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout bottom = new LinearLayout(this);
@@ -442,7 +440,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xdd000000, 0x00000000}));
         buildSeek(bottom, 0x55ffffff);
         LinearLayout actions = new LinearLayout(this);
-        actions.setPadding(dp(8), dp(4), dp(8), 0);
+        actions.setPadding(dp(8), dp(4), dp(8), dp(4));
+        actions.setBackground(new GlassDrawable(this, true, false, 22));
         LinearLayout rotate = action("screenrotate", "Rodar ecrã", this::cycleOrientation);
         orientationLabel = (TextView) rotate.getChildAt(1);
         actions.addView(rotate, new LinearLayout.LayoutParams(0, -2, 1));
@@ -467,7 +466,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         speed.setOnClickListener(v -> { chooseSpeed(); poke(); });
         actions.addView(speed, new LinearLayout.LayoutParams(0, -2, 1));
         actions.addView(action("share", "Partilhar", this::share), new LinearLayout.LayoutParams(0, -2, 1));
-        bottom.addView(actions);
+        LinearLayout.LayoutParams vap = new LinearLayout.LayoutParams(-1, -2);
+        vap.setMargins(dp(12), dp(6), dp(12), 0);
+        bottom.addView(actions, vap);
         status = text("A preparar…", 11, 0xaaffffff);
         status.setGravity(Gravity.CENTER);
         bottom.addView(status);
@@ -1236,7 +1237,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
                     boolean started = !shownPlaying && service.playing;
                     shownPlaying = service.playing;
                     playIcon.setTag(Boolean.TRUE);
-                    playIcon.setSymbol(service.playing ? "pausefill" : "playfill", palette.onAccent);
+                    playIcon.setSymbol(service.playing ? "pausefill" : "playfill", lensInk());
                     play.setContentDescription(AppLanguage.text(MediaActivity.this, service.playing ? "Pausar" : "Reproduzir"));
                     if (started) poke();
                 }

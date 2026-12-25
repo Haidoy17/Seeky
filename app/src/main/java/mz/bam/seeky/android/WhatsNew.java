@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.86", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.87", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("audio", "Leitor de música em vidro", "Capa, Letra e Fila numa barra de vidro com a lente que desliza; os controlos numa cápsula de vidro com o tocar numa lente, e as acções (equalizador, velocidade, temporizador, partilhar) noutra cápsula", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.action("video", "Vídeo com botões de vidro fumado", "Por cima do vídeo, recuar, tocar e avançar são bolhas de vidro fumado e a barra de acções é uma cápsula de vidro escuro", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
+        panel.action("tasks", "Separadores de vidro em todo o lado", "Notas/Tarefas, os separadores da Música e dos Vídeos e os dos Estudos usam a mesma lente de vidro da barra de baixo; os botões redondos são bolhas de vidro. No computador, a barra lateral e os separadores têm a mesma lente", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.86");
         panel.action("home", "Barra de vidro líquido", "A barra de baixo é agora uma cápsula de vidro ao estilo iOS: o separador escolhido fica numa lente com o ícone preenchido e o nome, e ao mudar de separador a lente desliza e estica-se como uma gota até ao novo", false, () -> a.navigate("Livros"));
         panel.action("grid", "Ícones e temas mais elegantes", "Ícones redesenhados em linha fina, numa só cor, em todo o Seeky: categorias, menus, listas de ficheiros e escolhas. Os temas clássicos perderam as ondas e o roxo de fundo: cabeçalho sóbrio com a cor do tema e texto sempre legível", false, () -> ThemeSettings.show(a));
         panel.section("Da 5.85");

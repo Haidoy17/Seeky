@@ -1,6 +1,6 @@
 /* Seeky Desktop — the Seeky look on Windows: dark (gold) and light (sage) themes. */
-.root-pane.dark { -seeky-bg: #1c1c1c; -seeky-surface: #262626; -seeky-raised: #2f2f2f; -seeky-ink: #eeeae2; -seeky-muted: #a8a39a; -seeky-accent: #d6b24c; -seeky-on-accent: #1c1c1c; -seeky-line: #3a3a3a; }
-.root-pane.light { -seeky-bg: #f2eee6; -seeky-surface: #fbf8f2; -seeky-raised: #ffffff; -seeky-ink: #23231f; -seeky-muted: #6b675e; -seeky-accent: #3d5a40; -seeky-on-accent: #ffffff; -seeky-line: #ddd6c8; }
+.root-pane.dark { -seeky-well: #2f2f2f; -seeky-glass: rgba(255,255,255,0.05); -seeky-lens: rgba(255,255,255,0.15); -seeky-rim: rgba(255,255,255,0.30); -seeky-rim-low: rgba(255,255,255,0.05); -seeky-shade: rgba(0,0,0,0.45); -seeky-bg: #1c1c1c; -seeky-surface: #262626; -seeky-raised: #2f2f2f; -seeky-ink: #eeeae2; -seeky-muted: #a8a39a; -seeky-accent: #d6b24c; -seeky-on-accent: #1c1c1c; -seeky-line: #3a3a3a; }
+.root-pane.light { -seeky-well: #ece8df; -seeky-glass: rgba(255,255,255,0.62); -seeky-lens: rgba(255,255,255,0.97); -seeky-rim: rgba(255,255,255,0.95); -seeky-rim-low: rgba(255,255,255,0.20); -seeky-shade: rgba(0,0,0,0.13); -seeky-bg: #f2eee6; -seeky-surface: #fbf8f2; -seeky-raised: #ffffff; -seeky-ink: #23231f; -seeky-muted: #6b675e; -seeky-accent: #3d5a40; -seeky-on-accent: #ffffff; -seeky-line: #ddd6c8; }
 
 .root-pane { -fx-background-color: -seeky-bg; -fx-font-family: "Segoe UI", "Roboto", "Arial"; -fx-font-size: 14px; }
 .root-pane .label, .root-pane .radio-button, .root-pane .check-box { -fx-text-fill: -seeky-ink; }
@@ -10,7 +10,7 @@
 .nav-item:hover { -fx-background-color: -seeky-raised; }
 .nav-item.selected { -fx-background-color: -seeky-accent; -fx-text-fill: -seeky-on-accent; }
 .nav-item.selected .icon { -fx-stroke: -seeky-on-accent; }
-.icon { -fx-fill: transparent; -fx-stroke: -seeky-ink; -fx-stroke-width: 1.8; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
+.icon { -fx-fill: transparent; -fx-stroke: -seeky-ink; -fx-stroke-width: 1.5; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; }
 .page { -fx-background-color: -seeky-bg; }
 .page-scroll, .page-scroll > .viewport { -fx-background-color: -seeky-bg; -fx-background: -seeky-bg; }
 .title { -fx-font-family: "Georgia", "Cambria", serif; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: -seeky-ink; }
@@ -313,3 +313,33 @@
 .topic-text { -fx-text-fill: -seeky-ink !important; -fx-font-family: "Georgia", "Cambria", serif; -fx-font-size: 18px; -fx-line-spacing: 4; }
 .root-pane .button.topic-chip { -fx-background-radius: 18; -fx-border-radius: 18; -fx-padding: 6 14; }
 .root-pane .button.topic-chip:hover { -fx-border-color: -seeky-accent; }
+
+/* ===== 5.87 · Vidro líquido (como no telemóvel) ===== */
+/* Lente de vidro: desliza entre os separadores (DeskGlass) */
+.glass-lens { -fx-background-color: -seeky-lens; -fx-background-radius: 14; -fx-border-color: -seeky-rim -seeky-rim-low -seeky-rim-low -seeky-rim-low; -fx-border-width: 1; -fx-border-radius: 14;
+  -fx-effect: dropshadow(gaussian, -seeky-shade, 12, 0.1, 0, 2); }
+/* A barra lateral é uma folha de vidro; o escolhido fica na lente (sem fundo de cor) */
+.root-pane .nav { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 60%), -seeky-surface; -fx-border-color: transparent -seeky-line transparent transparent; }
+.root-pane .button.nav-item.selected, .nav-item.selected { -fx-background-color: transparent; -fx-text-fill: -seeky-ink; -fx-font-weight: bold; }
+.root-pane .button.nav-item.selected .icon, .nav-item.selected .icon { -fx-stroke: -seeky-ink; -fx-stroke-width: 2.0; }
+.root-pane .button.nav-item:hover { -fx-background-color: -seeky-glass; }
+.root-pane .button.nav-item.selected:hover { -fx-background-color: transparent; }
+/* Botões redondos: pequenas bolhas de vidro */
+.root-pane .button.round { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent), -seeky-raised; -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-border-width: 1;
+  -fx-background-radius: 22; -fx-border-radius: 22; -fx-effect: dropshadow(gaussian, -seeky-shade, 8, 0.05, 0, 1); }
+/* Separadores (chips): cápsula de vidro com lente branca no escolhido */
+.root-pane .toggle-button.chip { -fx-background-color: -seeky-glass; -fx-border-color: -seeky-rim-low; -fx-text-fill: -seeky-muted; }
+.root-pane .toggle-button.chip:hover { -fx-text-fill: -seeky-ink; }
+.root-pane .toggle-button.chip:selected { -fx-background-color: -seeky-lens; -fx-text-fill: -seeky-ink; -fx-border-color: -seeky-rim -seeky-rim-low -seeky-rim-low -seeky-rim-low;
+  -fx-effect: dropshadow(gaussian, -seeky-shade, 10, 0.1, 0, 2); }
+/* Barras de separadores e cápsulas de controlos em vidro */
+.glass-tabs, .glass-capsule { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-well; -fx-background-radius: 22;
+  -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-border-width: 1; -fx-border-radius: 22; -fx-effect: dropshadow(gaussian, -seeky-shade, 14, 0.05, 0, 3); }
+.glass-tabs .glass-lens { -fx-background-radius: 18; -fx-border-radius: 18; }
+.root-pane .glass-tabs .toggle-button.chip, .root-pane .glass-tabs .toggle-button.chip:selected { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane .glass-tabs .toggle-button.chip:selected { -fx-text-fill: -seeky-ink; -fx-font-weight: bold; }
+.root-pane .glass-capsule .button.round { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane .glass-capsule .button.round:hover { -fx-background-color: -seeky-glass; }
+.root-pane .button.round.lens-button, .root-pane .glass-capsule .button.round.lens-button { -fx-background-color: -seeky-lens; -fx-border-color: -seeky-rim -seeky-rim-low -seeky-rim-low -seeky-rim-low;
+  -fx-effect: dropshadow(gaussian, -seeky-shade, 10, 0.1, 0, 2); -fx-padding: 10; }
+.now-playing { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-surface; -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-effect: dropshadow(gaussian, -seeky-shade, 18, 0.05, 0, 4); }

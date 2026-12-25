@@ -1,5 +1,21 @@
 # Registo de alterações
 
+## 5.87.0 — 2026-12-25 (Android e Windows)
+
+- **Android: vidro líquido em todo o app.** A barra de vidro passou a ser reutilizável (GlassNav.tabs) e está agora
+  em Notas/Tarefas, nos separadores da Música e dos Vídeos (Início, Faixas, Álbuns…), nos separadores dos Estudos e
+  em Capa/Letra/Fila do leitor; cada barra lembra-se de onde estava a lente para a fazer deslizar. Os botões
+  redondos do Bloco de notas e da biblioteca são bolhas de vidro (GlassDrawable).
+- **Android: leitor de música** com os controlos numa cápsula de vidro, o tocar/pausa numa lente de vidro (ícone
+  escuro, como no iOS) e as acções (equalizador, velocidade, temporizador, partilhar) noutra cápsula.
+- **Android: leitor de vídeo** com recuar/avançar/faixas em bolhas de vidro fumado, o tocar numa lente clara e a
+  barra de acções numa cápsula de vidro escuro.
+- **Windows: o mesmo design.** Lente de vidro na barra lateral que desliza e estica entre secções com a mesma mola
+  do telemóvel (DeskGlass), separadores da Música/Vídeos numa cápsula de vidro com lente, controlos do leitor numa
+  cápsula com o tocar numa lente, botões redondos em vidro, barra «a tocar» em vidro, ícones com traço mais fino
+  e cores de vidro em todos os temas (claros e escuros). Capturas podem escolher o tema (--theme).
+- Testes: Glass587Test; autoteste do Windows verifica a curva da lente.
+
 ## 5.86.0 — 2026-12-22 (Android; Windows só o número)
 
 - **Chave de assinatura nova.** A chave anterior perdeu-se; a 5.86.0 vem assinada com uma chave nova

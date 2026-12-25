@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011300,
-  "versionName": "5.86.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.86.0.apk",
-  "sha256": "f9e6a76e8f8e01fb01a647366bc839098880752fcebbabbb609066b9ced3593c",
-  "bytes": 14129131,
-  "notes": "Android: barra de navegação em vidro líquido (estilo iOS), ícones de linha fina monocromática e temas mais elegantes. Assinada com uma chave nova: desinstale a versão anterior uma vez (faça antes cópia das notas e estudos)."
+  "versionCode": 5011400,
+  "versionName": "5.87.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.87.0.apk",
+  "sha256": "c00cb3632976d343dd4fc7b0d375999ccc6390d709d0f8209c2b6e19e7adedf3",
+  "bytes": 14130103,
+  "notes": "Android e Windows: vidro líquido em todo o app — separadores, leitores de música e vídeo, botões redondos; no computador, a lente de vidro na barra lateral e nos separadores."
 }

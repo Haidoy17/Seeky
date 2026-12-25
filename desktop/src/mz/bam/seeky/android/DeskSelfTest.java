@@ -202,6 +202,9 @@ final class DeskSelfTest {
             check(DeskVersion.NAME.matches("\\d+\\.\\d+\\.\\d+") && DeskVersion.CODE > 0, "versão " + DeskVersion.NAME);
             BibleReferences.Reference r = BibleReferences.lookup("João 3:16"); check(r != null && r.book.equals("João") && r.chapter == 3, "referências bíblicas");
             check(!NotepadDoc.parse("# Título\n**negrito** e [ ] tarefa").isEmpty(), "formato das notas");
+            // 5.87: a lente de vidro chega ao sítio, passa um pouco (mola) e a borda de trás segue mais devagar
+            { double peak = 0; for (int i = 0; i <= 100; i++) peak = Math.max(peak, DeskGlass.LEAD.interpolate(0d, 1d, i / 100d));
+              check(Math.abs(DeskGlass.LEAD.interpolate(0d, 1d, 1d) - 1) < 1e-9 && peak > 1.02 && peak < 1.2 && DeskGlass.TRAIL.interpolate(0d, 1d, .5) < DeskGlass.LEAD.interpolate(0d, 1d, .5), "lente de vidro: mola e gota"); }
             check(NotepadExport.docx("T", "# Olá\nTexto", null, 0).length > 1000, "exportar Word");
             ByteArrayOutputStream pdf = new ByteArrayOutputStream(); DeskPdf.note("T", "# Olá\nTexto com acentos: ção, é.", home, pdf); check(new String(pdf.toByteArray(), 0, 5, StandardCharsets.ISO_8859_1).equals("%PDF-"), "exportar PDF");
             try (DeskStore s = new DeskStore()) {

@@ -126,7 +126,7 @@ public final class NotepadActivity extends Activity {
     String tr(String t) { return AppLanguage.text(this, t); }
     int dp(float n) { return s.dp(n); }
     FrameLayout circle(String icon, String label, Runnable action) {
-        FrameLayout f = new FrameLayout(this); f.setBackground(s.round(s.p.surface, 26)); f.setElevation(dp(2));
+        FrameLayout f = new FrameLayout(this); /* 5.87: botão redondo de vidro */f.setBackground(new GlassDrawable(this, false, false, -1)); f.setElevation(dp(4));
         f.addView(NoteIcons.of(this, icon, s.p.ink), new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
         f.setContentDescription(tr(label)); f.setOnClickListener(v -> action.run()); Motion.touch(f); return f;
     }
@@ -143,8 +143,7 @@ public final class NotepadActivity extends Activity {
         // Top: folders · Notas | Tarefas · view
         LinearLayout top = s.row();
         top.addView(circle(filter.equals("book") ? "back" : "folder", filter.equals("book") ? "Voltar" : "Pastas", () -> { if (filter.equals("book") && !isTaskRoot()) finish(); else if (filter.equals("book")) { filter = "all"; bookMaterial = 0; bookUri = ""; list(); } else folders(); }), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        LinearLayout seg = s.row(); seg.setBackground(s.round(s.p.surface, 24)); seg.setPadding(dp(4), dp(4), dp(4), dp(4));
-        for (String[] t : new String[][]{{"notes", "Notas"}, {"tasks", "Tarefas"}}) { TextView b = s.text(t[1], 15, tab.equals(t[0]) ? s.p.onAccent : s.p.ink, true); b.setGravity(Gravity.CENTER); b.setPadding(dp(18), 0, dp(18), 0); if (tab.equals(t[0])) b.setBackground(s.round(s.p.accent, 20)); b.setContentDescription(tr(t[1])); b.setOnClickListener(v -> { tab = t[0]; list(); }); Motion.touch(b); seg.addView(b, new LinearLayout.LayoutParams(-2, dp(40))); }
+        /* 5.87: Notas/Tarefas em vidro líquido */GlassNav seg = GlassNav.tabs(this, "notepad", new String[]{tr("Notas"), tr("Tarefas")}, tab.equals("tasks") ? 1 : 0, false, i -> { tab = i == 1 ? "tasks" : "notes"; list(); });
         FrameLayout segWrap = new FrameLayout(this); segWrap.addView(seg, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         top.addView(segWrap, new LinearLayout.LayoutParams(0, -2, 1));
         top.addView(circle(view.equals("grid") ? "grid" : view.equals("list") ? "list" : "cards", "Visualização", this::viewMenu), new LinearLayout.LayoutParams(dp(48), dp(48)));
