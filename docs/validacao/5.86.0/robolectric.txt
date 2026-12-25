@@ -2,3 +2,4 @@ Bateria completa: Tests run: 530, Failures: 2 (Categories5160 esperava os ícone
 Corrigidos (teste actualizado para o ícone de linha; caixa reduzida) e repetidos:
 Categories5160Test + Layout5151Test + Design586Test: OK (14 tests)
 Presentation5190Test + Modern5200Test (após mudar a versão): OK (9 tests)
+Bateria completa após a barra de vidro: OK (531 tests)

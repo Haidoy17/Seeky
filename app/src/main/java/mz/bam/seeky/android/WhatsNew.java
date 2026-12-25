@@ -25,6 +25,7 @@ final class WhatsNew {
     static void show(MainActivity a) {
         UiPanel panel = new UiPanel(a, "Novidades da 5.86", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("home", "Barra de vidro líquido", "A barra de baixo é agora uma cápsula de vidro ao estilo iOS: o separador escolhido fica numa lente com o ícone preenchido e o nome, e ao mudar de separador a lente desliza e estica-se como uma gota até ao novo", false, () -> a.navigate("Livros"));
         panel.action("grid", "Ícones e temas mais elegantes", "Ícones redesenhados em linha fina, numa só cor, em todo o Seeky: categorias, menus, listas de ficheiros e escolhas. Os temas clássicos perderam as ondas e o roxo de fundo: cabeçalho sóbrio com a cor do tema e texto sempre legível", false, () -> ThemeSettings.show(a));
         panel.section("Da 5.85");
         panel.action("flash", "Botão Flash sempre presente", "O botão Flash flutuante já não desaparece ao fim de alguns minutos: o Seeky vigia-o e volta a pô-lo sozinho. Para ficar firme, permita que o Seeky funcione sem restrições de bateria (o Seeky pergunta uma vez)", false, () -> FlashSettings.show(a));

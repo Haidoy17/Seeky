@@ -1,6 +1,6 @@
 ## Seeky 5.86.0
 
-- Android: ícones redesenhados em linha fina monocromática em todo o app e temas mais elegantes (sem ondas nem roxo de fundo, cabeçalhos legíveis).
+- Android: barra de navegação em vidro líquido ao estilo iOS (lente que desliza e estica como uma gota), ícones redesenhados em linha fina monocromática em todo o app e temas mais elegantes (sem ondas nem roxo de fundo, cabeçalhos legíveis).
 
 ## Seeky 5.85.0
 

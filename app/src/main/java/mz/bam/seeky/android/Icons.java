@@ -9,6 +9,9 @@ final class Icons extends View {
     String name; int color; final Paint p=new Paint(3);
     /** 5.86: um só traço fino (1,45 na grelha de 24) em todos os temas. */
     final float stroke;
+    /** 5.86: versão preenchida do símbolo (separador escolhido, como nos ícones do iOS). */
+    boolean filled;
+    Icons filled(boolean on){if(filled!=on){filled=on;invalidate();}return this;}
     Icons(Context c,String name,int color){super(c);this.name=name;this.color=color;stroke=1.45f;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
     void setSymbol(String name,int color){if(!this.name.equals(name)||this.color!=color){this.name=name;this.color=color;invalidate();}}
     void number(Canvas canvas,String n){Paint.Style was=p.getStyle();float w=p.getStrokeWidth();p.setStyle(Paint.Style.FILL);p.setStrokeWidth(0);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(7.2f);p.setFakeBoldText(true);canvas.drawText(n,12,15.4f,p);p.setFakeBoldText(false);p.setStyle(was);p.setStrokeWidth(w);}
@@ -16,9 +19,22 @@ final class Icons extends View {
     void sheet(Canvas c){android.graphics.Path d=new android.graphics.Path();d.moveTo(14,2.5f);d.lineTo(6.5f,2.5f);d.quadTo(4.5f,2.5f,4.5f,4.5f);d.lineTo(4.5f,19.5f);d.quadTo(4.5f,21.5f,6.5f,21.5f);d.lineTo(17.5f,21.5f);d.quadTo(19.5f,21.5f,19.5f,19.5f);d.lineTo(19.5f,8);d.close();c.drawPath(d,p);android.graphics.Path f=new android.graphics.Path();f.moveTo(14,2.5f);f.lineTo(14,6.5f);f.quadTo(14,8,15.5f,8);f.lineTo(19.5f,8);c.drawPath(f,p);}
     /** Etiqueta fina com 1–3 letras dentro da folha (PDF, W, X, P). */
     void tag(Canvas c,String t){c.drawRoundRect(6.4f,12.2f,17.6f,18.8f,1.8f,1.8f,p);Paint.Style was=p.getStyle();float w=p.getStrokeWidth();p.setStyle(Paint.Style.FILL);p.setStrokeWidth(0);p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(t.length()>1?5f:5.4f);p.setLetterSpacing(0);p.setFakeBoldText(true);c.drawText(t,12,17.4f,p);p.setFakeBoldText(false);p.setLetterSpacing(0);p.setStyle(was);p.setStrokeWidth(w);}
+    android.graphics.Path poly(float... pts){android.graphics.Path q=new android.graphics.Path();q.moveTo(pts[0],pts[1]);for(int i=2;i+1<pts.length;i+=2)q.lineTo(pts[i],pts[i+1]);q.close();return q;}
+    /** Desenho preenchido dos símbolos da barra de navegação; false para os que ficam em linha. */
+    boolean solid(Canvas c){Paint.Style was=p.getStyle();p.setStyle(Paint.Style.FILL_AND_STROKE);boolean done=true;
+        switch(name){
+            case "home":c.drawPath(poly(3,10,12,3,21,10,21,21,15,21,15,14,9,14,9,21,3,21),p);break;
+            case "folder":c.drawPath(poly(3,5,9,5,11,8,21,8,21,20,3,20),p);break;
+            case "book":c.drawPath(poly(11.2f,6.4f,8,3.6f,2.6f,3.6f,2.6f,17.4f,8,17.4f,11.2f,19.6f),p);c.drawPath(poly(12.8f,6.4f,16,3.6f,21.4f,3.6f,21.4f,17.4f,16,17.4f,12.8f,19.6f),p);break;
+            case "course":c.drawPath(poly(2,9,12,4,22,9,12,14),p);c.drawPath(poly(6,11.6f,12,14.8f,18,11.6f,18,17,12,20,6,17),p);p.setStyle(Paint.Style.STROKE);line(c,22,9,22,17);break;
+            case "search":p.setStyle(Paint.Style.STROKE);float w=p.getStrokeWidth();p.setStrokeWidth(w*1.45f);c.drawCircle(10.5f,10.5f,6.3f,p);line(c,15.5f,15.5f,20.5f,20.5f);p.setStrokeWidth(w);break;
+            case "more":p.setStyle(Paint.Style.FILL);c.drawCircle(12,5,2.1f,p);c.drawCircle(12,12,2.1f,p);c.drawCircle(12,19,2.1f,p);break;
+            default:done=false;}
+        p.setStyle(was);return done;}
     void line(Canvas c,float... points){for(int i=0;i+3<points.length;i+=2)c.drawLine(points[i],points[i+1],points[i+2],points[i+3],p);}
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);canvas.save();float s=Math.min(getWidth(),getHeight())/24f;canvas.translate((getWidth()-24*s)/2,(getHeight()-24*s)/2);canvas.scale(s,s);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(stroke);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+        if(filled&&solid(canvas)){canvas.restore();return;}
         switch(name){
             case "chevron":line(canvas,9,5,16,12,9,19);break;
             case "minus":line(canvas,5,12,19,12);break;

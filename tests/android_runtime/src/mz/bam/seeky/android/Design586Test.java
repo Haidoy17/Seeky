@@ -73,4 +73,39 @@ public class Design586Test {
             save(a.shell, "ferramentas-" + Modern5200Test.slug(name), 360, 800);
         }
     }
+
+    @Test public void glassBarSlidesItsLensLikeADrop() throws Exception {
+        String[] names = {"Início", "Pesquisa", "Explorar", "Livros", "Estudos", "Mais"}, icons = {"home", "search", "folder", "book", "course", "more"};
+        LinearLayout sheet = new LinearLayout(a); sheet.setOrientation(LinearLayout.VERTICAL); sheet.setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12));
+        for (String theme : new String[]{AppPalette.SAGE, AppPalette.SAND, "Noite", AppPalette.GLASS, "Claro"}) {
+            a.prefs.edit().putString("theme", theme).apply();
+            GlassNav.last = -1;
+            FrameLayout cell = new FrameLayout(a); cell.setBackgroundColor(AppPalette.of(a).bg); cell.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10));
+            cell.addView(new GlassNav(a, names, icons, 0, i -> {}));
+            sheet.addView(cell, new LinearLayout.LayoutParams(-1, -2));
+        }
+        a.prefs.edit().putString("theme", AppPalette.SAGE).apply();
+        // the lens on its way from Início to Livros: stretched in the middle, settled at the end
+        GlassNav.last = 0;
+        GlassNav moving = new GlassNav(a, names, icons, 3, i -> {});
+        assertEquals("parte do separador anterior", 0, moving.from);
+        assertEquals("só o escolhido mostra o nome", android.view.View.VISIBLE, moving.names[3].getVisibility());
+        assertEquals(android.view.View.GONE, moving.names[1].getVisibility());
+        float d = a.getResources().getDisplayMetrics().density;
+        moving.measure(View.MeasureSpec.makeMeasureSpec(Math.round(336 * d), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        moving.layout(0, 0, moving.getMeasuredWidth(), moving.getMeasuredHeight());
+        android.graphics.RectF start = new android.graphics.RectF(), mid = new android.graphics.RectF(), end = new android.graphics.RectF();
+        moving.lensAt(0, start); moving.lensAt(.45f, mid); moving.lensAt(1, end);
+        assertTrue("a gota estica a meio caminho", mid.width() > start.width() && mid.width() > end.width() * 1.2f);
+        assertTrue("e achata um pouco", mid.height() < end.height());
+        assertEquals("termina no separador escolhido", moving.items[3].getLeft(), end.left, 2 * d);
+        for (float t : new float[]{0, .25f, .45f, .7f, 1}) {
+            moving.progress = t;
+            FrameLayout cell = new FrameLayout(a); cell.setBackgroundColor(AppPalette.of(a).bg); cell.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
+            Bitmap frame = Bitmap.createBitmap(moving.getWidth(), moving.getHeight(), Bitmap.Config.ARGB_8888); moving.draw(new Canvas(frame));
+            android.widget.ImageView shot = new android.widget.ImageView(a); shot.setImageBitmap(frame); cell.addView(shot);
+            sheet.addView(cell, new LinearLayout.LayoutParams(-1, -2));
+        }
+        save(sheet, "barra-vidro", 360, -1);
+    }
 }
