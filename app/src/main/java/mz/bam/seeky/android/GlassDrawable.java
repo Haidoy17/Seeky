@@ -9,7 +9,7 @@ import android.graphics.drawable.Drawable;
  * fica vidro fumado (por cima de vídeo); {@code lens} é a lente mais opaca do botão principal.
  */
 final class GlassDrawable extends Drawable {
-    final int base;
+    int base;
     final boolean light, lens;
     final float density, radius;
     final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -26,6 +26,10 @@ final class GlassDrawable extends Drawable {
         else if (lens) base = light ? 0xfaffffff : ThemeColors.blend(look.surface, 0xffffffff, .16f) | 0xff000000;
         else base = (light ? ThemeColors.blend(look.surface, 0xffffffff, .45f) : ThemeColors.blend(look.surface, 0xffffffff, .05f)) & 0x00ffffff | (light ? 0xd9000000 : 0xd0000000);
     }
+
+    /** 5.88: cápsula funda para dentro de painéis (vidro mais escuro do que a folha, para a lente sobressair). */
+    static int wellColor(AppPalette p) { return ThemeColors.blend(p.surface, p.ink, p.light ? .07f : .05f); }
+    GlassDrawable well(android.content.Context c) { base = wellColor(AppPalette.of(c)) | 0xff000000; return this; }
 
     @Override public void draw(Canvas c) {
         Rect b = getBounds();

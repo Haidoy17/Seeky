@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011400,
-  "versionName": "5.87.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.87.0.apk",
-  "sha256": "c00cb3632976d343dd4fc7b0d375999ccc6390d709d0f8209c2b6e19e7adedf3",
-  "bytes": 14130103,
-  "notes": "Android e Windows: vidro líquido em todo o app — separadores, leitores de música e vídeo, botões redondos; no computador, a lente de vidro na barra lateral e nos separadores."
+  "versionCode": 5011500,
+  "versionName": "5.88.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.88.0.apk",
+  "sha256": "b14576ddd0c230d15811b4ceceb05b41415c508d36c59a920e9b96cff26c3bc5",
+  "bytes": 14134497,
+  "notes": "Cada lugar guarda a sua exibição; Pesquisa e Explorar com mais espaço para os ficheiros; painel Exibir em vidro e painéis mais fluidos."
 }

@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.87", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.88", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("grid", "Exibição própria em cada lugar", "Lista, grelha ou ícones e o tamanho aplicam-se só onde os escolhe: o Início, cada categoria da Pesquisa, os Favoritos e cada pasta guardam a sua exibição. Se preferir igual em todo o lado, há Usar em todos os lugares", false, () -> a.viewDialog());
+        panel.action("search", "Pesquisa com mais espaço para os ficheiros", "As categorias passaram para uma barra de vidro, e o âmbito, a ordem, os filtros e o guardar ficam num só botão ao lado da pesquisa. Os resultados seguintes chegam sozinhos ao chegar ao fim", false, () -> a.goSearch("", "Tudo"));
+        panel.action("widget", "Painéis mais fluidos", "O painel Exibir é de vidro, com a lente a deslizar entre os modos, e a mudança vê-se logo por trás. Os painéis e diálogos sobem de baixo com suavidade", false, () -> a.viewDialog());
+        panel.section("Da 5.87");
         panel.action("audio", "Leitor de música em vidro", "Capa, Letra e Fila numa barra de vidro com a lente que desliza; os controlos numa cápsula de vidro com o tocar numa lente, e as acções (equalizador, velocidade, temporizador, partilhar) noutra cápsula", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
         panel.action("video", "Vídeo com botões de vidro fumado", "Por cima do vídeo, recuar, tocar e avançar são bolhas de vidro fumado e a barra de acções é uma cápsula de vidro escuro", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
         panel.action("tasks", "Separadores de vidro em todo o lado", "Notas/Tarefas, os separadores da Música e dos Vídeos e os dos Estudos usam a mesma lente de vidro da barra de baixo; os botões redondos são bolhas de vidro. No computador, a barra lateral e os separadores têm a mesma lente", false, () -> NotepadActivity.open(a));

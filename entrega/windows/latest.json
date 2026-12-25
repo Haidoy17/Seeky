@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011400,
-  "versionName": "5.87.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.87.0-app.zip",
-  "sha256": "7aab57f8cb0b116ca5ecab2c3669616048df12f3c2fe81158bd4c548d4ba79ed",
-  "bytes": 9541193,
+  "versionCode": 5011500,
+  "versionName": "5.88.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.88.0-app.zip",
+  "sha256": "ab6b12471256f484416028aeb070fd7e39950d9a2e4fc1035d5e8d16d663e7ce",
+  "bytes": 9542952,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo design do telemóvel: lente de vidro na barra lateral e nos separadores, leitor de música e vídeo em vidro, ícones mais finos."
+  "notes": "Mesmo número que o Android 5.88.0 (as novidades desta versão são do Android)."
 }

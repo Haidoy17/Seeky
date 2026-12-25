@@ -68,6 +68,11 @@ final class Icons extends View {
             case "more":p.setStyle(Paint.Style.FILL);canvas.drawCircle(12,5,1.7f,p);canvas.drawCircle(12,12,1.7f,p);canvas.drawCircle(12,19,1.7f,p);break;
             case "speaker":line(canvas,3,9,7,9,12,5,12,19,7,15,3,15,3,9);canvas.drawArc(9,5,22,19,-65,130,false,p);canvas.drawArc(12,8,19,16,-65,130,false,p);break;
             case "bookmark":line(canvas,6,3,18,3,18,21,12,17,6,21,6,3);break;
+            case "viewlist":line(canvas,4,6,20,6);line(canvas,4,12,20,12);line(canvas,4,18,20,18);break;
+            case "viewdetails":for(int y=0;y<2;y++){canvas.drawRoundRect(3.5f,4+y*9.5f,9.5f,10+y*9.5f,1.6f,1.6f,p);line(canvas,13,5.5f+y*9.5f,20.5f,5.5f+y*9.5f);line(canvas,13,8.8f+y*9.5f,18,8.8f+y*9.5f);}break;
+            case "viewcontents":canvas.drawRoundRect(3.5f,4,11,14,1.8f,1.8f,p);line(canvas,14,5.5f,20.5f,5.5f);line(canvas,14,9,20.5f,9);line(canvas,14,12.5f,18.5f,12.5f);line(canvas,3.5f,18.5f,20.5f,18.5f);break;
+            case "viewblocks":for(int y=0;y<2;y++)canvas.drawRoundRect(3.5f,4+y*9,20.5f,11+y*9,2.2f,2.2f,p);line(canvas,9,4,9,11);line(canvas,9,13,9,20);break;
+            case "viewicons":p.setStyle(Paint.Style.FILL);for(int x=0;x<3;x++)for(int y=0;y<3;y++)canvas.drawRoundRect(4+x*6.2f,4+y*6.2f,7.6f+x*6.2f,7.6f+y*6.2f,1.1f,1.1f,p);break;
             case "contents":line(canvas,8,5,21,5);line(canvas,8,12,21,12);line(canvas,8,19,21,19);canvas.drawCircle(3,5,.8f,p);canvas.drawCircle(3,12,.8f,p);canvas.drawCircle(3,19,.8f,p);break;
             case "rotate":canvas.drawRoundRect(5,5,19,19,2,2,p);canvas.drawArc(1,1,23,23,190,100,false,p);line(canvas,16,1,21,3,18,7);break;
             case "note":canvas.drawRoundRect(3,3,21,18,3,3,p);line(canvas,4,18,4,22,9,18);line(canvas,12,6,12,14);line(canvas,8,10,16,10);break;

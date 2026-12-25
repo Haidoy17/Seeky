@@ -1,5 +1,21 @@
 # Registo de alterações
 
+## 5.88.0 — 2026-12-25 (Android; Windows só o número)
+
+- **Exibição por lugar.** O modo (lista, detalhes, conteúdos, grelha, blocos, ícones) e o tamanho aplicam-se só onde
+  são escolhidos: Início, cada categoria da Pesquisa, Favoritos e cada pasta (ViewPlaces). Um lugar sem escolha usa
+  a geral de antes; «Usar em todos os lugares» volta a pôr tudo igual.
+- **Painel Exibir em vidro.** Os seis modos numa grelha com ícone e nome e uma lente que desliza nas duas direcções
+  (GlassGrid), tamanhos numa barra de vidro; aplica-se logo, com a mudança à vista por trás, e só a lista é trocada
+  (mantém ficheiros e posição). O tamanho do botão Flash fica em Preferências › Ícones e botão Flash.
+- **Pesquisa com mais espaço.** Cabeçalho mais baixo, categorias numa barra de vidro, e âmbito, organizar, filtros
+  avançados e guardar num só botão (com um ponto quando há algo activo). Saiu «Procurar também fora do catálogo».
+  Os resultados seguintes carregam sozinhos perto do fim da lista; cartões da grelha mais compactos.
+- **Explorar.** A fila «Nova pasta · Exibir · Actualizar» saiu: Nova pasta está ao lado do caminho, Exibir e
+  Actualizar no cabeçalho.
+- **Painéis e diálogos** sobem de baixo com travagem suave; texto da pesquisa do Início alinhado com o ícone.
+- Testes: View588Test; Layout5151 e ReferenceDesign5150 passam a verificar a exibição por lugar.
+
 ## 5.87.0 — 2026-12-25 (Android e Windows)
 
 - **Android: vidro líquido em todo o app.** A barra de vidro passou a ser reutilizável (GlassNav.tabs) e está agora

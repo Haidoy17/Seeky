@@ -1,0 +1,5 @@
+Signer #1 certificate DN: CN=Haidoy Carlos Mautempo, O=Seeky, C=MZ
+Signer #1 certificate SHA-256 digest: 6a5f4caa658809842c028af11ba19c88fdf57f2f34f440855e957aed9efb6cef
+zipalign-ok
+package: name='mz.bam.seeky.v51' versionCode='5011500' versionName='5.88.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+b14576ddd0c230d15811b4ceceb05b41415c508d36c59a920e9b96cff26c3bc5  app/build/outputs/apk/release/app-release.apk

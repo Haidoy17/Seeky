@@ -1,3 +1,7 @@
+## Seeky 5.88.0
+
+- Android: cada lugar guarda a sua exibição, Pesquisa e Explorar com muito mais espaço para os ficheiros, painel Exibir em vidro e painéis mais fluidos.
+
 ## Seeky 5.87.0
 
 - Android e Windows: vidro líquido em todo o app (separadores, leitores de música e vídeo, botões redondos) e, no computador, a mesma lente de vidro na barra lateral e nos separadores.
