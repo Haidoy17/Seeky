@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011300,
-  "versionName": "5.86.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.86.0-app.zip",
-  "sha256": "1de8b67a971b1ddc50bac548e1579274e459ef47303c12727013c0206995089e",
-  "bytes": 9534267,
+  "versionCode": 5011400,
+  "versionName": "5.87.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.87.0-app.zip",
+  "sha256": "ba15f910ab7cfa73361c6b2080c4e0e7ab6a7962f0ff3dc1ebad8bf1f3163b77",
+  "bytes": 9591626,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.86.0 (as novidades desta versão são do Android)."
+  "notes": "Windows: menu lateral que alarga (barra de ícones com os nomes ao passar o rato, botão para o manter aberto) e grupos Bíblia e Livros que abrem no próprio menu."
 }
