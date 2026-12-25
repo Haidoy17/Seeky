@@ -1,6 +1,6 @@
 # Registo de alterações
 
-## Por publicar (Windows)
+## 5.87.0 — 2026-12-25 (Windows; Android só o número)
 
 - **Windows: menu lateral que alarga.** O menu passa a uma barra estreita de ícones e deixa mais espaço para o
   conteúdo. Com o rato em cima (ou com o Tab) alarga por cima do ecrã e mostra os nomes, sem nada mudar de sítio; o
