@@ -335,6 +335,8 @@
 /* Barras de separadores e cápsulas de controlos em vidro */
 .glass-tabs, .glass-capsule { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-well; -fx-background-radius: 22;
   -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-border-width: 1; -fx-border-radius: 22; -fx-effect: dropshadow(gaussian, -seeky-shade, 14, 0.05, 0, 3); }
+/* a fila desliza na horizontal: sem sombra, que ficaria cortada na borda */
+.glass-tabs { -fx-effect: null; }
 .glass-tabs .glass-lens { -fx-background-radius: 18; -fx-border-radius: 18; }
 .root-pane .glass-tabs .toggle-button.chip, .root-pane .glass-tabs .toggle-button.chip:selected { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
 .root-pane .glass-tabs .toggle-button.chip:selected { -fx-text-fill: -seeky-ink; -fx-font-weight: bold; }
@@ -343,3 +345,17 @@
 .root-pane .button.round.lens-button, .root-pane .glass-capsule .button.round.lens-button { -fx-background-color: -seeky-lens; -fx-border-color: -seeky-rim -seeky-rim-low -seeky-rim-low -seeky-rim-low;
   -fx-effect: dropshadow(gaussian, -seeky-shade, 10, 0.1, 0, 2); -fx-padding: 10; }
 .now-playing { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-surface; -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-effect: dropshadow(gaussian, -seeky-shade, 18, 0.05, 0, 4); }
+/* Menu lateral que alarga: barra de ícones, por cima do ecrã com o rato, ao lado quando fixado. */
+.root-pane .button.nav-item { -fx-padding: 8 13; }
+.nav.floating { -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.32), 24, 0, 4, 0); }
+.root-pane .nav-scroll, .root-pane .nav-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-background-insets: 0; -fx-border-color: transparent; -fx-padding: 0; }
+.nav-group { -fx-padding: 0 0 4 0; }
+.root-pane .button.nav-item.nav-child { -fx-font-size: 13.5px; -fx-text-fill: -seeky-muted; -fx-min-height: 34; -fx-padding: 6 13; }
+.nav-child .icon { -fx-stroke: -seeky-muted; }
+.root-pane .button.nav-item.nav-child:hover { -fx-text-fill: -seeky-ink; }
+.nav-child:hover .icon { -fx-stroke: -seeky-ink; }
+/* o escolhido está na lente de vidro: tinta normal, sem a cor de destaque por trás */
+.root-pane .button.nav-item.nav-child.selected { -fx-text-fill: -seeky-ink; }
+.nav-child.selected .icon { -fx-stroke: -seeky-ink; }
+.nav-arrow { -fx-cursor: hand; -fx-background-radius: 10; }
+.nav-arrow:hover { -fx-background-color: -seeky-line; }

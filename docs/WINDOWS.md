@@ -48,6 +48,8 @@ perdem ao actualizar nem ao desinstalar.
 - **Botão Flash**: o botão de pesquisa por cima das outras janelas, como no telemóvel (Flash, Completa,
   Pastas; Tudo, PDF, Documentos, Imagens, Vídeos, Áudio); fica com a janela fechada (ícone junto ao
   relógio), pode iniciar com o Windows e abre com Ctrl+K.
+- **Menu lateral**: barra de ícones que alarga com o rato ou o Tab; ☰ mantém-no aberto; Bíblia e Livros abrem as
+  suas entradas no próprio menu.
 - **Aspecto**: janela própria (minimizar, maximizar, fechar, redimensionar), os temas do telemóvel e
   Horário, transições e deslocamento suave.
 - **Ficheiros**: discos e pastas do utilizador, procurar por nome, abrir no Seeky ou no Windows, copiar,

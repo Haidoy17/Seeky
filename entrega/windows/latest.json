@@ -2,9 +2,9 @@
   "versionCode": 5011500,
   "versionName": "5.88.0",
   "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.88.0-app.zip",
-  "sha256": "ab6b12471256f484416028aeb070fd7e39950d9a2e4fc1035d5e8d16d663e7ce",
-  "bytes": 9542952,
+  "sha256": "36e48306288470a51a54b8ad79cfb158bc27322d68d804882a361c1088de8ad5",
+  "bytes": 9560663,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.88.0 (as novidades desta versão são do Android)."
+  "notes": "Menu lateral que alarga com a lente de vidro; separadores da Música e dos Vídeos com a lente visível; leitores e botões em vidro."
 }

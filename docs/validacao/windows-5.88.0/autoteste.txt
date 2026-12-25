@@ -47,3 +47,33 @@ PASS Edge: página seguinte em fila e parágrafo lido
 PASS passagens para o editor de notas
 PASS parar a leitura não passa à página seguinte
 PASS 48 verificações do Seeky Desktop
+PASS na primeira vez o menu começa estreito e o conteúdo fica ao lado
+PASS barra estreita: ícones ao centro [1.0, 1.0, 0.0]
+PASS passar o rato de raspão não abre o menu
+PASS com o rato em cima o menu alarga
+PASS ao alargar com o rato o conteúdo não se mexe
+PASS ao alargar as entradas ficam à mesma altura (o rato não muda de entrada)
+PASS ao tirar o rato o menu recolhe
+PASS fixado: fica aberto e o conteúdo dá-lhe lugar
+PASS fixado: não recolhe ao tirar o rato
+PASS ao reabrir o Seeky continua fixado
+PASS recolher com o rato em cima recolhe logo
+PASS grupos começam como definido
+PASS fechar um grupo esconde as entradas dele
+PASS abrir um ecrã do grupo abre o grupo e destaca a entrada
+PASS grupo fechado: destaca-se o grupo do ecrã aberto
+PASS os grupos ficam como estavam ao reabrir
+PASS a lente estica pelo caminho e pára atrás da entrada escolhida
+PASS a lente segue a entrada quando um grupo abre e o menu alarga
+PASS a lente entra nos grupos
+PASS Definições tem a sua lente
+PASS separadores: a lente está atrás de Início
+PASS separadores: a lente está atrás de Álbuns
+PASS cada entrada abre o seu ecrã
+PASS ganhar o foco sem teclado não abre o menu
+PASS com o Tab o menu alarga para se lerem os nomes
+PASS ao sair com o teclado o menu recolhe
+PASS setas abrem e fecham o grupo
+PASS janela mínima: o ecrã começa no cimo
+PASS janela mínima: Definições continua à vista
+PASS 29 verificações do menu lateral, 0 falhas

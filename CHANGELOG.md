@@ -1,6 +1,6 @@
 # Registo de alterações
 
-## 5.88.0 — 2026-12-25 (Android; Windows só o número)
+## 5.88.0 — 2026-12-25 (Android e Windows)
 
 - **Exibição por lugar.** O modo (lista, detalhes, conteúdos, grelha, blocos, ícones) e o tamanho aplicam-se só onde
   são escolhidos: Início, cada categoria da Pesquisa, Favoritos e cada pasta (ViewPlaces). Um lugar sem escolha usa
@@ -14,6 +14,10 @@
 - **Explorar.** A fila «Nova pasta · Exibir · Actualizar» saiu: Nova pasta está ao lado do caminho, Exibir e
   Actualizar no cabeçalho.
 - **Painéis e diálogos** sobem de baixo com travagem suave; texto da pesquisa do Início alinhado com o ícone.
+- **Windows: menu lateral e vidro juntos.** A lente de vidro vive agora no menu que alarga: segue a entrada escolhida ao
+  alargar, recolher, deslizar e abrir grupos, e há uma também para as entradas do fundo.
+- **Windows: correcção da 5.87.** A lente não chegava a aparecer nos separadores da Música e dos Vídeos; agora aparece
+  logo e desliza do separador anterior. `--nav-test` passa a verificar a lente (29 verificações).
 - Testes: View588Test; Layout5151 e ReferenceDesign5150 passam a verificar a exibição por lugar.
 
 ## 5.87.0 — 2026-12-25 (Android e Windows)
@@ -31,6 +35,13 @@
   cápsula com o tocar numa lente, botões redondos em vidro, barra «a tocar» em vidro, ícones com traço mais fino
   e cores de vidro em todos os temas (claros e escuros). Capturas podem escolher o tema (--theme).
 - Testes: Glass587Test; autoteste do Windows verifica a curva da lente.
+- **Windows: menu lateral que alarga.** O menu passa a uma barra estreita de ícones e deixa mais espaço para o
+  conteúdo. Com o rato em cima (ou com o Tab) alarga por cima do ecrã e mostra os nomes, sem nada mudar de sítio; o
+  botão ☰ mantém-no aberto ao lado do ecrã, e o Seeky lembra-se dessa escolha.
+- **Windows: grupos que abrem no próprio menu.** Bíblia (Estudo bíblico, Temas bíblicos, Jogo da Bíblia) e Livros (As
+  minhas marcações) abrem e fecham com a seta. Em janelas baixas o menu desliza e Definições fica sempre à vista.
+- Testes: `--nav-test` (23 verificações numa janela verdadeira), corrido por `tools/build_desktop.py` quando há `xvfb-run`.
+
 
 ## 5.86.0 — 2026-12-22 (Android; Windows só o número)
 

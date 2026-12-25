@@ -30,16 +30,12 @@ public final class DeskMain extends Application {
     DeskWindow window;
     int busy;
     javafx.animation.PauseTransition hideStatus;
-    final VBox nav = new VBox(4);
-    final Map<String, Button> navButtons = new LinkedHashMap<>();
-    /** 5.87: a lente de vidro da barra lateral, que desliza entre as secções. */
-    DeskGlass.Lens navLens;
+    DeskNav nav;
     String current = "";
     final Button resume = new Button("Voltar à leitura");
     /** Marks a module as the one shown (a book opened from the Flash, a mark or the start screen is in Livros). */
     void selectNav(String id) {
-        current = id; for (Map.Entry<String, Button> e : navButtons.entrySet()) e.getValue().getStyleClass().remove("selected");
-        Button b = navButtons.get(id); if (b != null) b.getStyleClass().add("selected"); if (navLens != null) navLens.moveTo(b, true); resumeButton();
+        current = id; nav.select(id); resumeButton();
     }
     /** Shows "Voltar à leitura" in the side bar while a book is open and another screen is shown. */
     void resumeButton() {
@@ -59,18 +55,16 @@ public final class DeskMain extends Application {
         bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this); topics = new DeskTopics(this);
         root = new BorderPane();
         root.getStyleClass().add("root-pane"); theme(store.get("theme", DeskThemes.DEFAULT));
-        nav.getStyleClass().add("nav"); nav.setPadding(new Insets(18, 12, 18, 12)); nav.setPrefWidth(232);
-        Label brand = new Label("Seeky"); brand.getStyleClass().add("brand");
-        VBox head = new VBox(0, brand); head.setPadding(new Insets(0, 10, 16, 10));
-        nav.getChildren().add(head);
-        navLens = new DeskGlass.Lens(nav, true);
-        item("home", "Início", "home"); item("bible", "Bíblia", "book"); item("study", "Estudo bíblico", "study"); item("studies", "Estudos", "course"); item("ai", "Seeky IA", "sparkle"); item("game", "Jogo da Bíblia", "game");
-        item("notes", "Bloco de notas", "note"); item("reader", "Livros", "reader"); item("focus", "Foco", "timer"); item("files", "Ficheiros", "folder"); item("music", "Música", "music"); item("videos", "Vídeos", "video"); item("phone", "Telemóvel", "phone");
-        Region gap = new Region(); VBox.setVgrow(gap, Priority.ALWAYS); nav.getChildren().add(gap);
+        nav = new DeskNav(store::get, store::put, this::open); nav.animate = !getParameters().getNamed().containsKey("screenshots");
+        nav.item("home", "Início", "home");
+        nav.group("bible", "Bíblia", "book", true, new String[]{"study", "Estudo bíblico", "study"}, new String[]{"topics", "Temas bíblicos", "quote"}, new String[]{"game", "Jogo da Bíblia", "game"});
+        nav.item("studies", "Estudos", "course"); nav.item("ai", "Seeky IA", "sparkle"); nav.item("notes", "Bloco de notas", "note");
+        nav.group("reader", "Livros", "reader", false, new String[]{"marks", "As minhas marcações", "marker"});
+        nav.item("focus", "Foco", "timer"); nav.item("files", "Ficheiros", "folder"); nav.item("music", "Música", "music"); nav.item("videos", "Vídeos", "video"); nav.item("phone", "Telemóvel", "phone");
         // 5.58: a book left open in Livros: back to it from any screen, as on the phone.
-        resume.getStyleClass().addAll("nav-item", "resume"); resume.setMaxWidth(Double.MAX_VALUE); resume.setAlignment(Pos.CENTER_LEFT); resume.setGraphicTextGap(12); resume.setGraphic(DeskUi.icon("book", 20));
-        resume.setOnAction(e -> { if (reader.openView != null) { reader.inBook = true; open("reader"); } else { Object[] last = reader.last(); if (last != null) { selectNav("reader"); reader.open(new java.io.File(last[0] + "")); } } }); resume.setVisible(false); resume.setManaged(false); nav.getChildren().add(resume);
-        item("settings", "Definições", "settings");
+        nav.footer(resume, "book"); resume.getStyleClass().add("resume");
+        resume.setOnAction(e -> { if (reader.openView != null) { reader.inBook = true; open("reader"); } else { Object[] last = reader.last(); if (last != null) { selectNav("reader"); reader.open(new java.io.File(last[0] + "")); } } }); resume.setVisible(false); resume.setManaged(false);
+        nav.footer("settings", "Definições", "settings");
         // Avisos discretos no canto (sem barra de estado): aparecem e desaparecem sozinhos.
         status.getStyleClass().add("toast"); status.setPadding(new Insets(9, 16, 9, 16)); status.setWrapText(true); status.setMaxWidth(420);
         status.setOpacity(0); status.setVisible(false); status.setMouseTransparent(true);
@@ -79,9 +73,8 @@ public final class DeskMain extends Application {
         window = new DeskWindow(stage);
         window.bar.getChildren().add(0, focus.chip); HBox.setMargin(focus.chip, new Insets(0, 0, 0, 16));
         VBox main = new VBox(window.bar(), stack);
-        nav.setPadding(new Insets(14, 12, 18, 12));
-        head.setOnMousePressed(window.bar.getOnMousePressed()); head.setOnMouseDragged(window.bar.getOnMouseDragged()); head.setOnMouseReleased(window.bar.getOnMouseReleased()); head.setOnMouseClicked(window.bar.getOnMouseClicked());
-        root.setLeft(nav); root.setCenter(main); root.getStyleClass().add("window");
+        HBox head = nav.head; head.setOnMousePressed(window.bar.getOnMousePressed()); head.setOnMouseDragged(window.bar.getOnMouseDragged()); head.setOnMouseReleased(window.bar.getOnMouseReleased()); head.setOnMouseClicked(window.bar.getOnMouseClicked());
+        root.setCenter(nav.shell(main)); root.getStyleClass().add("window");
         stage.initStyle(javafx.stage.StageStyle.UNDECORATED);
         javafx.geometry.Rectangle2D screen = javafx.stage.Screen.getPrimary().getVisualBounds();
         scene = new Scene(root, Math.min(1240, screen.getWidth()), Math.min(800, screen.getHeight()));
@@ -109,7 +102,7 @@ public final class DeskMain extends Application {
         stage.setOnHidden(e -> store.put("maximized", window.maximized ? "1" : "0"));
         String shots = getParameters().getNamed().get("screenshots");
         if (shots != null && getParameters().getNamed().get("theme") != null) theme(getParameters().getNamed().get("theme")); // 5.87: capturas num tema escolhido
-        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "bible", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
+        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "nav-wide", "nav-pinned", "nav-min", "bible", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog"))); return; }
         worker.execute(() -> DeskUpdates.check(this, false));
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
@@ -221,23 +214,21 @@ public final class DeskMain extends Application {
         else if (id.equals("music")) { open("music"); javafx.application.Platform.runLater(() -> { javafx.scene.Node n = scene.lookup(".library-list"); if (n instanceof javafx.scene.control.ListView) { javafx.scene.control.ListView<?> l = (javafx.scene.control.ListView<?>) n; int picked = 0; for (int i = 0; i < l.getItems().size() && picked < 2; i++) if (l.getItems().get(i) instanceof DeskLibrary.Track) { l.getSelectionModel().select(i); picked++; } } }); }
         else if (id.equals("music-albums")) { music.tab = "Álbuns"; open("music"); music.tab = "Início"; }
         else if (id.equals("notes-edit")) notes.edit(0, "Estudo: o amor de Deus", "# O amor de Deus\nLer **João 3:16** e Romanos 5:8.\n\n- Deus amou o mundo\n- Deu o seu Filho\n\n[ ] Orar pela família\n[x] Ler 1 João 4\n\n> Porque Deus amou o mundo de tal maneira…");
+        else if (id.startsWith("nav-")) { nav.pin(id.equals("nav-pinned")); open("topics"); if (id.equals("nav-wide")) nav.widen(true); if (id.equals("nav-min")) stage.setHeight(stage.getMinHeight()); }
         else open(id);
         javafx.animation.PauseTransition wait = new javafx.animation.PauseTransition(javafx.util.Duration.millis(1500));
         wait.setOnFinished(e -> {
             try { javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage((id.startsWith("flash") ? flash.panelScene : shown[0] != null ? shown[0].getDialogPane().getScene() : scene).snapshot(null), null), "png", new java.io.File(dir, "desktop-" + id + ".png")); if (id.startsWith("flash")) flash.panel.hide(); if (shown[0] != null) shown[0].close(); } catch (Exception x) { System.out.println("screenshot " + id + ": " + x); }
+            if (id.equals("nav-min")) { nav.pin(false); stage.setHeight(Math.min(800, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight())); }
             if (id.equals("notes")) left.add(0, "notes-edit");
             screenshots(dir, left);
         });
         wait.play();
     }
 
-    void item(String id, String label, String icon) {
-        Button b = new Button(label, DeskUi.icon(icon, 20)); b.getStyleClass().add("nav-item"); b.setMaxWidth(Double.MAX_VALUE); b.setAlignment(Pos.CENTER_LEFT); b.setGraphicTextGap(12);
-        b.setOnAction(e -> open(id)); navButtons.put(id, b); nav.getChildren().add(b);
-    }
     /** Shows a module. */
     void open(String id) {
-        Node view;
+        Node view; String entry = id; // Temas bíblicos and marks have their own entry in the menu
         switch (id) {
             case "bible": view = bible.view(); break;
             case "study": view = study.view(); break;
@@ -254,13 +245,11 @@ public final class DeskMain extends Application {
             case "focus": view = focus.view(); break;
             case "marks": view = DeskMarks.view(this); id = "reader"; break;
             case "settings": view = DeskSettings.view(this); break;
-            default: id = "home"; view = home();
+            default: id = "home"; entry = id; view = home();
         }
         current = id; store.put("last", id);
         resumeButton();
-        for (Map.Entry<String, Button> e : navButtons.entrySet()) e.getValue().getStyleClass().remove("selected");
-        Button b = navButtons.get(id); if (b != null) b.getStyleClass().add("selected");
-        if (navLens != null) navLens.moveTo(b, true);
+        nav.select(entry.equals("media") ? id : entry);
         show(view);
     }
     /** Shows something inside the current area (a book, a note…), with a short fade and rise. */
