@@ -1,3 +1,7 @@
+## Seeky 5.87.0
+
+- Windows: menu lateral que alarga (barra de ícones que mostra os nomes com o rato ou o Tab, botão ☰ para o manter aberto) e grupos Bíblia e Livros que abrem no próprio menu.
+
 ## Seeky 5.86.0
 
 - Android: barra de navegação em vidro líquido ao estilo iOS (lente que desliza e estica como uma gota), ícones redesenhados em linha fina monocromática em todo o app e temas mais elegantes (sem ondas nem roxo de fundo, cabeçalhos legíveis).

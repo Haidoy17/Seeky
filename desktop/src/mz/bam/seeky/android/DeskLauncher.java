@@ -7,6 +7,7 @@ public final class DeskLauncher {
         // O Seeky fala português: datas e números em português mesmo num Windows noutra língua.
         if (!"pt".equals(java.util.Locale.getDefault().getLanguage())) java.util.Locale.setDefault(java.util.Locale.forLanguageTag("pt-PT"));
         if (java.util.Arrays.asList(args).contains("--note-test")) { boolean good = DeskSelfTest.notes(); javafx.application.Platform.exit(); System.exit(good ? 0 : 1); return; }
+        if (java.util.Arrays.asList(args).contains("--nav-test")) { boolean good = DeskNavTest.run(); javafx.application.Platform.exit(); System.exit(good ? 0 : 1); return; }
         if (java.util.Arrays.asList(args).contains("--self-test")) { System.exit(DeskSelfTest.run() ? 0 : 1); return; }
         // Só um Seeky de cada vez: um segundo arranque mostra o que já está aberto (ou o seu Flash).
         // 5.57: "Reiniciar agora" depois de actualizar: espera que o Seeky antigo feche antes de abrir.
