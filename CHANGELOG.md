@@ -1,5 +1,14 @@
 # Registo de alterações
 
+## Por publicar (Windows)
+
+- **Windows: menu lateral que alarga.** O menu passa a uma barra estreita de ícones e deixa mais espaço para o
+  conteúdo. Com o rato em cima (ou com o Tab) alarga por cima do ecrã e mostra os nomes, sem nada mudar de sítio; o
+  botão ☰ mantém-no aberto ao lado do ecrã, e o Seeky lembra-se dessa escolha.
+- **Windows: grupos que abrem no próprio menu.** Bíblia (Estudo bíblico, Temas bíblicos, Jogo da Bíblia) e Livros (As
+  minhas marcações) abrem e fecham com a seta. Em janelas baixas o menu desliza e Definições fica sempre à vista.
+- Testes: `--nav-test` (23 verificações numa janela verdadeira), corrido por `tools/build_desktop.py` quando há `xvfb-run`.
+
 ## 5.86.0 — 2026-12-22 (Android; Windows só o número)
 
 - **Android: barra de navegação em vidro líquido (estilo iOS).** Cápsula de vidro fosco com rebordo claro e

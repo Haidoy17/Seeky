@@ -93,6 +93,7 @@ def main():
         else: shutil.copy(j, app / j.name)
     java = ['java', '--module-path', os.pathsep.join(map(str, fxlinux)), '--add-modules', 'javafx.controls,javafx.web,javafx.media,javafx.swing', '-cp', str(app / '*'), 'mz.bam.seeky.android.DeskLauncher']
     run(java + ['--self-test'])
+    if shutil.which('xvfb-run'): run(['xvfb-run', '-a', '-s', '-screen 0 1280x820x24', 'java', '-Dprism.order=sw'] + java[1:] + ['--nav-test'], timeout=120)
     if args.screenshots:
         home = out / 'shots-home'; shutil.rmtree(home, ignore_errors=True)
         run(['xvfb-run', '-a', '-s', '-screen 0 1280x820x24', 'java', f'-Dseeky.home={home}', '-Dprism.order=sw'] + java[1:] + [f'--screenshots={args.screenshots}'], timeout=300)
