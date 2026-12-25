@@ -2,6 +2,10 @@
 
 ## 5.86.0 — 2026-12-22 (Android; Windows só o número)
 
+- **Chave de assinatura nova.** A chave anterior perdeu-se; a 5.86.0 vem assinada com uma chave nova
+  (certificado `6a5f4caa…6cef`). O Android não deixa instalar por cima de uma versão assinada com outra chave:
+  faça uma cópia das notas e estudos, desinstale o Seeky uma vez, instale a 5.86.0 e restaure a cópia. Daqui em
+  diante as actualizações voltam a instalar por cima.
 - **Android: barra de navegação em vidro líquido (estilo iOS).** Cápsula de vidro fosco com rebordo claro e
   sombra suave; os separadores mostram só o ícone e o escolhido fica numa lente de vidro com o ícone preenchido e o
   nome. Ao mudar de separador a lente desliza do anterior para o novo, a borda da frente adianta-se com um pequeno

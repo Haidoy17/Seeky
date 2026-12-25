@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011200,
-  "versionName": "5.85.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.85.0.apk",
-  "sha256": "983cf668857aa2d40b8065ba9694be937be873f2317975a78a24ddc500e26aa1",
-  "bytes": 14124553,
-  "notes": "Android: botão Flash flutuante que já não desaparece, Bíblia sem tremer ao descer e menu Mais mais simples."
+  "versionCode": 5011300,
+  "versionName": "5.86.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.86.0.apk",
+  "sha256": "f9e6a76e8f8e01fb01a647366bc839098880752fcebbabbb609066b9ced3593c",
+  "bytes": 14129131,
+  "notes": "Android: barra de navegação em vidro líquido (estilo iOS), ícones de linha fina monocromática e temas mais elegantes. Assinada com uma chave nova: desinstale a versão anterior uma vez (faça antes cópia das notas e estudos)."
 }
