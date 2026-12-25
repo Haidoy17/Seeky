@@ -102,7 +102,7 @@ final class GlassNav extends LinearLayout {
             final int index = i;
             item.setOnClickListener(v -> pick.tab(index));
             Motion.touch(item);
-            int h = dp(text ? 38 : 46);
+            int h = dp(text ? 36 : 44);
             addView(item, text ? (fillWidth ? new LayoutParams(0, h, 1) : new LayoutParams(-2, h)) : on && roomForName ? new LayoutParams(-2, h) : new LayoutParams(0, h, 1));
             items[i] = item;
             names[i] = name;

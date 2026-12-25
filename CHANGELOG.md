@@ -1,5 +1,20 @@
 # Registo de alterações
 
+## 5.89.0 — 2026-12-26 (Android e Windows)
+
+- **Android: Seeky Flash refeito em vidro e mais pequeno.** Pesquisa em cima com definições e fechar ao lado;
+  categorias e modos (Flash, Completa, Pastas) em barras de vidro com a lente (GlassStrip); linhas finas com o nome,
+  o tamanho e a pasta; Passagem sempre à vista. Abrir Seeky fica em baixo; desligar o flutuante, tamanhos e
+  transparência ficam nas definições do painel.
+- **Android: opções num resultado do Flash.** Manter premido ou tocar em ⋮: Abrir, Enviar, Mostrar na pasta, Abrir com…,
+  Copiar caminho e Mais opções, numa folha dentro do próprio painel (FlashFiles). «Mostrar na pasta» abre a pasta,
+  desce até ao ficheiro e contorna-o.
+- **Android: vidro mais fino.** Painéis e diálogos são folhas de vidro (fundo desfocado no Android 12+, quase opacas
+  sem desfoque), rebordo com reflexo na diagonal, barras e menus mais baixos.
+- **Windows: Flash mais compacto**, com a lente nas categorias e nos modos e um botão ⋮ em cada resultado (abrir, enviar
+  para o telemóvel, mostrar na pasta, abrir no Windows, copiar o caminho).
+- Testes: Flash589Test; FlashDesignTest passa a verificar as barras de vidro.
+
 ## 5.88.0 — 2026-12-25 (Android e Windows)
 
 - **Exibição por lugar.** O modo (lista, detalhes, conteúdos, grelha, blocos, ícones) e o tamanho aplicam-se só onde

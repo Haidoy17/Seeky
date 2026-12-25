@@ -1,3 +1,7 @@
+## Seeky 5.89.0
+
+- Android e Windows: Seeky Flash em vidro, mais pequeno, com opções em cada resultado (enviar, mostrar na pasta…); vidro mais fino nos painéis e diálogos.
+
 ## Seeky 5.88.0
 
 - Android: cada lugar guarda a sua exibição, Pesquisa e Explorar com muito mais espaço para os ficheiros, painel Exibir em vidro e painéis mais fluidos.

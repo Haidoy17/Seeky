@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.88", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.89", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("flash", "Seeky Flash em vidro, mais pequeno", "O painel do botão Flash ficou mais compacto: a pesquisa em cima, categorias e modos em barras de vidro com a lente, e linhas mais finas. A Passagem continua a um toque, mesmo com o teclado aberto", false, () -> FlashSettings.show(a));
+        panel.action("share", "Opções em cada resultado do Flash", "Mantenha premido um resultado, ou toque em ⋮, para Enviar, Mostrar na pasta (o ficheiro aparece com contorno), Abrir com outra aplicação, Copiar o caminho ou ver mais opções", false, () -> FlashSettings.show(a));
+        panel.action("palette", "Vidro mais fino em todo o Seeky", "Painéis e diálogos em folhas de vidro, com o fundo desfocado no Android 12 ou mais recente, bordas com reflexo e menus mais compactos", false, () -> ThemeSettings.show(a));
+        panel.section("Da 5.88");
         panel.action("grid", "Exibição própria em cada lugar", "Lista, grelha ou ícones e o tamanho aplicam-se só onde os escolhe: o Início, cada categoria da Pesquisa, os Favoritos e cada pasta guardam a sua exibição. Se preferir igual em todo o lado, há Usar em todos os lugares", false, () -> a.viewDialog());
         panel.action("search", "Pesquisa com mais espaço para os ficheiros", "As categorias passaram para uma barra de vidro, e o âmbito, a ordem, os filtros e o guardar ficam num só botão ao lado da pesquisa. Os resultados seguintes chegam sozinhos ao chegar ao fim", false, () -> a.goSearch("", "Tudo"));
         panel.action("widget", "Painéis mais fluidos", "O painel Exibir é de vidro, com a lente a deslizar entre os modos, e a mudança vê-se logo por trás. Os painéis e diálogos sobem de baixo com suavidade", false, () -> a.viewDialog());

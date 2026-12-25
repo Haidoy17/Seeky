@@ -31,6 +31,22 @@ final class GlassDrawable extends Drawable {
     static int wellColor(AppPalette p) { return ThemeColors.blend(p.surface, p.ink, p.light ? .07f : .05f); }
     GlassDrawable well(android.content.Context c) { base = wellColor(AppPalette.of(c)) | 0xff000000; return this; }
 
+    /** 5.89: o Android consegue desfocar o que está por trás desta janela (12+, sem poupança de energia). */
+    static boolean blurs(android.content.Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        try { return ((android.view.WindowManager) c.getSystemService(android.content.Context.WINDOW_SERVICE)).isCrossWindowBlurEnabled(); } catch (Exception e) { return false; }
+    }
+    /** 5.89: folha de vidro dos painéis: deixa passar o fundo desfocado; sem desfoque fica quase opaca, para se ler bem. */
+    static GlassDrawable sheet(android.content.Context c, float radiusDp, boolean blurred) {
+        GlassDrawable g = new GlassDrawable(c, false, false, radiusDp);
+        AppPalette p = AppPalette.of(c);
+        g.base = p.surface & 0x00ffffff | (blurred ? p.light ? 0xd6000000 : 0xcc000000 : 0xf7000000);
+        g.outlined = true;
+        return g;
+    }
+    boolean outlined;
+    @Override public void getOutline(Outline o) { if (outlined) { Rect b = getBounds(); o.setRoundRect(b, radius < 0 ? Math.min(b.width(), b.height()) / 2f : radius * density); o.setAlpha(1); } else super.getOutline(o); }
+
     @Override public void draw(Canvas c) {
         Rect b = getBounds();
         r.set(b);
@@ -47,7 +63,8 @@ final class GlassDrawable extends Drawable {
         }
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1, density * .9f));
-        rim.setShader(new LinearGradient(0, r.top, 0, r.bottom, light ? 0xddffffff : 0x66ffffff, light ? 0x26ffffff : 0x0dffffff, Shader.TileMode.CLAMP));
+        /* 5.89: a luz entra pelo canto de cima, apaga-se a meio e volta de leve em baixo, como na borda de um vidro */
+        rim.setShader(new LinearGradient(r.left, r.top, r.left + Math.min(r.width(), r.height() * 3), r.bottom, new int[]{light ? 0xf2ffffff : 0x80ffffff, light ? 0x1fffffff : 0x0affffff, light ? 0x99ffffff : 0x33ffffff}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
         RectF edge = new RectF(r);
         edge.inset(density * .5f, density * .5f);
         c.drawRoundRect(edge, rr, rr, rim);

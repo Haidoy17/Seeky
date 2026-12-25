@@ -359,3 +359,9 @@
 .nav-child.selected .icon { -fx-stroke: -seeky-ink; }
 .nav-arrow { -fx-cursor: hand; -fx-background-radius: 10; }
 .nav-arrow:hover { -fx-background-color: -seeky-line; }
+/* 5.89: Flash mais compacto; janela sem sombras interiores para responder depressa */
+.flash-panel .glass-lens, .root-pane.flash-panel .button.round { -fx-effect: null; }
+.flash-field { -fx-background-color: -seeky-well; -fx-background-radius: 22; -fx-border-color: -seeky-rim-low; -fx-border-radius: 22; }
+.flash-field .button.round { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 5; }
+.root-pane.flash-panel .toggle-button.chip.small { -fx-padding: 6 10; }
+.root-pane.flash-panel .button.flat .icon { -fx-stroke: -seeky-muted; }
