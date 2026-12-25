@@ -1,5 +1,24 @@
 # Registo de alterações
 
+## 5.86.0 — 2026-12-22 (Android; Windows só o número)
+
+- **Android: barra de navegação em vidro líquido (estilo iOS).** Cápsula de vidro fosco com rebordo claro e
+  sombra suave; os separadores mostram só o ícone e o escolhido fica numa lente de vidro com o ícone preenchido e o
+  nome. Ao mudar de separador a lente desliza do anterior para o novo, a borda da frente adianta-se com um pequeno
+  efeito de mola, estica-se como uma gota, achata um pouco e fica mais transparente a meio; o nome aparece no fim.
+  Respeita «Animações» desligadas e a poupança de energia.
+- **Android: ícones redesenhados em linha fina monocromática.** Um só traço fino (1,45 na grelha de 24) em todos os
+  temas e uma só cor (a tinta do tema, suavizada). Família de ficheiros com o mesmo contorno de folha dobrada
+  (PDF, documentos, Word, Excel, apresentações, ZIP com fecho), caixa para APKs, formas para «Outros», disco novo
+  para o armazenamento, vídeo e grelha refeitos; o Jogo da Bíblia deixa de usar a estrela dos Favoritos.
+- **Categorias, menus, listas de ficheiros e escolhas** usam o mesmo ícone de linha numa caixa neutra, sem sombra e
+  com contorno fino; as setas dos menus ficam em tom neutro. Os ícones coloridos de gradiente dos temas clássicos
+  e as cores por tipo de ficheiro saíram.
+- **Temas clássicos mais sóbrios:** sem ondas no fundo e no cabeçalho, mesmo cabeçalho arredondado dos temas
+  modernos e gradiente feito só com a cor do tema (antes misturava roxo e magenta fixos). O cabeçalho escurece até
+  o texto branco ter contraste ≥ 7:1 (Noite, Escuro, Jade e Grafite ficavam pálidos).
+- Testes: Design586Test (folha de ícones, início nos 35 temas com contraste verificado, menus).
+
 ## 5.85.0 — 2026-12-18 (Android; Windows só o número)
 
 - **Android: o botão Flash flutuante já não desaparece.** Telefones que poupam bateria paravam o Seeky em segundo

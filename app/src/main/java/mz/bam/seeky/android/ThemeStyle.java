@@ -55,10 +55,10 @@ final class ThemeStyle {
                 return g;
             case AppPalette.TILE_CIRCLE:
                 g.setShape(GradientDrawable.OVAL);
-                g.setColor(p.tint);
+                g.setColor(p.well());
                 return g;
             default:
-                g.setColor(p.tint);
+                g.setColor(p.well());
                 g.setCornerRadius(sizeDp * .3f * d);
                 return g;
         }
@@ -66,13 +66,13 @@ final class ThemeStyle {
 
     /** Caixa grande das categorias do Início: cartão claro/escuro conforme o tema. */
     static Drawable card(Context c, AppPalette p, int sizeDp) {
+        /* 5.86: caixa lisa, sem sombra, fundo neutro muito leve e contorno fino — o ícone de linha fala por si. */
         float d = c.getResources().getDisplayMetrics().density;
         GradientDrawable g = new GradientDrawable();
-        if (p.tile == AppPalette.TILE_CIRCLE) { g.setShape(GradientDrawable.OVAL); g.setColor(p.surface); g.setStroke(Math.round(d), p.line); return g; }
-        g.setColor(p.style.equals("aurora") || p.style.equals("ouro") ? ThemeColors.blend(p.surface, p.secondary, p.light ? .10f : .08f) : p.surface);
-        g.setCornerRadius(sizeDp * (p.style.equals("gelo") ? .32f : .26f) * d);
-        if (p.tile == AppPalette.TILE_OUTLINE || p.style.equals("areia") || p.style.equals("gelo") || p.style.equals("vidro"))
-            g.setStroke(Math.max(1, Math.round(d)), p.style.equals("neon") ? ThemeColors.blend(p.line, p.accent, .35f) : p.line);
+        if (p.tile == AppPalette.TILE_CIRCLE) g.setShape(GradientDrawable.OVAL);
+        else g.setCornerRadius(sizeDp * .30f * d);
+        g.setColor(p.tile == AppPalette.TILE_NONE ? p.surface : p.well());
+        g.setStroke(Math.max(1, Math.round(d * .8f)), p.style.equals("neon") ? ThemeColors.blend(p.line, p.accent, .35f) : ThemeColors.blend(p.line, p.ink, p.light ? .05f : .08f));
         return g;
     }
 

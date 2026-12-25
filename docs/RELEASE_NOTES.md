@@ -1,3 +1,7 @@
+## Seeky 5.86.0
+
+- Android: barra de navegação em vidro líquido ao estilo iOS (lente que desliza e estica como uma gota), ícones redesenhados em linha fina monocromática em todo o app e temas mais elegantes (sem ondas nem roxo de fundo, cabeçalhos legíveis).
+
 ## Seeky 5.85.0
 
 - Android: botão Flash flutuante que já não desaparece (vigia e pedido de bateria sem restrições), Bíblia sem tremer ao descer e menu Mais mais simples.
