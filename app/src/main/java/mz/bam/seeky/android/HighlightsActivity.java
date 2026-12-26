@@ -120,7 +120,7 @@ public final class HighlightsActivity extends Activity {
         LinearLayout b=s.row();b.setPadding(s.dp(10),0,s.dp(12),0);b.setBackground(s.round(s.p.tint,15));
         b.addView(new Icons(this,icon,s.p.accent),new LinearLayout.LayoutParams(s.dp(16),s.dp(16)));
         if(label!=null){TextView t=s.text(label,13,s.p.ink,true);t.setPadding(s.dp(6),0,0,0);b.addView(t);}
-        b.setContentDescription(AppLanguage.text(this,label==null?icon:label));b.setOnClickListener(v->run.run());b.setFocusable(false);Motion.touch(b);
+        b.setContentDescription(AppLanguage.text(this,label==null?icon:label));b.setOnClickListener(v->run.run());Motion.touch(b);b.setFocusable(false);/* 5.93: por esta ordem, senão a linha da lista deixa de aceitar o toque */
         return b;
     }
     final class Adapter extends BaseAdapter {

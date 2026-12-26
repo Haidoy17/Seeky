@@ -677,7 +677,6 @@ public final class LibraryActivity extends Activity {
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(look.surface);
-        g.setStroke(Math.max(1, Math.round(d)), look.line);
         b.setBackground(g);
         b.addView(new Icons(c, "locate", look.accent), new FrameLayout.LayoutParams(Math.round(24 * d), Math.round(24 * d), Gravity.CENTER));
         b.setContentDescription(AppLanguage.text(c, "Ir para a que está a tocar"));
@@ -861,6 +860,8 @@ public final class LibraryActivity extends Activity {
             more.addView(new Icons(LibraryActivity.this, "more", p.muted), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
             more.setContentDescription(AppLanguage.text(LibraryActivity.this, "Opções"));
             Motion.touch(more);
+            /* 5.93: Motion.touch torna-o focável, e uma linha com um filho focável deixa de aceitar o toque da lista */
+            more.setFocusable(false);
             root.addView(more, new LinearLayout.LayoutParams(dp(44), dp(48)));
         }
     }

@@ -13,15 +13,17 @@ final class UiSpacing {
     static int dp(View v,int n){return Math.round(n*v.getResources().getDisplayMetrics().density);}
     static boolean box(View v){
         if(v.getVisibility()==View.GONE||v instanceof WebView||v instanceof Icons)return false;
+        if(v instanceof LinearLayout&&v.getBackground() instanceof android.graphics.drawable.RippleDrawable&&((android.graphics.drawable.RippleDrawable)v.getBackground()).getNumberOfLayers()<2)return false;/* 5.93: linha sem caixa (só o efeito do toque) não precisa de intervalo */
         if(v.getBackground()!=null&&(v.isClickable()||v instanceof TextView||v instanceof Spinner||v instanceof Button||v instanceof LinearLayout||v instanceof FrameLayout||v instanceof TableRow))return true;
         if(v instanceof LinearLayout){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(g.getChildAt(i).isClickable()&&g.getChildAt(i).getBackground()!=null)return true;}
         return false;
     }
+    static final Object FLAT="flat";
     static void apply(View v){apply(v,0,new int[]{0});}
     static void apply(View v,int depth,int[] count){
         if(v==null||ignored.containsKey(v)||depth>18||++count[0]>1600||v instanceof WebView||v instanceof ZoomImageView||v instanceof ReaderRuler)return;
         if(v instanceof Button&&v.getStateListAnimator()!=null&&v.getBackground() instanceof android.graphics.drawable.GradientDrawable){v.setStateListAnimator(null);v.setElevation(0);}/* 5.90: sem a sombra do sistema, que ficava cortada em rectângulo */
-        if(v instanceof ListView){ListView list=(ListView)v;if(list.getDividerHeight()<dp(v,10)){list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(dp(v,10));}return;}
+        if(v instanceof ListView){ListView list=(ListView)v;if(list.getTag()!=FLAT&&list.getDividerHeight()<dp(v,10)){list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(dp(v,10));}return;}
         if(!(v instanceof ViewGroup))return;
         ViewGroup g=(ViewGroup)v;
         if(g instanceof LinearLayout){boolean vertical=((LinearLayout)g).getOrientation()==LinearLayout.VERTICAL;View previous=null;

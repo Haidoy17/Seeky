@@ -146,6 +146,7 @@ public class Player591Test {
         a.tab = "Faixas"; a.load(); for (int i = 0; i < 200 && a.rows.size() < 60; i++) { Thread.sleep(20); idle(20); } assertEquals(60, a.rows.size()); idle(100);
         MediaPlaybackService s = Robolectric.buildService(MediaPlaybackService.class).create().get(); s.uri = Uri.parse("content://seeky.none/m40"); s.title = "Faixa 40"; s.playing = true; a.service = s; a.refreshMini(); a.work.submit(() -> {}).get(); idle(100);
         for (Runnable r : new Runnable[]{null, a::refreshMini}) { opens(a, "Mais opções", r); opens(a, "Opções", r); }
+        for (Runnable r : new Runnable[]{null, a::refreshMini}) { MediaQueue.set(app, q, 40); while (shadowOf(a).getNextStartedActivity() != null) {} View row = a.list.getChildAt(3); tap(a, ((ViewGroup) row).getChildAt(1), r); assertEquals("tocar na linha põe a música a tocar", "content://seeky.none/m3", MediaQueue.current().uri); assertNotNull(shadowOf(a).getNextStartedActivity()); } MediaQueue.set(app, q, 40);
         assertTrue("deslocação rápida mantém-se", a.list.isFastScrollEnabled());
         assertEquals("fora de vista: aparece o botão", View.VISIBLE, a.locate.getVisibility());
         View content = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0); Bitmap b = Bitmap.createBitmap(content.getWidth(), content.getHeight(), Bitmap.Config.ARGB_8888); content.draw(new Canvas(b)); Books591Test.save(b, "592-ir-antes");

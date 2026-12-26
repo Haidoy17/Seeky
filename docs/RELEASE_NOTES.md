@@ -1,3 +1,8 @@
+## Seeky 5.93.0
+
+- Android: tocar numa música da lista volta a reproduzi-la (falhava na 5.92), e menus, livros, pastas, ficheiros e Estudos deixam de ter rectângulos à volta.
+- Windows: cartões, botões e listas em vidro, sem contornos.
+
 ## Seeky 5.92.0
 
 - Android e Windows: leitor de música e vídeo sem molduras nem a frase da reprodução em segundo plano, e pesquisa só com a lupa e um fio fino.

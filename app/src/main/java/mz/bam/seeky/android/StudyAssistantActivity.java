@@ -14,7 +14,7 @@ public final class StudyAssistantActivity extends Activity {
  void post(Runnable task){main.post(()->{if(!dead&&workspaceEpoch==WorkspaceEpoch.value)task.run();});}
  GradientDrawable shape(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(16));return d;}
  /** 5.77 · Rounded surface with a hairline border (cards, composer). */
- GradientDrawable card(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(Math.max(1,dp(1)),colors.line);return d;}
+ GradientDrawable card(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
  /** The quick actions: label, icon, one line of what it does. */
  static final String[][] ACTIONS={{"Resumir","contents","As ideias principais em poucas linhas"},{"Explicar","sparkle","Em palavras simples, com um exemplo"},{"Criar perguntas","quiz","Cinco perguntas com as respostas"},{"Plano de revisão","calendar","Passos curtos e os conceitos-chave"},{"Cartões","cards","Cartões de memorização com a fonte"}};
  View chip(int task){LinearLayout c=new LinearLayout(this);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(12),0,dp(14),0);c.setBackground(card(colors.surface,20));c.addView(new Icons(this,ACTIONS[task][1],colors.accent),new LinearLayout.LayoutParams(dp(17),dp(17)));TextView t=text(ACTIONS[task][0],13,colors.ink);t.setPadding(dp(7),0,0,0);t.setSingleLine(true);c.addView(t);c.setContentDescription(tr(ACTIONS[task][0]));c.setOnClickListener(v->preset(task));return c;}

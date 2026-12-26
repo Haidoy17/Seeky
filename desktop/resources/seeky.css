@@ -380,3 +380,23 @@
 .root-pane .text-field.search-line, .flash-field { -fx-background-color: transparent; -fx-background-radius: 0; -fx-border-color: transparent transparent -seeky-muted transparent; -fx-border-width: 0 0 1 0; -fx-border-radius: 0; -fx-effect: null; }
 .root-pane .text-field.search-line { -fx-padding: 6 8 6 34; }
 .root-pane .text-field.search-line:focused { -fx-border-color: transparent transparent -seeky-accent transparent; -fx-border-width: 0 0 2 0; }
+
+/* 5.93: cartões, botões e listas sem contorno; só vidro. O contorno volta apenas para mostrar o foco do teclado. */
+.card, .bookcase, .comment-panel, .root-pane .note-page { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-surface; -fx-border-color: transparent; }
+.tile:hover { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-raised; -fx-border-color: transparent; }
+.root-pane .resume-card, .card.bubble-me { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-raised; }
+.root-pane .button.secondary, .root-pane .menu-button, .root-pane .combo-box, .root-pane .button.topic-chip, .root-pane .bible-capsule, .doc-chip, .focus-bar { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent), -seeky-well; -fx-border-color: transparent; -fx-background-radius: 20; -fx-border-radius: 20; }
+.root-pane .button.secondary:hover, .root-pane .menu-button:hover, .root-pane .combo-box:hover, .root-pane .button.topic-chip:hover { -fx-background-color: -seeky-line; -fx-border-color: transparent; }
+.root-pane .button.secondary:focused, .root-pane .menu-button:focused, .root-pane .combo-box:focused, .root-pane .button.topic-chip:focused { -fx-border-color: -seeky-accent; }
+.root-pane .menu-button.primary, .root-pane .menu-button.primary:hover { -fx-background-color: -seeky-accent; }
+.root-pane .button.round { -fx-border-color: transparent; }
+.root-pane .button.round:focused { -fx-border-color: -seeky-accent; }
+.root-pane .list-view { -fx-border-color: transparent; }
+.root-pane .button.nav-item.resume { -fx-border-color: transparent; -fx-background-color: -seeky-glass; }
+.flat-row { -fx-background-color: transparent; -fx-background-radius: 14; }
+.flat-row.tile:hover { -fx-background-color: -seeky-raised; }
+.root-pane .table-view { -fx-background-color: transparent; -fx-border-color: transparent; }
+.root-pane .table-view .table-row-cell { -fx-background-color: transparent; }
+.root-pane .table-view .table-row-cell:filled:hover { -fx-background-color: -seeky-raised; }
+.root-pane .table-view .table-row-cell:filled:selected { -fx-background-color: -seeky-accent; }
+.root-pane .table-view .column-header, .root-pane .table-view .column-header-background, .root-pane .table-view .filler { -fx-background-color: transparent; -fx-border-color: transparent transparent -seeky-line transparent; -fx-border-width: 0 0 1 0; }

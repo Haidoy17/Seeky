@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.93.0 — 2026-12-26 (Android e Windows)
+
+- **Android: tocar numa música volta a reproduzi-la.** Regressão da 5.92: o ⋮ passou a ser focável e uma linha com um
+  filho focável não recebe o toque da lista. O mesmo defeito existia nas linhas de «As minhas marcações».
+- **Android: sem rectângulos.** Menus (Mais e todos os painéis), Ferramentas, Estudos, Livros, Explorar, Pesquisa e
+  escolhas em diálogos ficam em linhas soltas, sem caixa nem contorno. Os cartões que restam são vidro sem moldura
+  (ThemeStyle.soft) e os botões cápsulas (ThemeStyle.pill).
+- **Android: listas de ficheiros.** Visto redondo no fim da linha (RoundCheck), para pastas e ficheiros alinharem; o
+  texto de «Filtrar nesta pasta» deixa de encostar à lupa.
+- **Windows.** Cartões, botões e listas sem contorno; o contorno só aparece com o foco do teclado.
+
 ## 5.92.0 — 2026-12-26 (Android e Windows)
 
 - **Android: leitor de música e vídeo sem molduras.** Capa · Letra · Fila só com os nomes e um traço no escolhido;

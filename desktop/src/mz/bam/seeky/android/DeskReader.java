@@ -215,7 +215,7 @@ final class DeskReader {
             VBox words = new VBox(3, DeskUi.heading(b[1] + ""), DeskUi.muted((b[2] + "").toUpperCase(Locale.ROOT) + " · " + when + (f.exists() ? "" : " · ficheiro em falta")));
             ProgressBar bar = new ProgressBar(p); bar.setPrefWidth(220); bar.getStyleClass().add("thin"); words.getChildren().add(DeskUi.row(bar, DeskUi.muted(Math.round(p * 100) + "%")));
             HBox.setHgrow(words, Priority.ALWAYS);
-            HBox row = new HBox(14, DeskCovers.view(f, b[1] + "", 48), words); row.setAlignment(Pos.CENTER_LEFT); row.getStyleClass().addAll("card", "tile"); row.setPadding(new Insets(10, 14, 10, 10));
+            HBox row = new HBox(14, DeskCovers.view(f, b[1] + "", 48), words); row.setAlignment(Pos.CENTER_LEFT); row.getStyleClass().addAll("flat-row", "tile"); row.setPadding(new Insets(8, 14, 8, 10));
             bind(row, f); cached(row); list.getChildren().add(row);
         }
         return list;

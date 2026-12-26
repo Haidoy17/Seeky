@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.92", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.93", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("audio", "As músicas voltam a tocar", "Tocar numa música da lista volta a reproduzi-la; na 5.92 o botão ⋮ ficava com o toque da linha inteira", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.action("grid", "Sem rectângulos", "Menus, livros, pastas, ficheiros e Estudos assentam directamente no fundo; os botões são cápsulas de vidro sem contorno", false, () -> a.navigate("Explorar"));
+        panel.action("folder", "Listas alinhadas", "Pastas e ficheiros começam no mesmo sítio e o visto, agora redondo, passou para o fim da linha", false, () -> a.navigate("Explorar"));
+        panel.section("Da 5.92");
         panel.action("audio", "Leitor sem molduras", "Capa, Letra e Fila, os comandos e as opções assentam directamente no fundo; saiu a frase da reprodução em segundo plano", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
         panel.action("search", "Pesquisa mais limpa", "Só a lupa e um fio fino que mostra onde tocar, em todos os ecrãs", false, () -> a.goSearch("", "Tudo"));
         panel.action("locate", "Voltar à que está a tocar", "Um botão leva-o à música que toca, mesmo noutro separador ou pesquisa; e os ⋮ de cada faixa abrem sempre", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));

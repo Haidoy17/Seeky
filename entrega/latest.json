@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011900,
-  "versionName": "5.92.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.92.0.apk",
-  "sha256": "d8b29da09e483879b99caf4db76106a5ad45519a18fd37507fd31c0a83ff4174",
-  "bytes": 14170922,
-  "notes": "Leitor de música e pesquisa sem molduras; ⋮ das músicas corrigidos; botão para voltar à música que está a tocar"
+  "versionCode": 5012000,
+  "versionName": "5.93.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.93.0.apk",
+  "sha256": "46c503029e069c77fac94a8ac8fde1dfebbb0f42b1dd0969ac8d52c8d726f782",
+  "bytes": 14171780,
+  "notes": "Tocar numa música volta a reproduzi-la; menus, livros, pastas, ficheiros e Estudos sem rectângulos, em vidro."
 }

@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011900,
-  "versionName": "5.92.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.92.0-app.zip",
-  "sha256": "fb678060c54268f82aad7b7e88753b0f2b896482c2f53080b08c0091310d2339",
-  "bytes": 9575618,
+  "versionCode": 5012000,
+  "versionName": "5.93.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.93.0-app.zip",
+  "sha256": "511363b276ef775b30d24e513db966d915a4dadc2b12f7a50a4c8c6908a084a0",
+  "bytes": 9576184,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Leitor e pesquisa sem molduras; botão para voltar à música que está a tocar"
+  "notes": "Cartões, botões e listas em vidro, sem contornos à volta."
 }

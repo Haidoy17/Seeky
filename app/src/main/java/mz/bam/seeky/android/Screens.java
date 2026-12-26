@@ -39,7 +39,7 @@ final class Screens {
         top.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         return top;
     }
-    LinearLayout card(){LinearLayout c=column();c.setBackground(round(p.surface,20));c.setPadding(dp(16),dp(14),dp(16),dp(16));c.setElevation(dp(1));return c;}
+    LinearLayout card(){LinearLayout c=column();c.setBackground(ThemeStyle.soft(a,22));c.setPadding(dp(16),dp(14),dp(16),dp(16));return c;}
     LinearLayout.LayoutParams gap(int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);return lp;}
     TextView section(String s){TextView t=text(s,14,p.muted,true);t.setAllCaps(true);t.setLetterSpacing(.06f);t.setPadding(dp(4),dp(18),0,dp(8));return t;}
     /** Wide button; primary uses the accent. */
@@ -58,8 +58,8 @@ final class Screens {
     void addChip(LinearLayout row,View chip){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.rightMargin=dp(8);row.addView(chip,lp);}
     /** Icon tile, title and subtitle in one tappable row. */
     LinearLayout entry(String icon,String title,String subtitle,Runnable action){
-        LinearLayout r=row();r.setPadding(dp(12),dp(12),dp(12),dp(12));r.setBackground(round(p.surface,18));
-        FrameLayout tile=new FrameLayout(a);tile.setBackground(round(p.tint,14));tile.addView(new Icons(a,icon,p.accent),new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
+        LinearLayout r=row();r.setPadding(dp(4),dp(10),dp(4),dp(10));
+        FrameLayout tile=new FrameLayout(a);tile.addView(new Icons(a,icon,p.accent),new FrameLayout.LayoutParams(dp(27),dp(27),Gravity.CENTER));
         r.addView(tile,new LinearLayout.LayoutParams(dp(46),dp(46)));
         LinearLayout t=column();t.setPadding(dp(12),0,dp(6),0);TextView title_=text(title,16,p.ink,true);t.addView(title_);
         if(subtitle!=null&&!subtitle.isEmpty()){TextView s=text(subtitle,13,p.muted,false);s.setMaxLines(3);s.setEllipsize(TextUtils.TruncateAt.END);t.addView(s);}

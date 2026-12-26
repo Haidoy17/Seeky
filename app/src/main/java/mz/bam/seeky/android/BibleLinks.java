@@ -288,7 +288,7 @@ final class BibleLinks {
             if(commentBox==null)return;commentBox.removeAllViews();if(compare||comments.isEmpty())return;
             TextView head=new TextView(a);head.setText(AppLanguage.text(a,"Comentário")+" · "+BibleComments.title(a,BibleComments.chosen(a)));head.setTextColor(colors.muted);head.setTextSize(13);head.setTypeface(null,Typeface.BOLD);head.setPadding(dp(2),dp(14),0,dp(6));commentBox.addView(head);
             for(BibleComments.Comment m:comments){
-                LinearLayout card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(10),dp(12),dp(10));android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();bg.setColor(colors.surface);bg.setCornerRadius(dp(14));bg.setStroke(dp(1),colors.line);card.setBackground(bg);
+                LinearLayout card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(ThemeStyle.soft(a,18));
                 TextView where=new TextView(a);where.setText("✎ "+m.where());where.setTextColor(colors.accent);where.setTextSize(14);where.setTypeface(null,Typeface.BOLD);card.addView(where);
                 TextView text=new TextView(a);text.setText(m.text);text.setTextColor(colors.ink);text.setTextSize(14);text.setLineSpacing(dp(2),1.1f);text.setMaxLines(5);text.setEllipsize(android.text.TextUtils.TruncateAt.END);text.setPadding(0,dp(4),0,0);card.addView(text);
                 card.setContentDescription(AppLanguage.text(a,"Comentário")+" "+m.where());
