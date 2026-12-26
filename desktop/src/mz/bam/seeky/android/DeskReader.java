@@ -65,7 +65,7 @@ final class DeskReader {
         add.getItems().addAll(files, folder, one, new SeparatorMenuItem(), missing);
         HBox modes = new HBox(4); ToggleGroup group = new ToggleGroup();
         for (int m = 0; m < MODES.length; m++) { final int mm = m; ToggleButton b = new ToggleButton(MODES[m]); b.setToggleGroup(group); b.getStyleClass().add("chip"); b.setSelected(m == mode); b.setOnAction(e -> { d.store.put("books_mode", mm + ""); page = 0; d.open("reader"); }); modes.getChildren().add(b); }
-        TextField search = new TextField(filter); search.setPromptText("Procurar livros"); search.setPrefWidth(220);
+        TextField search = new DeskSearch(filter); search.setPromptText("Procurar livros"); search.setPrefWidth(220);
         VBox page0 = DeskUi.page(DeskUi.row(DeskUi.title("Livros"), DeskUi.grow(), search, DeskUi.button("Marcações" + (marks > 0 ? " · " + marks : ""), false, () -> d.show(DeskMarks.view(d))), add));
         long all = 0; try { all = d.store.count("SELECT COUNT(*) FROM books"); } catch (SQLException ignored) {}
         Label count = DeskUi.muted(""); count.getStyleClass().add("caps");
@@ -215,7 +215,7 @@ final class DeskReader {
             VBox words = new VBox(3, DeskUi.heading(b[1] + ""), DeskUi.muted((b[2] + "").toUpperCase(Locale.ROOT) + " · " + when + (f.exists() ? "" : " · ficheiro em falta")));
             ProgressBar bar = new ProgressBar(p); bar.setPrefWidth(220); bar.getStyleClass().add("thin"); words.getChildren().add(DeskUi.row(bar, DeskUi.muted(Math.round(p * 100) + "%")));
             HBox.setHgrow(words, Priority.ALWAYS);
-            HBox row = new HBox(14, DeskCovers.view(f, b[1] + "", 48), words); row.setAlignment(Pos.CENTER_LEFT); row.getStyleClass().addAll("card", "tile"); row.setPadding(new Insets(10, 14, 10, 10));
+            HBox row = new HBox(14, DeskCovers.view(f, b[1] + "", 48), words); row.setAlignment(Pos.CENTER_LEFT); row.getStyleClass().addAll("flat-row", "tile"); row.setPadding(new Insets(8, 14, 8, 10));
             bind(row, f); cached(row); list.getChildren().add(row);
         }
         return list;

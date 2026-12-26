@@ -84,7 +84,7 @@ final class DeskAiHub {
         List<Object[]> rows; try { rows = d.store.rows("SELECT path,title FROM books ORDER BY opened DESC, title COLLATE NOCASE"); } catch (SQLException e) { rows = new ArrayList<>(); }
         if (rows.isEmpty()) { DeskUi.info("A estante está vazia", "Importe livros em Livros, ou escolha ficheiros do computador."); return Collections.emptyList(); }
         Dialog<ButtonType> dlg = new Dialog<>(); dlg.setTitle("Seeky"); dlg.setHeaderText(header); DeskUi.style(dlg.getDialogPane());
-        TextField search = new TextField(); search.setPromptText("Procurar na estante");
+        TextField search = new DeskSearch(); search.setPromptText("Procurar na estante");
         ListView<Object[]> list = new ListView<>(); list.setPrefSize(520, 380);
         list.getSelectionModel().setSelectionMode(many ? SelectionMode.MULTIPLE : SelectionMode.SINGLE);
         list.setCellFactory(v -> new ListCell<Object[]>() { protected void updateItem(Object[] r, boolean empty) { super.updateItem(r, empty); setText(empty || r == null ? null : r[1] + ""); } });

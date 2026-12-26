@@ -249,9 +249,7 @@ final class BibleCatalog {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p.dp(14), p.dp(12), p.dp(14), p.dp(12));
-        GradientDrawable bg = p.shape(p.surface, 16);
-        bg.setStroke(p.dp(1), AppPalette.of(a).line);
-        box.setBackground(bg);
+        box.setBackground(ThemeStyle.soft(a, 18));
         TextView title = p.text("", 15, p.ink);
         title.setText(v.name());
         title.setTypeface(ThemeStyle.BOLD);

@@ -30,6 +30,9 @@ final class GlassNav extends LinearLayout {
 
     /** Dentro de um painel: cápsula mais funda, para a lente se ver. */
     boolean well;
+    /** 5.92: só os nomes, com um traço curto por baixo do escolhido; sem cápsula nem lente. */
+    boolean bare;
+    GlassNav bare() { bare = true; setElevation(0); setOutlineProvider(null); if (selected >= 0 && selected < names.length) names[selected].setTypeface(ThemeStyle.BOLD); return this; }
 
     interface Pick { void tab(int index); }
 
@@ -147,6 +150,15 @@ final class GlassNav extends LinearLayout {
 
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c);
+        if (bare) {
+            if (selected < 0 || selected >= items.length) return;
+            lensAt(progress, lens);
+            float half = Math.max(dp(9), lens.width() * .5f - Math.min(lens.width() * .38f, dp(26))), bottom = getHeight() - dp(2);
+            fill.setShader(null);
+            fill.setColor(look.accent);
+            c.drawRoundRect(lens.centerX() - half, bottom - d * 2.5f, lens.centerX() + half, bottom, dp(2), dp(2), fill);
+            return;
+        }
         float w = getWidth(), h = getHeight(), r = h / 2f;
         pill.set(0, 0, w, h);
         // vidro: base translúcida da superfície, brilho por cima e rebordo claro que se apaga para baixo

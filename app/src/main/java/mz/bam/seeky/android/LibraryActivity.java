@@ -61,7 +61,10 @@ public final class LibraryActivity extends Activity {
     TextView title, summary, miniTitle, miniSub;
     Icons miniPlay;
     EditText search;
-    ListView list;
+    TrackList list;
+    View locate;
+    /** Faixa que a lista já mostra como «a tocar», e a que se quer encontrar depois de carregar. */
+    String shownUri = "", inLibrary = "", wanted;
     BaseAdapter adapter;
     ProgressBar busy;
     int generation;
@@ -102,7 +105,7 @@ public final class LibraryActivity extends Activity {
         tab = tabNames()[0];
         db = new MediaLibrary(this);
         p = AppPalette.of(this);
-        SystemBars.paint(this,p.bg,p.surface);
+        SystemBars.paint(this,p.bg,p.bg);
         build();
         load();
         ensureAccessAndScan(false);
@@ -144,7 +147,7 @@ public final class LibraryActivity extends Activity {
     FrameLayout iconButton(String symbol, String description, View.OnClickListener click) {
         FrameLayout f = new FrameLayout(this);
         f.addView(new Icons(this, symbol, p.ink), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        f.setBackground(new GlassDrawable(this, false, false, -1)); /* 5.87: vidro */
+        Motion.touch(f); /* 5.92: só o ícone, sem moldura */
         f.setContentDescription(AppLanguage.text(this, description));
         f.setOnClickListener(click);
         return f;
@@ -176,8 +179,8 @@ public final class LibraryActivity extends Activity {
         search.setSingleLine(true);
         search.setTextColor(p.ink);
         search.setHintTextColor(p.muted);
-        search.setBackground(round(p.surface, 16));
-        search.setPadding(dp(14), dp(10), dp(14), dp(10));
+        search.setBackground(new SearchLine(this, true));
+        search.setPadding(dp(SearchLine.ICON), dp(12), dp(4), dp(12));
         search.setVisibility(View.GONE);
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
@@ -207,15 +210,25 @@ public final class LibraryActivity extends Activity {
         root.addView(bar);
 
         FrameLayout stage = new FrameLayout(this);
-        list = new ListView(this);
+        list = new TrackList(this);
         list.setDivider(null);
         list.setFastScrollEnabled(true);
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, dp(8));
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView v, int state) { list.moving = state == SCROLL_STATE_FLING; }
+            public void onScroll(AbsListView v, int first, int count, int total) { main.removeCallbacks(look); main.post(look); }
+        });
         adapter = new RowAdapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> clicked(rows.get(position)));
         stage.addView(list, new FrameLayout.LayoutParams(-1, -1));
+        /* um salto de posição não chama onScroll; a nova disposição da lista, sim */
+        list.addOnLayoutChangeListener((v, l, top2, r, b, ol, ot, or, ob) -> { main.removeCallbacks(look); main.post(look); });
+        locate = locateButton(this, this::locate);
+        FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        where.bottomMargin = dp(12);
+        stage.addView(locate, where);
         busy = new ProgressBar(this);
         busy.setVisibility(View.GONE);
         stage.addView(busy, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
@@ -224,8 +237,7 @@ public final class LibraryActivity extends Activity {
         mini = new LinearLayout(this);
         mini.setGravity(Gravity.CENTER_VERTICAL);
         mini.setPadding(dp(14), dp(8), dp(8), dp(8));
-        mini.setBackground(round(p.surface, 0));
-        mini.setElevation(dp(8));
+        mini.setBackgroundColor(p.bg);
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         miniTitle = label("", 14, p.ink, true);
@@ -283,7 +295,7 @@ public final class LibraryActivity extends Activity {
         String[] names = tabNames();
         int on = -1;
         for (int i = 0; i < names.length; i++) if (names[i].equals(tab) && groupValue == null && special == null) on = i;
-        tabs.addView(GlassNav.tabs(this, video() ? "videos" : "music", names, on, false, i -> { tab = names[i]; groupValue = null; groupColumn = null; special = null; load(); }));
+        tabs.addView(GlassNav.tabs(this, video() ? "videos" : "music", names, on, false, i -> { tab = names[i]; groupValue = null; groupColumn = null; special = null; load(); }).bare());
     }
 
     void toggleSearch() {
@@ -294,7 +306,7 @@ public final class LibraryActivity extends Activity {
 
     // ---- dados ----
 
-    final Runnable reload = this::load;
+    final Runnable reload = this::load, look = this::refreshLocate;
 
     String groupColumn(String tab) {
         switch (tab) {
@@ -378,6 +390,13 @@ public final class LibraryActivity extends Activity {
                 summary.setText(text);
                 title.setText(title2 != null ? AppLanguage.text(this, title2) : groupValue != null ? groupName(groupColumn, groupValue) : AppLanguage.text(this, video() ? "Vídeos" : "Música"));
                 adapter.notifyDataSetChanged();
+                if (!shownUri.equals(inLibrary)) findPlaying();
+                if (wanted != null) {
+                    int at = rowOf(wanted, 0, rows.size());
+                    wanted = null;
+                    if (at >= 0) reveal(at); else PlusUi.toast(this, video() ? "Este vídeo não está na biblioteca." : "Esta música não está na biblioteca.");
+                }
+                main.post(look);
                 if (shown.isEmpty() && sp == null && gv == null && (t.equals("Início") || t.equals(tabNames()[1]))) showEmpty();
             });
         });
@@ -643,7 +662,75 @@ public final class LibraryActivity extends Activity {
         miniTitle.setText(MediaActivity.clean(s.title));
         miniSub.setText(s.artist.isEmpty() ? AppLanguage.text(this, s.playing ? "A reproduzir" : "Pausado") : s.artist);
         miniPlay.setSymbol(s.playing ? "pausefill" : "playfill", p.onAccent);
-        adapter.notifyDataSetChanged();
+        /* 5.92: só ao mudar de faixa; redesenhar a cada segundo cancelava os toques nos ⋮ */
+        if (!shownUri.equals(s.uri.toString())) { shownUri = s.uri.toString(); adapter.notifyDataSetChanged(); findPlaying(); }
+        refreshLocate();
+    }
+
+    // ---- ir para a que está a tocar ----
+
+    /** Botão redondo que flutua ao centro, longe das capas e dos ⋮. */
+    static View locateButton(Context c, Runnable run) {
+        AppPalette look = AppPalette.of(c);
+        float d = c.getResources().getDisplayMetrics().density;
+        FrameLayout b = new FrameLayout(c);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(look.surface);
+        b.setBackground(g);
+        b.addView(new Icons(c, "locate", look.accent), new FrameLayout.LayoutParams(Math.round(24 * d), Math.round(24 * d), Gravity.CENTER));
+        b.setContentDescription(AppLanguage.text(c, "Ir para a que está a tocar"));
+        b.setOnClickListener(v -> run.run());
+        b.setVisibility(View.GONE);
+        Motion.touch(b);
+        return b;
+    }
+
+    /** Vê se a faixa que toca pertence a esta biblioteca (música ou vídeos); só então faz sentido ir ter com ela. */
+    void findPlaying() {
+        final String uri = shownUri;
+        if (uri.isEmpty() || work.isShutdown()) return;
+        work.execute(() -> {
+            final boolean here = !db.tracks(kind, "uri=?", new String[]{uri}, null, 1).isEmpty();
+            main.post(() -> { if (uri.equals(shownUri)) { inLibrary = here ? uri : ""; refreshLocate(); } });
+        });
+    }
+
+    String playingUri() { return service != null && service.uri != null && inLibrary.equals(service.uri.toString()) ? inLibrary : ""; }
+
+    int rowOf(String uri, int from, int to) {
+        for (int i = Math.max(0, from); i < Math.min(rows.size(), to); i++) if (rows.get(i) instanceof MediaLibrary.Track && ((MediaLibrary.Track) rows.get(i)).uri.equals(uri)) return i;
+        return -1;
+    }
+
+    /** Só aparece quando a faixa que toca não está à vista. */
+    void refreshLocate() {
+        if (locate == null) return;
+        String uri = playingUri();
+        int first = list.getFirstVisiblePosition();
+        boolean show = !uri.isEmpty() && !rows.isEmpty() && rowOf(uri, first, first + list.getChildCount()) < 0;
+        if (show != (locate.getVisibility() == View.VISIBLE)) locate.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    void locate() {
+        String uri = playingUri();
+        if (uri.isEmpty()) return;
+        int at = rowOf(uri, 0, rows.size());
+        if (at >= 0) { reveal(at); return; }
+        /* noutro separador, grupo ou pesquisa: abre a lista completa e pára na faixa */
+        wanted = uri;
+        search.setText("");
+        search.setVisibility(View.GONE);
+        main.removeCallbacks(reload);
+        tab = tabNames()[1];
+        groupColumn = groupValue = special = null;
+        load();
+    }
+
+    void reveal(int at) {
+        list.smoothScrollBy(0, 0);
+        list.setSelectionFromTop(at, Math.max(0, list.getHeight() / 3));
+        main.post(look);
     }
 
     // ---- linhas ----
@@ -772,7 +859,10 @@ public final class LibraryActivity extends Activity {
             root.addView(right);
             more.addView(new Icons(LibraryActivity.this, "more", p.muted), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
             more.setContentDescription(AppLanguage.text(LibraryActivity.this, "Opções"));
-            root.addView(more, new LinearLayout.LayoutParams(dp(40), dp(44)));
+            Motion.touch(more);
+            /* 5.93: Motion.touch torna-o focável, e uma linha com um filho focável deixa de aceitar o toque da lista */
+            more.setFocusable(false);
+            root.addView(more, new LinearLayout.LayoutParams(dp(44), dp(48)));
         }
     }
 

@@ -32,7 +32,7 @@ final class DeskFiles {
         page.getChildren().add(places);
         if (folder == null) folder = user("Documents", "Documentos"); if (folder == null) folder = new File(System.getProperty("user.home"));
         // Path and search
-        TextField search = new TextField(); search.setPromptText("Procurar nomes nesta pasta e subpastas"); HBox.setHgrow(search, Priority.ALWAYS);
+        TextField search = new DeskSearch(); search.setPromptText("Procurar nomes nesta pasta e subpastas"); HBox.setHgrow(search, Priority.ALWAYS);
         Button up = DeskUi.button("Subir", false, () -> { if (folder.getParentFile() != null) { folder = folder.getParentFile(); d.open("files"); } });
         page.getChildren().add(DeskUi.row(up, DeskUi.heading(folder.getPath())));
         TableView<File> table = table();

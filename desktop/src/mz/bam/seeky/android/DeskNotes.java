@@ -23,7 +23,7 @@ final class DeskNotes {
 
     Node view() {
         VBox page = DeskUi.page();
-        TextField search = new TextField(filter); search.setPromptText("Pesquisar nas notas"); HBox.setHgrow(search, Priority.ALWAYS);
+        TextField search = new DeskSearch(filter); search.setPromptText("Pesquisar nas notas"); HBox.setHgrow(search, Priority.ALWAYS);
         page.getChildren().add(DeskUi.row(DeskUi.title("Bloco de notas"), DeskUi.grow(), transferMenu(), DeskUi.button("Modelos", false, this::templates), DeskUi.button("Nova nota", true, () -> edit(0, "", ""))));
         page.getChildren().add(search);
         VBox list = new VBox(10); page.getChildren().add(list);

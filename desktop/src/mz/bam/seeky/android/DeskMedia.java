@@ -87,6 +87,8 @@ final class DeskMedia {
     /** Told when the track changes, so the list shows which one is playing (set by the screen shown). */
     Runnable changed;
     Node bar() { fillBar(); return barBox; }
+    /** 5.92: mostra na lista a faixa que está a tocar, seja qual for o separador ou a pesquisa aberta. */
+    void locate() { String path = currentPath(); if (!path.isEmpty()) (DeskLibrary.accepts(DeskLibrary.VIDEO, path) ? d.videos : d.music).locate(path); }
     void fillBar() {
         boolean shown = !queue.isEmpty(); barBox.setVisible(shown); barBox.setManaged(shown);
         if (!barBox.getStyleClass().contains("now-playing")) { barBox.getStyleClass().add("now-playing"); barBox.setPadding(new javafx.geometry.Insets(10, 16, 10, 16)); }
@@ -101,10 +103,10 @@ final class DeskMedia {
         if (shuffle) mix.getStyleClass().add("on"); if (repeat > 0) again.getStyleClass().add("on");
         Button back = DeskUi.iconButton("rewind", "Recuar " + s + " s", () -> jump(-1)), fwd = DeskUi.iconButton("forward", "Avançar " + s + " s", () -> jump(1));
         HBox controls = DeskUi.row(mix, DeskUi.iconButton("prev", "Anterior", this::previous), back, play, fwd, DeskUi.iconButton("next", "Seguinte", this::next), again);
-        // 5.87: controlos numa cápsula de vidro, com o tocar/pausa numa lente
-        controls.getStyleClass().add("glass-capsule"); controls.setPadding(new javafx.geometry.Insets(4, 8, 4, 8));
+        // 5.92: controlos sem cápsula; só tocar/pausa tem cor
+        controls.getStyleClass().add("bare-controls"); controls.setPadding(new javafx.geometry.Insets(4, 8, 4, 8));
         if (!play.getStyleClass().contains("lens-button")) play.getStyleClass().add("lens-button");
-        HBox row = new HBox(14, words, controls, new VBox(2, seek, time), DeskUi.icon("speaker", 18), volume, queueB, lyrics);
+        HBox row = new HBox(14, words, controls, new VBox(2, seek, time), DeskUi.icon("speaker", 18), volume, DeskUi.iconButton("locate", isVideo() ? "Ir para o vídeo que está a tocar" : "Ir para a música que está a tocar", this::locate), queueB, lyrics);
         if (isVideo()) row.getChildren().add(DeskUi.iconButton("expand", "Ecrã inteiro", this::fullScreen)); row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox.setHgrow(row.getChildren().get(2), Priority.ALWAYS);
         barBox.getChildren().setAll(row);

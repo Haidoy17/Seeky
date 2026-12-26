@@ -151,9 +151,7 @@ final class StudyAgenda {
         LinearLayout box = new LinearLayout(a);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(p.dp(12), p.dp(10), p.dp(12), p.dp(10));
-        GradientDrawable bg = p.shape(p.surface, 16);
-        bg.setStroke(p.dp(1), AppPalette.of(a).line);
-        box.setBackground(bg);
+        box.setBackground(ThemeStyle.soft(a, 18));
         TextView count = p.text("", days <= 1 ? 13 : 18, days <= 3 ? 0xffb93d56 : p.accent);
         count.setText(days <= 1 ? countdown(a, days) : days + "\n" + AppLanguage.text(a, "dias"));
         count.setTypeface(ThemeStyle.BOLD);

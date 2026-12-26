@@ -21,7 +21,7 @@ final class DeskTopics {
         if (chosen == null) { BibleTopics.Topic last = BibleTopics.named(d.store.get("topic_last", "Agradecimento")); chosen = last != null ? last : BibleTopics.all().get(0); }
         Button back = DeskUi.iconButton("back", "Voltar ao Estudo bíblico", () -> d.open("study"));
         VBox page = DeskUi.page(DeskUi.row(back, DeskUi.title("Temas bíblicos"), DeskUi.grow(), DeskUi.muted(BibleTopics.all().size() + " temas · as palavras vêm da Bíblia importada")));
-        TextField search = new TextField(query); search.setPromptText("Procurar tema (ex.: perdão, ansiedade)");
+        TextField search = new DeskSearch(query); search.setPromptText("Procurar tema (ex.: perdão, ansiedade)");
         ListView<BibleTopics.Topic> list = new ListView<>(); list.getStyleClass().add("library-list"); VBox.setVgrow(list, Priority.ALWAYS);
         list.setCellFactory(v -> new ListCell<BibleTopics.Topic>() {
             @Override protected void updateItem(BibleTopics.Topic t, boolean empty) {

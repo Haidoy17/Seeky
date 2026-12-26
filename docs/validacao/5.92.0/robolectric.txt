@@ -1,0 +1,5 @@
+shard0 OK (144 tests) 28 classes
+shard1 OK (226 tests) 28 classes
+shard2 OK (198 tests) 33 classes
+total 568 classes 89
+all=0

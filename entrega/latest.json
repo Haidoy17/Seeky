@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011800,
-  "versionName": "5.91.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.91.0.apk",
-  "sha256": "0a0ceba875334dbc7baff12099a9f72fe319dbd6de9fb892fcb1bd07fcb6b2a7",
-  "bytes": 14166895,
-  "notes": "Livros com estante de vidro, leitor com uma só barra, letra que acende verso a verso, vídeo deitado sem cortes, notificação com capa e listas sem o caminho"
+  "versionCode": 5012000,
+  "versionName": "5.93.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.93.0.apk",
+  "sha256": "46c503029e069c77fac94a8ac8fde1dfebbb0f42b1dd0969ac8d52c8d726f782",
+  "bytes": 14171780,
+  "notes": "Tocar numa música volta a reproduzi-la; menus, livros, pastas, ficheiros e Estudos sem rectângulos, em vidro."
 }

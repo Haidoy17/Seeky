@@ -102,7 +102,7 @@ public final class AppDataActivity extends Activity {
         if (!ShellPaths.isArea(at)) { s.addChip(areas, s.chip("import", "Importar para aqui", false, this::pickImport)); s.addChip(areas, s.chip("add", "Nova pasta", false, this::newFolder)); }
         s.addChip(areas, s.chip("refresh", "Actualizar", false, this::browse));
         c.addView(s.scroller(areas));
-        EditText search = new EditText(this); search.setHint(tr("Filtrar nesta pasta")); search.setSingleLine(true); search.setText(filter); search.setTextColor(s.p.ink); search.setHintTextColor(s.p.muted); search.setBackground(s.round(s.p.surface, 14)); search.setPadding(s.dp(14), 0, s.dp(14), 0);
+        EditText search = new EditText(this); search.setHint(tr("Filtrar nesta pasta")); search.setSingleLine(true); search.setText(filter); search.setTextColor(s.p.ink); search.setHintTextColor(s.p.muted); search.setBackground(new SearchLine(this, true)); search.setPadding(s.dp(SearchLine.ICON), 0, s.dp(4), 0);
         search.addTextChangedListener(new android.text.TextWatcher() { public void beforeTextChanged(CharSequence x, int a, int b2, int d) {} public void onTextChanged(CharSequence x, int a, int b2, int d) {} public void afterTextChanged(android.text.Editable e) { filter = e.toString(); draw(); } });
         c.addView(search, new LinearLayout.LayoutParams(-1, s.dp(46)));
         listBox = s.column(); c.addView(listBox, s.gap(8));

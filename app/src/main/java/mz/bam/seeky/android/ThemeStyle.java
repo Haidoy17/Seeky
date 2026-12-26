@@ -64,6 +64,23 @@ final class ThemeStyle {
         }
     }
 
+    /** 5.93: superfície de vidro sem contorno (cartões e grupos): só um clarão leve em cima, que se desfaz no fundo. */
+    static GradientDrawable soft(Context c, float radiusDp) {
+        AppPalette p = AppPalette.of(c);
+        int top = p.light ? ThemeColors.blend(p.surface, Color.WHITE, .5f) : ThemeColors.blend(p.surface, Color.WHITE, .06f);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top & 0xffffff | 0xe6000000, p.surface & 0xffffff | 0x8c000000});
+        g.setCornerRadius(radiusDp * c.getResources().getDisplayMetrics().density);
+        return g;
+    }
+    /** 5.93: cápsula de vidro dos botões, sem contorno; lê-se tanto no fundo como sobre um cartão. */
+    static GradientDrawable pill(Context c) {
+        AppPalette p = AppPalette.of(c);
+        int body = p.light ? ThemeColors.blend(p.surface, p.ink, .11f) : ThemeColors.blend(p.surface, Color.WHITE, .07f);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ThemeColors.blend(body, Color.WHITE, p.light ? .35f : .07f) | 0xff000000, body | 0xff000000});
+        g.setCornerRadius(24 * c.getResources().getDisplayMetrics().density);
+        return g;
+    }
+
     /** Caixa grande das categorias do Início: cartão claro/escuro conforme o tema. */
     static Drawable card(Context c, AppPalette p, int sizeDp) {
         /* 5.86: caixa lisa, sem sombra, fundo neutro muito leve e contorno fino — o ícone de linha fala por si. */
@@ -71,8 +88,7 @@ final class ThemeStyle {
         GradientDrawable g = new GradientDrawable();
         if (p.tile == AppPalette.TILE_CIRCLE) g.setShape(GradientDrawable.OVAL);
         else g.setCornerRadius(sizeDp * .30f * d);
-        g.setColor(p.tile == AppPalette.TILE_NONE ? p.surface : p.well());
-        g.setStroke(Math.max(1, Math.round(d * .8f)), p.style.equals("neon") ? ThemeColors.blend(p.line, p.accent, .35f) : ThemeColors.blend(p.line, p.ink, p.light ? .05f : .08f));
+        g.setColor(p.light ? ThemeColors.blend(p.surface, Color.WHITE, .5f) : p.tile == AppPalette.TILE_NONE ? p.surface : p.well());
         return g;
     }
 

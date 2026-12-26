@@ -39,9 +39,7 @@ final class UiRows {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p.dp(14), p.dp(12), p.dp(14), p.dp(12));
-        GradientDrawable bg = p.shape(p.surface, 16);
-        bg.setStroke(p.dp(1), AppPalette.of(c).line);
-        box.setBackground(bg);
+        box.setBackground(ThemeStyle.soft(c, 18));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = p.dp(8);
         box.setLayoutParams(lp);

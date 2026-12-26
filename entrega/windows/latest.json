@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011800,
-  "versionName": "5.91.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.91.0-app.zip",
-  "sha256": "b3796f23f6812f660c4ab97d5a8b53e585f97095c3d7109dff99dcb11e637e10",
-  "bytes": 9571928,
+  "versionCode": 5012000,
+  "versionName": "5.93.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.93.0-app.zip",
+  "sha256": "511363b276ef775b30d24e513db966d915a4dadc2b12f7a50a4c8c6908a084a0",
+  "bytes": 9576184,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Estante na cor do tema, com título e progresso por baixo de cada livro, e letra que acompanha a música"
+  "notes": "Cartões, botões e listas em vidro, sem contornos à volta."
 }
