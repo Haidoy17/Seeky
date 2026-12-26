@@ -7,12 +7,14 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 /**
+ * 5.91: por omissão a estante é de vidro (cor do tema, sem madeira): os livros pousam numa prateleira fina e translúcida.
  * One compartment of the bookcase: back boards with grain and seams, the shadow of the shelf above,
  * side posts, and the plank (top face and front edge) the books stand on, with a soft shadow behind
  * and under each book. Everything is drawn with paths and gradients, without bitmaps.
  */
 final class BookShelfRow extends LinearLayout {
-    static final String[] WOODS={"Nogueira","Carvalho","Cerejeira","Ébano","Laca branca"};
+    static final String[] WOODS={"Nogueira","Carvalho","Cerejeira","Ébano","Laca branca","Vidro"};
+    static final int GLASS=5;
     /** back light, back dark, grain, plank top, plank front light, plank front dark, post. */
     static final int[][] TONES={
         {0xff674330,0xff4a2d1d,0x30140a04,0xffc09168,0xff95633f,0xff5b3820,0xff3e2617},
@@ -22,23 +24,26 @@ final class BookShelfRow extends LinearLayout {
         {0xfff1ede7,0xffdfd9d0,0x103d3022,0xfffefdfb,0xfff3efe9,0xffd5cec3,0xffcec5b9},
     };
     final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);final float d;final int[] wood;final int index;
-    final boolean plank;boolean first;
+    final boolean plank,glass;boolean first;final AppPalette look;
     final Path grain=new Path(),streak=new Path();int grainW=-1,grainH=-1,grainTop=Integer.MIN_VALUE;
 
-    static int wood(Context c){return Math.max(0,Math.min(WOODS.length-1,c.getSharedPreferences("books",0).getInt("shelf_wood",0)));}
+    static int wood(Context c){return Math.max(0,Math.min(WOODS.length-1,c.getSharedPreferences("books",0).getInt("shelf_wood",GLASS)));}
     BookShelfRow(Context context){this(context,wood(context),0,true);}
     /** {@code index} varies the knots; {@code plank} false draws only the back boards (for the page buttons). */
     BookShelfRow(Context context,int woodIndex,int index,boolean plank){
-        super(context);this.index=index;this.plank=plank;wood=TONES[Math.max(0,Math.min(TONES.length-1,woodIndex))];d=getResources().getDisplayMetrics().density;
+        super(context);this.index=index;glass=woodIndex==GLASS;look=AppPalette.of(context);this.plank=plank;wood=TONES[Math.max(0,Math.min(TONES.length-1,woodIndex))];d=getResources().getDisplayMetrics().density;
         setWillNotDraw(false);setOrientation(HORIZONTAL);setGravity(android.view.Gravity.BOTTOM);setClipChildren(false);setClipToPadding(false);
         setPadding(side(),(int)(22*d),side(),plank?(int)(PLANK_FRONT*d+PLANK_TOP*d*.55f):(int)(10*d));
+        if(glass)setPadding((int)(GLASS_SIDE*d),(int)(16*d),(int)(GLASS_SIDE*d),(int)((LEDGE+6)*d));
     }
+    static final float GLASS_SIDE=22,LEDGE=8;
     static final float POST=9,PLANK_FRONT=13,PLANK_TOP=8;
     int side(){return (int)((POST+12)*d);}
-    void first(){first=true;setPadding(getPaddingLeft(),(int)(34*d),getPaddingRight(),getPaddingBottom());}
+    void first(){first=true;if(!glass)setPadding(getPaddingLeft(),(int)(34*d),getPaddingRight(),getPaddingBottom());}
 
     @Override protected void dispatchDraw(Canvas c){
         int w=getWidth(),h=getHeight();if(w<=0||h<=0){super.dispatchDraw(c);return;}
+        if(glass){glass(c,w,h);super.dispatchDraw(c);return;}
         float post=POST*d,front=plank?PLANK_FRONT*d:0,top=plank?PLANK_TOP*d:0,backBottom=h-front-top;
         // Back boards: darker towards the posts, then seams and grain.
         paint.setStyle(Paint.Style.FILL);
@@ -79,6 +84,24 @@ final class BookShelfRow extends LinearLayout {
             paint.setColor(0x4d000000);c.drawRect(0,h-Math.max(1,d),w,h,paint);
         }
         super.dispatchDraw(c);
+    }
+    Shader wall,face,under;int madeW=-1,madeH=-1;
+    /** Parede com uma luz muito leve, sombra macia de cada livro e a prateleira de vidro com o rebordo iluminado. */
+    void glass(Canvas c,int w,int h){
+        float side=12*d,top=h-(LEDGE+6)*d,bottom=top+LEDGE*d;
+        if(madeW!=w||madeH!=h){madeW=w;madeH=h;
+            wall=new LinearGradient(0,0,0,top,look.ink&0xffffff,look.ink&0xffffff|(look.light?0x0d000000:0x12000000),Shader.TileMode.CLAMP);
+            int light=blend(look.surface,Color.WHITE,look.light?.85f:.26f),deep=blend(look.surface,look.light?look.ink:Color.WHITE,look.light?.10f:.07f);
+            face=new LinearGradient(0,top,0,bottom,light,deep,Shader.TileMode.CLAMP);
+            under=new LinearGradient(0,bottom,0,h,look.light?0x1f000000:0x47000000,0,Shader.TileMode.CLAMP);}
+        paint.setStyle(Paint.Style.FILL);paint.setColor(Color.BLACK);
+        paint.setShader(wall);c.drawRect(0,0,w,top,paint);paint.setShader(null);
+        for(int i=0;i<getChildCount();i++){View child=getChildAt(i);if(!(child instanceof Body))continue;
+            for(int k=4;k>=1;k--){float g=k*1.8f*d;paint.setColor(look.light?0x0b000000:0x18000000);c.drawRoundRect(child.getLeft()-g*.3f,child.getTop()+5*d-g*.3f,child.getRight()+g,top,5*d+g,5*d+g,paint);}}
+        paint.setColor(Color.BLACK);paint.setShader(under);c.drawRoundRect(side+4*d,bottom-3*d,w-side-4*d,h,5*d,5*d,paint);
+        paint.setShader(face);c.drawRoundRect(side,top,w-side,bottom,4*d,4*d,paint);paint.setShader(null);
+        for(int i=0;i<getChildCount();i++){View child=getChildAt(i);if(!(child instanceof Body))continue;paint.setColor(look.light?0x24000000:0x4d000000);c.drawRoundRect(child.getLeft()+d,top,child.getRight()+2*d,top+2.4f*d,1.2f*d,1.2f*d,paint);}
+        paint.setColor(look.light?0xf2ffffff:0x66ffffff);c.drawRoundRect(side+3*d,top,w-side-3*d,top+Math.max(1,.8f*d),d,d,paint);
     }
     /** Soft vertical grain with lighter streaks; the phase follows the row position, so it runs on between rows. */
     void buildGrain(int w,int h){

@@ -28,6 +28,7 @@ public class Library536Test {
         main();assertEquals("o modo estante passa a ser o normal",0,b.mode);
         Set<String> favorites=new HashSet<>();for(int i=0;i<TITLES.length;i++){long id=material(TITLES[i],PROGRESS[i]);if(i==1)try(StudyStore s=new StudyStore(a)){favorites.add(s.get("materials",id).s("hash"));}}
         a.getSharedPreferences("books",0).edit().putStringSet("favorites",favorites).apply();
+        assertEquals("5.91: vidro por omissão",BookShelfRow.GLASS,BookShelfRow.wood(a));a.getSharedPreferences("books",0).edit().putInt("shelf_wood",0).apply();
         b.show();drain();
         assertEquals(TITLES.length,b.books.size());
         assertEquals(TITLES.length,all(a.body,BookShelfRow.Body.class,new ArrayList<>()).size());

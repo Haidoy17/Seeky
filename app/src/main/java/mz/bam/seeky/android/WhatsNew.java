@@ -23,8 +23,15 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.90", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.91", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("lyrics", "A letra acompanha a música", "Sem cartão: o verso cantado acende e o seguinte entra quando ele termina. Se a letra não traz tempos, toque no verso que está a ouvir para acertar o ritmo. Procurar, transcrever e colar estão no botão ⋮", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.action("video", "Vídeo deitado sem cortes", "Os botões ajustam-se ao espaço que existe, o de reproduzir é mais pequeno e as sombras quadradas saíram", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
+        panel.action("book", "Livros com desenho novo", "Estante de vidro na cor do tema, com o título e o progresso por baixo de cada livro, e o cartão Continuar a ler no topo. Estante, Grelha e Lista mudam num toque", false, () -> a.navigate("Livros"));
+        panel.action("contents", "Leitor com uma só barra", "Índice, Pesquisar, Ouvir, Texto e Notas numa cápsula de vidro; o resto abre em Mais. A página fica com mais espaço e sem botões por cima", false, () -> a.navigate("Livros"));
+        panel.action("audio", "Notificação com capa e nome legível", "A música e o vídeo mostram a capa ou uma imagem do vídeo, um nome fácil de ler e botões próprios na área de notificações e no ecrã bloqueado", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
+        panel.action("viewlist", "Listas de ficheiros mais limpas", "A Lista mostra só o nome e o tamanho. O caminho da pasta aparece apenas em Detalhes", false, () -> a.goSearch("", "Tudo"));
+        panel.section("Da 5.90");
         panel.action("rotate", "Arrumado em qualquer telemóvel", "A hora, a rede e os botões do telemóvel já não ficam tapados, e o teclado não esconde o que escreve. Com o telemóvel deitado, os comandos do vídeo e da música aparecem inteiros", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
         panel.action("note", "Tabelas a sério nas notas", "A tabela vê-se como tabela enquanto escreve. Toque nela para preencher as células e juntar ou tirar linhas e colunas. As barras e o painel de formatação ficaram mais finos", false, () -> NotepadActivity.open(a));
         panel.action("palette", "Mais suave e mais leve", "O cabeçalho ficou só com o logótipo e as acções, sem o rectângulo de cor. O Início mostra só o espaço utilizado e livre, os ícones têm uma cor mais suave, acabaram as sombras quadradas e há menos trabalho para os telemóveis modestos", false, () -> ThemeSettings.show(a));

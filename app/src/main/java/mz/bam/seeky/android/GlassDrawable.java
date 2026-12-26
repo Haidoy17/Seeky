@@ -50,18 +50,27 @@ final class GlassDrawable extends Drawable {
         shine = new LinearGradient(0, b.top, 0, b.bottom, new int[]{light ? 0x66ffffff : 0x26ffffff, 0x00ffffff}, new float[]{0, .6f}, Shader.TileMode.CLAMP);
         glint = new LinearGradient(b.left, b.top, b.left + Math.min(b.width(), b.height() * 3), b.bottom, new int[]{light ? 0xf2ffffff : 0x80ffffff, light ? 0x1fffffff : 0x0affffff, light ? 0x99ffffff : 0x33ffffff}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP);
     }
-    boolean outlined;
+    boolean outlined, contained;
+    static final float SHADOW = 3;
+    final RectF soft = new RectF();
+    /** 5.91: para fundos de botões: o vidro encolhe 3 dp e a sombra cabe toda dentro do botão. */
+    GlassDrawable contained() { contained = true; return this; }
     @Override public void getOutline(Outline o) { if (outlined) { Rect b = getBounds(); o.setRoundRect(b, radius < 0 ? Math.min(b.width(), b.height()) / 2f : radius * density); o.setAlpha(1); } else super.getOutline(o); }
 
     @Override public void draw(Canvas c) {
         Rect b = getBounds();
         r.set(b);
+        if (contained) r.inset(SHADOW * density, SHADOW * density);
         float rr = radius < 0 ? Math.min(r.width(), r.height()) / 2f : radius * density;
         fill.setShader(null);
         fill.setColor(base);
-        if (lens) fill.setShadowLayer(6 * density, 0, 1.5f * density, light ? 0x26000000 : 0x66000000);
+        if (lens) {
+            /* 5.91: sombra em anéis que acabam sempre a 3 dp; a sombra desfocada era cortada em quadrado pelo limite do botão */
+            fill.setColor(light ? 0x08000000 : 0x1a000000);
+            for (int i = 4; i > 0; i--) { float g = SHADOW * density * i / 4, down = .5f * density * (4 - i) / 4; soft.set(r.left - g, r.top - g + down, r.right + g, r.bottom + g); c.drawRoundRect(soft, rr + g, rr + g, fill); }
+            fill.setColor(base);
+        }
         c.drawRoundRect(r, rr, rr, fill);
-        fill.clearShadowLayer();
         if (!lens || !light) {
             fill.setShader(shine);
             c.drawRoundRect(r, rr, rr, fill);

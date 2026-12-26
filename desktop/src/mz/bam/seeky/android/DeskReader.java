@@ -171,24 +171,24 @@ final class DeskReader {
     }
     /** Kept as a picture (redrawn only when it changes): scrolling a long shelf no longer redraws every shadow. */
     static void cached(Node n) { n.setCache(true); n.setCacheHint(javafx.scene.CacheHint.SPEED); }
-    /** Estante: covers standing on wooden planks, as many per shelf as fit. */
+    /** Estante (5.91): capas numa prateleira fina de vidro, com o título e o progresso por baixo. */
     Node bookcase(List<Object[]> books, Region page) {
         VBox caseBox = new VBox(); caseBox.getStyleClass().add("bookcase");
         double coverW = 104;
         int perRow = Math.max(3, (int) ((Math.max(700, d.content.getWidth() - 90)) / (coverW + 22)));
         for (int start = 0; start < books.size(); start += perRow) {
-            HBox row = new HBox(22); row.setAlignment(Pos.BOTTOM_LEFT); row.setPadding(new Insets(18, 22, 0, 22));
+            HBox names = new HBox(22); names.setPadding(new Insets(9, 22, 6, 22)); HBox row = new HBox(22); row.setAlignment(Pos.BOTTOM_LEFT); row.setPadding(new Insets(18, 22, 0, 22));
             for (int i = start; i < Math.min(books.size(), start + perRow); i++) {
                 Object[] b = books.get(i); File f = new File(b[0] + "");
                 StackPane book = new StackPane(DeskCovers.view(f, b[1] + "", coverW)); book.getStyleClass().add("shelf-book");
-                double p = progress(b);
-                if (p > 0) { Label pct = new Label(Math.round(p * 100) + "%"); pct.getStyleClass().add("cover-badge"); StackPane.setAlignment(pct, Pos.TOP_RIGHT); StackPane.setMargin(pct, new Insets(5)); book.getChildren().add(pct); }
                 Tooltip.install(book, new Tooltip(b[1] + (f.exists() ? "" : "\nFicheiro em falta")));
                 bind(book, f); row.getChildren().add(book);
+                double p = progress(b); Label name = DeskUi.text(b[1] + ""); name.setWrapText(true); name.setMinHeight(32); name.setMaxHeight(32); name.setStyle("-fx-font-size: 12px;"); name.setAlignment(Pos.TOP_LEFT);
+                VBox caption = new VBox(2, name, DeskUi.muted(p <= 0 ? "Por ler" : p >= 1 ? "Lido" : Math.round(p * 100) + "%")); caption.setMinWidth(coverW); caption.setPrefWidth(coverW); caption.setMaxWidth(coverW); names.getChildren().add(caption);
             }
-            Region plank = new Region(); plank.getStyleClass().add("plank"); plank.setMinHeight(16); plank.setMaxWidth(Double.MAX_VALUE);
+            Region plank = new Region(); plank.getStyleClass().add("plank"); plank.setMinHeight(8); plank.setPrefHeight(8); VBox.setMargin(plank, new Insets(0, 10, 0, 10)); plank.setMaxWidth(Double.MAX_VALUE);
             // 5.58: each shelf (books, shadows and plank) is drawn once and kept as a picture while the page scrolls.
-            VBox shelfRow = new VBox(row, plank); cached(shelfRow);
+            VBox shelfRow = new VBox(row, plank, names); cached(shelfRow);
             caseBox.getChildren().add(shelfRow);
         }
         return caseBox;

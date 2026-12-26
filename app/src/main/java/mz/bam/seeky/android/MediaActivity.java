@@ -42,7 +42,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     Uri uri;
     String name, clipboardBefore = "";
     AppPalette palette;
-    TextView time, remaining, status, speedChip, titleView, subtitleView, queueInfo, lyricSource, fitLabel, orientationLabel;
+    TextView time, remaining, status, speedChip, titleView, subtitleView, queueInfo, fitLabel, orientationLabel;
     FrameLayout play, stage;
     Icons playIcon, repeatIcon, shuffleIcon, heartIcon;
     TextView repeatBadge;
@@ -59,7 +59,15 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     final List<MediaQueue.Item> queueRows = new ArrayList<>();
     Lyrics.Result lyrics;
     int page = COVER, shownSerial = -1, lyricIndex = -2, fit, rotation, orientation, lyricSize = 20;
-    String lyricsFor = "";
+    String lyricsFor = "", lyricSource = "";
+    /** 5.91: versos no ecrã, os seus tempos e o ritmo calculado (nulo se a letra já traz tempos). */
+    final List<LyricLine> lyricViews = new ArrayList<>();
+    long[] lyricTimes = {};
+    LyricFlow lyricFlow;
+    long lyricLength, lyricTouched;
+    boolean lyricScrolling;
+    android.animation.ObjectAnimator lyricMove;
+    View lyricOptions;
     /** Transcription task of the shown track (id, state, message, progress, total) and whether it sounds like a talk. */
     String[] transcription;
     boolean speechTrack, refreshingLyrics;
@@ -224,14 +232,13 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         art = new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setClipToOutline(true);
-        art.setElevation(dp(10));
+        /* 5.91: sem elevação; a sombra da capa era cortada em quadrado nos cantos */
         GradientDrawable artShape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{palette.heroStart, palette.heroEnd});
         artShape.setCornerRadius(dp(24));
         art.setBackground(artShape);
         art.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         FrameLayout placeholder = new FrameLayout(this);
         placeholder.addView(new Icons(this, "audio", 0xffffffff), new FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER));
-        placeholder.setElevation(dp(11));
         FrameLayout cover = new FrameLayout(this);
         cover.addView(art, new FrameLayout.LayoutParams(-1, -1));
         cover.addView(placeholder, new FrameLayout.LayoutParams(-1, -1));
@@ -279,7 +286,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         shuffleIcon = (Icons) shuffle.getChildAt(0);
         transport.addView(shuffle, new LinearLayout.LayoutParams(0, dp(52), 1));
         transport.addView(iconButton("skipprev", "Faixa anterior", 26, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(0, dp(56), 1));
-        int big = side == root ? 74 : 60;
+        int big = side == root ? 62 : 54;
         buildPlay(big);
         transport.addView(play, new LinearLayout.LayoutParams(dp(big), dp(big)));
         transport.addView(iconButton("skipnext", "Faixa seguinte", 26, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(0, dp(56), 1));
@@ -340,19 +347,46 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     }
 
     final String overlayHold = "video-" + java.util.UUID.randomUUID();
-    LinearLayout videoTop, videoBottom, videoActions;
+    LinearLayout videoTop, videoBottom, videoActions, videoCenter;
+    int[] centerSizes = {};
+    static final int centerMax = 64;
     boolean landscape() { return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE; }
 
     /** 5.90: com o telemóvel deitado há pouca altura: nome ao lado do ícone e margens curtas, para os botões do meio caberem inteiros. */
     void arrangeVideo() {
         if (videoTop == null || videoActions == null) return;
-        boolean wide = landscape();
+        /* 5.91: conta o tamanho real desta janela; ao rodar, alguns telemóveis ainda dizem a orientação antiga */
+        int uw = overlay.getWidth() - overlay.getPaddingLeft() - overlay.getPaddingRight(), uh = overlay.getHeight() - overlay.getPaddingTop() - overlay.getPaddingBottom();
+        boolean wide = uw > 0 && uh > 0 ? uw > uh : landscape();
+        videoActions.setVisibility(wide && uh > 0 && uh < dp(230) ? View.GONE : View.VISIBLE);
         videoTop.setPadding(dp(4), dp(wide ? 2 : 8), dp(4), dp(wide ? 6 : 18));
         videoBottom.setPadding(0, dp(wide ? 4 : 18), 0, dp(wide ? 6 : 10));
         for (int i = 0; i < videoActions.getChildCount(); i++) {
             LinearLayout item = (LinearLayout) videoActions.getChildAt(i);
             item.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
             item.getChildAt(1).setPadding(wide ? dp(7) : 0, wide ? 0 : dp(4), 0, 0);
+        }
+        fitCenter();
+    }
+
+    /** 5.91: os botões do meio encolhem juntos até caberem na altura e na largura que sobram: nunca ficam cortados. */
+    void fitCenter() {
+        if (videoCenter == null || videoCenter.getHeight() <= 0 || videoCenter.getWidth() <= 0) return;
+        float wide = 0;
+        for (int size : centerSizes) wide += dp(size);
+        wide += 2 * dp(16) + (centerSizes.length > 3 ? 2 * dp(8) : 0);
+        float k = Math.max(.4f, Math.min(1, Math.min((videoCenter.getHeight() - dp(4)) / (float) dp(centerMax), (videoCenter.getWidth() - dp(16)) / wide)));
+        for (int i = 0; i < videoCenter.getChildCount(); i++) {
+            FrameLayout b = (FrameLayout) videoCenter.getChildAt(i);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+            int side = Math.round(dp(centerSizes[i]) * k);
+            if (lp.width == side) continue;
+            lp.width = lp.height = side;
+            b.setLayoutParams(lp);
+            View icon = b.getChildAt(0);
+            FrameLayout.LayoutParams ip = (FrameLayout.LayoutParams) icon.getLayoutParams();
+            ip.width = ip.height = Math.round(side * .46f);
+            icon.setLayoutParams(ip);
         }
     }
 
@@ -367,13 +401,13 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     void buildPlay(int size) {
         play = new FrameLayout(this);
         /* 5.87: botão principal como lente de vidro (ícone escuro), como no iOS */
-        Drawable circle = new GlassDrawable(this, isVideo, true, -1);
+        Drawable circle = new GlassDrawable(this, isVideo, true, -1).contained();
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(Color.WHITE);
-        play.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40ffffff), circle, mask));
+        play.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40ffffff), circle, new android.graphics.drawable.InsetDrawable(mask, dp(3))));
         playIcon = new Icons(this, "playfill", lensInk());
-        play.addView(playIcon, new FrameLayout.LayoutParams(dp(size * 34 / 76), dp(size * 34 / 76), Gravity.CENTER));
+        play.addView(playIcon, new FrameLayout.LayoutParams(dp(size * 30 / 76), dp(size * 30 / 76), Gravity.CENTER));
         play.setContentDescription(AppLanguage.text(this, "Reproduzir"));
         play.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); command(service != null && service.playing ? MediaPlaybackService.PAUSE : MediaPlaybackService.PLAY); poke(); });
     }
@@ -466,15 +500,20 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
         boolean tracks = MediaQueue.size() > 1;
-        if (tracks) center.addView(glassButton("skipprev", "Faixa anterior", 26, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(dp(56), dp(56)));
-        center.addView(glassButton(MediaSkip.backIcon(this), AppLanguage.text(this, "Recuar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(-MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
-        buildPlay(72);
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(72), dp(72));
-        pp.setMargins(dp(18), 0, dp(18), 0);
+        if (tracks) center.addView(glassButton("skipprev", "Faixa anterior", 24, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(dp(50), dp(50)));
+        center.addView(glassButton(MediaSkip.backIcon(this), AppLanguage.text(this, "Recuar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(-MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        buildPlay(centerMax);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(centerMax), dp(centerMax));
+        pp.setMargins(dp(16), 0, dp(16), 0);
         center.addView(play, pp);
-        center.addView(glassButton(MediaSkip.forwardIcon(this), AppLanguage.text(this, "Avançar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(64), dp(64)));
-        if (tracks) center.addView(glassButton("skipnext", "Faixa seguinte", 26, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        center.addView(glassButton(MediaSkip.forwardIcon(this), AppLanguage.text(this, "Avançar") + " " + MediaSkip.seconds(this) + " " + AppLanguage.text(this, "segundos"), 30, () -> { if (service != null) service.skip(MediaSkip.ms(this)); }), new LinearLayout.LayoutParams(dp(56), dp(56)));
+        if (tracks) center.addView(glassButton("skipnext", "Faixa seguinte", 24, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(dp(50), dp(50)));
         ui.addView(center, new LinearLayout.LayoutParams(-1, 0, 1));
+        videoCenter = center;
+        if (tracks) { ((LinearLayout.LayoutParams) center.getChildAt(0).getLayoutParams()).rightMargin = dp(8); ((LinearLayout.LayoutParams) center.getChildAt(4).getLayoutParams()).leftMargin = dp(8); }
+        centerSizes = tracks ? new int[]{50, 56, centerMax, 56, 50} : new int[]{56, centerMax, 56};
+        center.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) handler.post(this::fitCenter); });
+        ui.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) handler.post(this::arrangeVideo); });
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
@@ -844,29 +883,25 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     void buildLyricsPanel() {
         lyricsPanel = new FrameLayout(this);
         lyricsPanel.setVisibility(View.GONE);
-        lyricsPanel.setBackground(round(palette.surface, 20));
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        lyricSource = text("", 11, palette.muted);
-        lyricSource.setPadding(dp(16), dp(10), dp(16), dp(4));
-        box.addView(lyricSource);
-        HorizontalScrollView bar = PlusUi.fade(new HorizontalScrollView(this));
-        bar.setHorizontalScrollBarEnabled(false);
-        LinearLayout tools = new LinearLayout(this);
-        tools.setPadding(dp(12), dp(2), dp(12), dp(6));
-        View[] items = {chip("mic", "Transcrever com IA", this::transcribe), chip("globe", "Procurar online", this::searchOnline), chip("search", "Google", this::searchWeb), chip("paste", "Colar", this::pasteLyrics),
-                chip("copy", "Copiar", this::copyLyrics), chip("edit", "Editar", this::editLyrics), chip("type", "A−", () -> resizeLyrics(-2)), chip("type", "A+", () -> resizeLyrics(2))};
-        for (View v : items) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.rightMargin = dp(6); tools.addView(v, lp); }
-        bar.addView(tools);
-        box.addView(bar);
         lyricScroll = new ScrollView(this);
         lyricScroll.setVerticalScrollBarEnabled(false);
+        lyricScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        /* os versos nascem e desaparecem nas pontas, sem moldura */
+        lyricScroll.setVerticalFadingEdgeEnabled(true);
+        lyricScroll.setFadingEdgeLength(dp(56));
+        lyricScroll.setOnTouchListener((v, e) -> { if (e.getAction() == android.view.MotionEvent.ACTION_MOVE && !lyricViews.isEmpty()) { lyricTouched = android.os.SystemClock.uptimeMillis(); if (lyricMove != null) lyricMove.cancel(); } return false; });
         lyricLines = new LinearLayout(this);
         lyricLines.setOrientation(LinearLayout.VERTICAL);
-        lyricLines.setPadding(dp(20), dp(8), dp(20), dp(140));
         lyricScroll.addView(lyricLines);
-        box.addView(lyricScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        lyricsPanel.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        lyricScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) handler.post(this::flowPadding); });
+        lyricsPanel.addView(lyricScroll, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout more = iconButton("more", "Opções da letra", 18, this::lyricsMenu);
+        more.setBackground(new android.graphics.drawable.LayerDrawable(new Drawable[]{new GlassDrawable(this, false, false, -1), ripple(Color.TRANSPARENT, 999)}));
+        lyricOptions = more;
+        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END);
+        mp.setMargins(0, 0, dp(6), dp(4));
+        lyricsPanel.addView(more, mp);
+        clearLyricLines();
         lyricSize = getSharedPreferences("lyrics", 0).getInt("size", 20);
     }
 
@@ -879,8 +914,11 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         final Uri target = uri;
         lyricsFor = target.toString();
         lyricIndex = -2;
-        lyricLines.removeAllViews();
-        lyricSource.setText(AppLanguage.text(this, "A procurar a letra…"));
+        clearLyricLines();
+        lyricSource = AppLanguage.text(this, "A procurar a letra…");
+        TextView wait = text("A procurar a letra…", 16, palette.muted);
+        wait.setPadding(0, dp(40), 0, 0);
+        lyricLines.addView(wait);
         final String[] meta = trackMeta();
         final long duration = service != null ? service.duration() : 0;
         final String file = name == null ? "" : name;
@@ -980,44 +1018,41 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     void showLyricsResult(Lyrics.Result r) {
         lyrics = r;
-        lyricLines.removeAllViews();
+        clearLyricLines();
         lyricIndex = -2;
         transcribeStatus = null;
         if (!r.found()) {
             boolean running = TranscribeWork.busy(transcription);
-            lyricSource.setText(AppLanguage.text(this, running ? "A transcrever a letra com IA" : "Letra não encontrada"));
+            lyricSource = AppLanguage.text(this, running ? "A transcrever a letra com IA" : "Letra não encontrada");
             TextView t = text(running ? "A escrever a letra com IA…" : speechTrack ? "Este áudio parece uma pregação, aula ou conversa." : "Não encontrámos a letra desta música.", 16, palette.ink);
             t.setTypeface(ThemeStyle.BOLD);
-            t.setPadding(0, dp(16), 0, dp(6));
+            t.setTextSize(20);
+            t.setPadding(0, dp(28), 0, dp(8));
             lyricLines.addView(t);
             String hint = running ? "Pode continuar a ouvir ou sair: a letra aparece aqui aos poucos, sincronizada com o áudio."
                     : speechTrack ? "Estes áudios não têm letra na internet. Transcreva com IA: o Seeky escreve tudo o que é dito, com os tempos, e guarda."
-                    : "Transcreva com IA, procure online e escolha a versão certa, ou abra o Google, copie a letra e volte: o Seeky aplica-a sozinho.";
+                    : "Pode procurá-la na internet, colá-la ou pedir à IA que a escreva a partir do som.";
             TextView how = text(hint, 14, palette.muted);
             how.setPadding(0, 0, 0, dp(10));
             lyricLines.addView(how);
             String state = statusText(transcription);
             if (!state.isEmpty()) { transcribeStatus = text(state, 13, running ? palette.accent : palette.muted); transcribeStatus.setPadding(0, 0, 0, dp(12)); lyricLines.addView(transcribeStatus); }
             if (running) { lyricLines.addView(bigButton("tasks", "Ver tarefas em segundo plano", () -> TaskService.open(this))); return; }
-            lyricLines.addView(bigButton("mic", transcription != null && (transcription[1].equals("paused") || transcription[1].equals("failed")) ? "Retomar a transcrição com IA" : "Transcrever com IA", this::transcribe));
-            if (!speechTrack || transcription != null) lyricLines.addView(bigButton("globe", "Procurar online", this::searchOnline));
-            lyricLines.addView(bigButton("search", "Procurar no Google e copiar", this::searchWeb));
-            lyricLines.addView(bigButton("paste", "Colar letra copiada", this::pasteLyrics));
-            if (TranscribeWork.mode(this).equals("ask") && TranscribeWork.ready(this) && !TranscribeWork.prefs(this).getBoolean("consent", false)) { TextView auto = text("Dica: escolha \"Sempre automático\" e o Seeky transcreve sozinho tudo o que não tiver letra.", 12, palette.muted); auto.setPadding(0, dp(6), 0, 0); lyricLines.addView(auto); }
+            LinearLayout one = bigButton("lyrics", "Procurar ou transcrever", this::lyricsMenu);
+            one.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+            one.setBackground(new GlassDrawable(this, false, false, -1));
+            lyricLines.addView(one);
             return;
         }
-        lyricSource.setText(AppLanguage.text(this, "Letra:") + " " + AppLanguage.text(this, r.source) + (r.isSynced() ? " · " + AppLanguage.text(this, "sincronizada") : ""));
+        lyricSource = AppLanguage.text(this, r.source) + (r.isSynced() ? " · " + AppLanguage.text(this, "sincronizada") : "");
         if (r.instrumental && r.text.isEmpty()) { lyricLines.addView(text("♪ Instrumental ♪", 20, palette.muted)); return; }
         if (r.isSynced()) {
-            for (Lyrics.Line line : r.synced) {
-                TextView t = text(line.text.isEmpty() ? "♪" : line.text, lyricSize, palette.muted);
-                t.setTypeface(ThemeStyle.BOLD);
-                t.setPadding(0, dp(7), 0, dp(7));
-                final long at = line.time;
-                t.setOnClickListener(v -> { if (service != null) service.seek(at); });
-                t.setOnLongClickListener(v -> { copy(((TextView) v).getText().toString()); return true; });
-                lyricLines.addView(t);
-            }
+            lyricTimes = new long[r.synced.size()];
+            for (int i = 0; i < lyricTimes.length; i++) { Lyrics.Line line = r.synced.get(i); lyricTimes[i] = line.time; addVerse(line.text.isEmpty() ? "♪" : line.text, i); }
+            flowPadding();
+        } else if (flowing() && buildFlow(r.text)) {
+            for (int i = 0; i < lyricFlow.lines.size(); i++) addVerse(lyricFlow.lines.get(i), i);
+            flowPadding();
         } else {
             TextView t = text(r.text, lyricSize - 3, palette.ink);
             t.setLineSpacing(dp(4), 1f);
@@ -1043,17 +1078,139 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         return b;
     }
 
-    void syncLyrics(long position) {
-        if (page != LYRICS || lyrics == null || !lyrics.isSynced()) return;
-        int i = Lyrics.current(lyrics.synced, position + 250);
-        if (i == lyricIndex || i >= lyricLines.getChildCount()) return;
-        if (lyricIndex >= 0 && lyricIndex < lyricLines.getChildCount()) { TextView old = (TextView) lyricLines.getChildAt(lyricIndex); old.setTextColor(palette.muted); old.setTextSize(lyricSize); }
-        lyricIndex = i;
+    // ---- 5.91: a letra acompanha a música, sem cartão: o verso cantado acende e o seguinte entra quando ele termina ----
+
+    void clearLyricLines() {
+        if (lyricMove != null) lyricMove.cancel();
+        lyricLines.removeAllViews();
+        lyricViews.clear();
+        lyricTimes = new long[0];
+        lyricFlow = null;
+        lyricLength = 0;
+        lyricTouched = 0;
+        lyricLines.setPadding(dp(16), dp(8), dp(24), dp(96));
+        lyricScroll.scrollTo(0, 0);
+    }
+
+    boolean flowing() { return !getSharedPreferences("lyrics", 0).getBoolean("still", false); }
+    String flowKey() { return "flow_" + Lyrics.key(uri.toString()); }
+
+    /** Letra sem tempos: calcula o ritmo; com menos de dois versos não vale a pena. */
+    boolean buildFlow(String text) {
+        String[] meta = trackMeta();
+        LyricFlow flow = new LyricFlow(text, meta[0], meta[1]);
+        if (flow.lines.size() < 2) return false;
+        flow.restore(getSharedPreferences("lyrics", 0).getString(flowKey(), null));
+        lyricFlow = flow;
+        lyricTimes = new long[flow.lines.size()];
+        return true;
+    }
+
+    void addVerse(String line, int index) {
+        LyricLine t = new LyricLine(this, line, lyricSize + 4, palette.ink);
+        t.setPadding(0, dp(9), 0, dp(9));
+        t.setOnClickListener(v -> verseTapped(index));
+        t.setOnLongClickListener(v -> { copy(((TextView) v).getText().toString()); return true; });
+        lyricViews.add(t);
+        lyricLines.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        t.place(index + 1, false, false);
+    }
+
+    /** O primeiro e o último verso também podem ficar a meio do ecrã. */
+    void flowPadding() {
+        int h = lyricScroll.getHeight(), pad = h > 0 ? h * 2 / 5 : dp(120);
+        if (lyricViews.isEmpty() || lyricLines.getPaddingTop() == pad) return;
+        lyricLines.setPadding(dp(16), pad, dp(24), h > 0 ? h * 3 / 5 : dp(200));
+        lyricIndex = -2;
+    }
+
+    void verseTapped(int index) {
+        if (service == null || index >= lyricTimes.length) return;
+        if (lyricFlow == null) { lyricTouched = 0; service.seek(lyricTimes[index]); return; }
+        lyricFlow.anchor(index, Math.max(0, service.position() - 300));
+        getSharedPreferences("lyrics", 0).edit().putString(flowKey(), lyricFlow.save()).apply();
+        lyricLength = 0;
+        lyricTouched = 0;
+        toast("Ritmo acertado por este verso.");
+        syncLyrics(service.position());
+    }
+
+    void syncLyrics(long position) { syncLyrics(position, service == null ? 0 : service.duration(), service != null && service.playing ? service.speed : 0); }
+
+    void syncLyrics(long position, long duration, float speed) {
+        if (page != LYRICS || lyricViews.isEmpty()) return;
+        if (lyricFlow != null) {
+            if (duration <= 0) return;
+            if (duration != lyricLength) {
+                lyricLength = duration;
+                lyricTimes = lyricFlow.times(duration);
+                int told = getSharedPreferences("lyrics", 0).getInt("flow_hint", 0);
+                if (lyricFlow.anchors.isEmpty() && told < 3) { getSharedPreferences("lyrics", 0).edit().putInt("flow_hint", told + 1).apply(); toast("Esta letra não traz tempos: o ritmo é aproximado. Toque no verso que está a ouvir para o acertar."); }
+            }
+        }
+        boolean motion = Motion.enabled(this), browsing = lyricTouched != 0 && android.os.SystemClock.uptimeMillis() - lyricTouched < 3500;
+        if (!browsing) lyricTouched = 0;
+        long now = position + 200;
+        int i = LyricFlow.current(lyricTimes, now);
+        if (i != lyricIndex || browsing != lyricScrolling) {
+            boolean first = lyricIndex == -2;
+            lyricIndex = i;
+            lyricScrolling = browsing;
+            for (int n = 0; n < lyricViews.size(); n++) lyricViews.get(n).place(n - i, browsing, motion && !first && Math.abs(n - i) < 8);
+            if (!browsing) centre(Math.max(0, i), motion && !first);
+        }
         if (i < 0) return;
-        TextView now = (TextView) lyricLines.getChildAt(i);
-        now.setTextColor(palette.accent);
-        now.setTextSize(lyricSize + 3);
-        lyricScroll.post(() -> lyricScroll.smoothScrollTo(0, Math.max(0, now.getTop() - lyricScroll.getHeight() / 3)));
+        LyricLine line = lyricViews.get(i);
+        if (!motion) { line.sing(1, 0); return; }
+        float length = LyricFlow.length(lyricTimes, i, line.length());
+        line.sing((now - lyricTimes[i]) / length, speed / length);
+    }
+
+    void centre(int index, boolean smooth) {
+        View v = lyricViews.get(index);
+        handler.post(() -> {
+            if (index >= lyricViews.size() || lyricViews.get(index) != v || lyricTouched != 0) return;
+            int to = Math.max(0, v.getTop() + v.getHeight() / 2 - lyricScroll.getHeight() * 2 / 5);
+            if (lyricMove != null) lyricMove.cancel();
+            if (!smooth) { lyricScroll.scrollTo(0, to); return; }
+            lyricMove = android.animation.ObjectAnimator.ofInt(lyricScroll, "scrollY", to).setDuration(720);
+            lyricMove.setInterpolator(new android.view.animation.PathInterpolator(.22f, 1f, .36f, 1f));
+            lyricMove.start();
+        });
+    }
+
+    /** 5.91: tudo o que não é a letra (origem, procurar, transcrever, colar, tamanho) está atrás de um só botão. */
+    void lyricsMenu() {
+        boolean found = lyrics != null && lyrics.found();
+        UiPanel p = new UiPanel(this, "Letra", lyricSource, "lyrics");
+        if (found) {
+            LinearLayout sizes = new LinearLayout(this);
+            for (int step : new int[]{-2, 2}) {
+                TextView b = text(step < 0 ? "A−" : "A+", step < 0 ? 15 : 19, palette.ink);
+                b.setTypeface(ThemeStyle.BOLD);
+                b.setGravity(Gravity.CENTER);
+                b.setBackground(new GlassDrawable(this, false, false, -1).well(this));
+                b.setContentDescription(AppLanguage.text(this, step < 0 ? "Letra mais pequena" : "Letra maior"));
+                b.setOnClickListener(v -> resizeLyrics(step));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1);
+                lp.setMargins(step < 0 ? 0 : dp(5), 0, step < 0 ? dp(5) : 0, dp(10));
+                sizes.addView(b, lp);
+            }
+            p.content.addView(sizes);
+            if (!lyrics.isSynced()) {
+                boolean on = flowing();
+                p.action(on ? "type" : "lyrics", on ? "Ver a letra toda, parada" : "Acompanhar a música", on ? null : "Os versos acendem ao ritmo da música", false, () -> { getSharedPreferences("lyrics", 0).edit().putBoolean("still", on).apply(); showLyricsResult(lyrics); });
+                if (lyricFlow != null && !lyricFlow.anchors.isEmpty()) p.action("timer", "Repor o ritmo automático", "Esquece os versos que acertou", false, () -> { getSharedPreferences("lyrics", 0).edit().remove(flowKey()).apply(); showLyricsResult(lyrics); });
+            }
+        }
+        boolean resume = transcription != null && (transcription[1].equals("paused") || transcription[1].equals("failed"));
+        p.action("mic", resume ? "Retomar a transcrição com IA" : "Transcrever com IA", "Escreve a letra a partir do som, com os tempos certos", false, this::transcribe);
+        p.action("globe", "Procurar online", "Escolher a versão certa", false, this::searchOnline);
+        p.action("search", "Procurar no Google", "Copie a letra e volte: aplica-se sozinha", false, this::searchWeb);
+        p.action("paste", "Colar letra copiada", null, false, this::pasteLyrics);
+        if (found) p.action("copy", "Copiar letra", null, false, this::copyLyrics);
+        p.action("edit", "Editar letra", null, false, this::editLyrics);
+        p.show();
     }
 
     void resizeLyrics(int delta) {

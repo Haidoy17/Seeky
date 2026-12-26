@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011700,
-  "versionName": "5.90.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.90.0-app.zip",
-  "sha256": "f87b9f06d72abb6fc3f42ac855564e6b532e3d7cf37a265aa61a0fbc3e18a9ff",
-  "bytes": 9564292,
+  "versionCode": 5011800,
+  "versionName": "5.91.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.91.0-app.zip",
+  "sha256": "b3796f23f6812f660c4ab97d5a8b53e585f97095c3d7109dff99dcb11e637e10",
+  "bytes": 9571928,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Versão igual à do telemóvel; caixas de tarefa sem texto já não contam como tarefas nas notas."
+  "notes": "Estante na cor do tema, com título e progresso por baixo de cada livro, e letra que acompanha a música"
 }

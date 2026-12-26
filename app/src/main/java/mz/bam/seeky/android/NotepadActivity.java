@@ -263,7 +263,7 @@ public final class NotepadActivity extends Activity {
         for (Map.Entry<String, List<NotepadStore.Note>> e : sections.entrySet()) {
             TextView h = s.text(e.getKey(), 15, s.p.muted, true); h.setPadding(dp(4), dp(14), 0, dp(7)); listBox.addView(h);
             if (view.equals("list")) {
-                LinearLayout group = s.column(); group.setBackground(s.round(s.p.surface, 22)); group.setPadding(dp(16), dp(4), dp(16), dp(4));
+                LinearLayout group = s.column(); group.setBackground(new GlassDrawable(this, false, false, 22)); group.setPadding(dp(16), dp(4), dp(16), dp(4));
                 for (int i = 0; i < e.getValue().size(); i++) { if (i > 0) { View line = new View(this); line.setBackgroundColor(s.p.line); group.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(.7f)))); } group.addView(row(e.getValue().get(i))); }
                 listBox.addView(group);
             } else if (view.equals("grid")) {
@@ -337,8 +337,10 @@ public final class NotepadActivity extends Activity {
         f.setClickable(true); return f;
     }
     int tint(NotepadStore.Note n) { return n.color == 0 ? s.p.surface : blend(s.p.surface, n.color, s.p.light ? .5f : .22f); }
+    /** 5.91: cartões de vidro; a cor escolhida para a nota tinge o vidro. */
+    GlassDrawable glass(NotepadStore.Note n, int radius) { GlassDrawable g = new GlassDrawable(this, false, false, radius); if (n.color != 0) g.base = tint(n) | 0xff000000; return g; }
     View card(NotepadStore.Note n) {
-        LinearLayout c = s.column(); c.setBackground(s.round(tint(n), 22)); c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout c = s.column(); c.setBackground(glass(n, 22)); c.setPadding(dp(16), dp(14), dp(16), dp(14));
         LinearLayout top = s.row();
         TextView t = s.text(n.shownTitle(), 18, s.p.ink, true); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); top.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (n.pinned) top.addView(NoteIcons.of(this, "pin", s.p.accent), new LinearLayout.LayoutParams(dp(18), dp(18)));
@@ -349,7 +351,7 @@ public final class NotepadActivity extends Activity {
     }
     View tile(NotepadStore.Note n) {
         FrameLayout f = new FrameLayout(this);
-        LinearLayout c = s.column(); c.setBackground(s.round(tint(n), 20)); c.setPadding(dp(14), dp(14), dp(14), dp(12)); c.setMinimumHeight(dp(130));
+        LinearLayout c = s.column(); c.setBackground(glass(n, 20)); c.setPadding(dp(14), dp(14), dp(14), dp(12)); c.setMinimumHeight(dp(130));
         TextView t = s.text(n.shownTitle(), 17, s.p.ink, true); t.setMaxLines(3); t.setEllipsize(TextUtils.TruncateAt.END); t.setPadding(0, 0, n.pinned ? dp(18) : 0, 0); c.addView(t);
         String pv = preview(n); if (!pv.isEmpty()) { TextView p = s.text(pv, 13.5f, s.p.muted, false); p.setMaxLines(3); p.setEllipsize(TextUtils.TruncateAt.END); p.setPadding(0, dp(4), 0, 0); c.addView(p); }
         Bitmap thumb = firstImage(n); if (thumb != null) { ImageView iv = new ImageView(this); iv.setImageBitmap(thumb); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setClipToOutline(true); iv.setBackground(s.round(s.p.tint, 10)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(80)); lp.topMargin = dp(8); c.addView(iv, lp); }
@@ -424,7 +426,7 @@ public final class NotepadActivity extends Activity {
                 headRow.setContentDescription(tr(folded ? "Mostrar as concluídas" : "Esconder as concluídas")); headRow.setOnClickListener(v -> { getSharedPreferences("notepad", 0).edit().putBoolean("tasks_done_folded", !folded).apply(); drawList(); }); headRow.setMinimumHeight(dp(48));
             }
             listBox.addView(headRow); if (folded) continue;
-            LinearLayout group = s.column(); group.setBackground(s.round(s.p.surface, 22)); group.setPadding(dp(12), dp(2), dp(12), dp(2));
+            LinearLayout group = s.column(); group.setBackground(new GlassDrawable(this, false, false, 22)); group.setPadding(dp(12), dp(2), dp(12), dp(2));
             for (int i = 0; i < Math.min(rows.size(), part == 0 ? 500 : 50); i++) { if (i > 0) { View line = new View(this); line.setBackgroundColor(s.p.line); group.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(.7f)))); } group.addView(rows.get(i)); }
             listBox.addView(group);
         }

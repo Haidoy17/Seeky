@@ -69,8 +69,11 @@ public class Media5270Test {
         MediaActivity a = player("Oceans.mp3", "audio/mpeg");
         a.showPage(MediaActivity.LYRICS);
         a.showLyricsResult(new Lyrics.Result());
-        String labels = BooksToolsTest.labels(a.lyricsPanel);
-        for (String s : new String[]{"Procurar online", "Google", "Colar", "Copiar", "Editar", "Procurar no Google e copiar", "Colar letra copiada"}) assertTrue(s, labels.contains(s));
+        assertTrue(BooksToolsTest.labels(a.lyricsPanel).contains("Procurar ou transcrever"));
+        a.lyricOptions.performClick();
+        String labels = BooksToolsTest.labels(UiPanel.open.get(a).iterator().next().root);
+        for (String s : new String[]{"Transcrever com IA", "Procurar online", "Procurar no Google", "Colar letra copiada", "Editar letra"}) assertTrue(s, labels.contains(s));
+        UiPanel.dismissAll(a);
         View root = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
         capture(root, "letra-vazia");
         ClipboardManager cm = (ClipboardManager) app.getSystemService(android.content.Context.CLIPBOARD_SERVICE);

@@ -31,7 +31,7 @@ final class StudyShelf {
         ImageView image=new ImageView(a);image.setScaleType(MediaFormats.kind(material.s("name"),material.s("mime")).equals("image")?ImageView.ScaleType.CENTER_CROP:ImageView.ScaleType.FIT_CENTER);frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
         Catalog.Entry entry=new Catalog.Entry();entry.uri=StudyFileProvider.uri(a,material.id()).toString();entry.name=material.s("name");entry.mime=material.s("mime");entry.modified=material.n("updated");entry.size=material.n("bytes");
         if(FileVisual.preview(entry.name,entry.mime))a.thumbnails.bind(image,entry);else image.setVisibility(View.GONE);
-        BookProgressBadge badge=new BookProgressBadge(a,(int)material.n("progress"));frame.addView(badge,new FrameLayout.LayoutParams(a.dp(34),a.dp(34),Gravity.BOTTOM|Gravity.END));
+        BookProgressBadge badge=new BookProgressBadge(a,(int)material.n("progress"),true);frame.addView(badge,new FrameLayout.LayoutParams(-1,a.dp(4),Gravity.BOTTOM));
         FrameLayout menu=new FrameLayout(a);menu.setBackground(a.shape(AppPalette.of(a).surface,10));menu.addView(new Icons(a,"settings",a.accent),new FrameLayout.LayoutParams(a.dp(18),a.dp(18),Gravity.CENTER));menu.setContentDescription(AppLanguage.text(a,"Detalhes do material"));menu.setOnClickListener(v->hub.materialMenu(material));frame.addView(menu,new FrameLayout.LayoutParams(a.dp(40),a.dp(40),Gravity.TOP|Gravity.END));
         frame.setOnClickListener(v->hub.openMaterial(material,true,-1));frame.setOnLongClickListener(v->{hub.materialMenu(material);return true;});return frame;
     }
