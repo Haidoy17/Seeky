@@ -155,12 +155,16 @@ final class DeskLibrary {
         more.getItems().addAll(files, managed, rescan);
         HBox head = DeskUi.row(DeskUi.title(video() ? "Vídeos" : "Música"), DeskUi.grow(), search, DeskUi.button("Adicionar pasta", true, this::addFolder), more);
         // Tabs like on the phone
-        HBox tabs = new HBox(6); tabs.setAlignment(Pos.CENTER_LEFT);
+        HBox tabs = new HBox(2); tabs.setAlignment(Pos.CENTER_LEFT); tabs.setPadding(new Insets(4));
+        java.util.List<ToggleButton> tabButtons = new java.util.ArrayList<>(); int chosenTab = -1;
         for (String t : video() ? VIDEO_TABS : AUDIO_TABS) {
             ToggleButton b = new ToggleButton(t); b.getStyleClass().add("chip"); b.setSelected(t.equals(tab) && groupValue == null && special == null);
+            if (b.isSelected()) chosenTab = tabButtons.size(); tabButtons.add(b);
             b.setOnAction(e -> { tab = t; groupColumn = null; groupValue = null; special = null; d.open(kind.equals(AUDIO) ? "music" : "videos"); });
             tabs.getChildren().add(b);
         }
+        /* 5.87: separadores em vidro líquido; a lente desliza entre eles, como no telemóvel */
+        DeskGlass.tabs(tabs, video() ? "videos" : "music", tabButtons, chosenTab);
         ScrollPane tabScroll = new ScrollPane(tabs); tabScroll.setFitToHeight(true); tabScroll.getStyleClass().add("page-scroll"); tabScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); tabScroll.setMinHeight(44);
         ListView<Object> list = new ListView<>(); list.getStyleClass().add("library-list"); VBox.setVgrow(list, Priority.ALWAYS);
         Label info = DeskUi.muted("");

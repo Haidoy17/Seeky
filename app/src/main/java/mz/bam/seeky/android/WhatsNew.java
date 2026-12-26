@@ -23,8 +23,20 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.86", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.89", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("flash", "Seeky Flash em vidro, mais pequeno", "O painel do botão Flash ficou mais compacto: a pesquisa em cima, categorias e modos em barras de vidro com a lente, e linhas mais finas. A Passagem continua a um toque, mesmo com o teclado aberto", false, () -> FlashSettings.show(a));
+        panel.action("share", "Opções em cada resultado do Flash", "Mantenha premido um resultado, ou toque em ⋮, para Enviar, Mostrar na pasta (o ficheiro aparece com contorno), Abrir com outra aplicação, Copiar o caminho ou ver mais opções", false, () -> FlashSettings.show(a));
+        panel.action("palette", "Vidro mais fino em todo o Seeky", "Painéis e diálogos em folhas de vidro, com o fundo desfocado no Android 12 ou mais recente, bordas com reflexo e menus mais compactos", false, () -> ThemeSettings.show(a));
+        panel.section("Da 5.88");
+        panel.action("grid", "Exibição própria em cada lugar", "Lista, grelha ou ícones e o tamanho aplicam-se só onde os escolhe: o Início, cada categoria da Pesquisa, os Favoritos e cada pasta guardam a sua exibição. Se preferir igual em todo o lado, há Usar em todos os lugares", false, () -> a.viewDialog());
+        panel.action("search", "Pesquisa com mais espaço para os ficheiros", "As categorias passaram para uma barra de vidro, e o âmbito, a ordem, os filtros e o guardar ficam num só botão ao lado da pesquisa. Os resultados seguintes chegam sozinhos ao chegar ao fim", false, () -> a.goSearch("", "Tudo"));
+        panel.action("widget", "Painéis mais fluidos", "O painel Exibir é de vidro, com a lente a deslizar entre os modos, e a mudança vê-se logo por trás. Os painéis e diálogos sobem de baixo com suavidade", false, () -> a.viewDialog());
+        panel.section("Da 5.87");
+        panel.action("audio", "Leitor de música em vidro", "Capa, Letra e Fila numa barra de vidro com a lente que desliza; os controlos numa cápsula de vidro com o tocar numa lente, e as acções (equalizador, velocidade, temporizador, partilhar) noutra cápsula", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.action("video", "Vídeo com botões de vidro fumado", "Por cima do vídeo, recuar, tocar e avançar são bolhas de vidro fumado e a barra de acções é uma cápsula de vidro escuro", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
+        panel.action("tasks", "Separadores de vidro em todo o lado", "Notas/Tarefas, os separadores da Música e dos Vídeos e os dos Estudos usam a mesma lente de vidro da barra de baixo; os botões redondos são bolhas de vidro. No computador, a barra lateral e os separadores têm a mesma lente", false, () -> NotepadActivity.open(a));
+        panel.section("Da 5.86");
         panel.action("home", "Barra de vidro líquido", "A barra de baixo é agora uma cápsula de vidro ao estilo iOS: o separador escolhido fica numa lente com o ícone preenchido e o nome, e ao mudar de separador a lente desliza e estica-se como uma gota até ao novo", false, () -> a.navigate("Livros"));
         panel.action("grid", "Ícones e temas mais elegantes", "Ícones redesenhados em linha fina, numa só cor, em todo o Seeky: categorias, menus, listas de ficheiros e escolhas. Os temas clássicos perderam as ondas e o roxo de fundo: cabeçalho sóbrio com a cor do tema e texto sempre legível", false, () -> ThemeSettings.show(a));
         panel.section("Da 5.85");

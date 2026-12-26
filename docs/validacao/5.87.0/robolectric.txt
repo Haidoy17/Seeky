@@ -1,0 +1,1 @@
+Bateria completa: OK (533 tests)

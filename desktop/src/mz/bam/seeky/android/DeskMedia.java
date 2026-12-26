@@ -90,6 +90,9 @@ final class DeskMedia {
         if (shuffle) mix.getStyleClass().add("on"); if (repeat > 0) again.getStyleClass().add("on");
         Button back = DeskUi.iconButton("rewind", "Recuar " + s + " s", () -> jump(-1)), fwd = DeskUi.iconButton("forward", "Avançar " + s + " s", () -> jump(1));
         HBox controls = DeskUi.row(mix, DeskUi.iconButton("prev", "Anterior", this::previous), back, play, fwd, DeskUi.iconButton("next", "Seguinte", this::next), again);
+        // 5.87: controlos numa cápsula de vidro, com o tocar/pausa numa lente
+        controls.getStyleClass().add("glass-capsule"); controls.setPadding(new javafx.geometry.Insets(4, 8, 4, 8));
+        if (!play.getStyleClass().contains("lens-button")) play.getStyleClass().add("lens-button");
         HBox row = new HBox(14, words, controls, new VBox(2, seek, time), DeskUi.icon("speaker", 18), volume, queueB, lyrics);
         if (isVideo()) row.getChildren().add(DeskUi.iconButton("expand", "Ecrã inteiro", this::fullScreen)); row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox.setHgrow(row.getChildren().get(2), Priority.ALWAYS);

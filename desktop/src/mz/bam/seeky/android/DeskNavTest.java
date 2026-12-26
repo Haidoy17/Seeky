@@ -47,6 +47,8 @@ final class DeskNavTest {
     }
     static boolean near(double a, double b) { return Math.abs(a - b) < 1; }
     static boolean selected(String id) { return nav.buttons.get(id).getStyleClass().contains("selected"); }
+    /** The lens lies exactly behind the button of the screen shown. */
+    static boolean lensOn(DeskGlass.Lens lens, String id) throws Exception { return fx(() -> { Button b = nav.buttons.get(id); Bounds x = b.localToScene(b.getLayoutBounds()), y = lens.view.localToScene(lens.view.getLayoutBounds()); return lens.view.isVisible() && near(x.getMinY(), y.getMinY()) && near(x.getMaxY(), y.getMaxY()) && near(x.getMinX(), y.getMinX()) && near(x.getWidth(), y.getWidth()); }); }
     static double top(String id) throws Exception { return fx(() -> nav.buttons.get(id).localToScene(nav.buttons.get(id).getBoundsInLocal()).getMinY()); }
 
     static boolean run() {
@@ -87,6 +89,19 @@ final class DeskNavTest {
             check(selected("bible"), "grupo fechado: destaca-se o grupo do ecrã aberto");
             act(() -> nav.select("home")); window(800);
             check(!nav.isOpen("bible"), "os grupos ficam como estavam ao reabrir");
+
+            act(() -> nav.select("home")); pause(300); act(() -> nav.select("x1")); pause(120); double way = fx(() -> nav.lens.view.getHeight()); pause(700);
+            check(way > fx(() -> nav.lens.view.getHeight()) * 1.3 && lensOn(nav.lens, "x1"), "a lente estica pelo caminho e pára atrás da entrada escolhida");
+            act(() -> nav.toggleGroup("bible")); pause(500); act(() -> nav.widen(true)); pause(400);
+            check(lensOn(nav.lens, "x1"), "a lente segue a entrada quando um grupo abre e o menu alarga");
+            act(() -> nav.select("study")); pause(800); check(lensOn(nav.lens, "study"), "a lente entra nos grupos");
+            act(() -> nav.select("settings")); pause(300); check(lensOn(nav.footLens, "settings") && fx(() -> !nav.lens.view.isVisible()), "Definições tem a sua lente");
+            act(() -> { nav.select("home"); if (nav.isOpen("bible")) nav.toggleGroup("bible"); nav.widen(false); }); pause(600);
+
+            // tabs are built again on every choice: the lens must show at once and slide from the one before
+            List<Button> tabs = new ArrayList<>(); DeskGlass.Lens[] tab = new DeskGlass.Lens[1];
+            for (int chosen : new int[]{0, 2}) { act(() -> { tabs.clear(); HBox row = new HBox(2); for (String t : List.of("Início", "Faixas", "Álbuns")) { Button b = new Button(t); tabs.add(b); row.getChildren().add(b); } tab[0] = DeskGlass.tabs(row, "teste", tabs, chosen); main.getChildren().setAll(field, new ScrollPane(row)); }); pause(700);
+                check(fx(() -> { Bounds x = tabs.get(chosen).getBoundsInParent(), y = tab[0].view.getBoundsInParent(); return tab[0].view.isVisible() && Math.abs(x.getCenterX() - y.getCenterX()) < 3 && y.getWidth() >= x.getWidth() - 1; }), "separadores: a lente está atrás de " + tabs.get(chosen).getText()); }
 
             opened.clear(); act(() -> { nav.buttons.get("bible").fire(); nav.buttons.get("marks").fire(); });
             check(opened.equals(List.of("bible", "marks")), "cada entrada abre o seu ecrã");

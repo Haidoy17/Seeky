@@ -41,6 +41,8 @@ final class DeskNav {
     /** The top row (button and name): the window is dragged by it. */
     final HBox head = new HBox(4);
     private final VBox entries = new VBox(4);
+    /** 5.88: the glass lens behind the screen shown; one slides among the entries, the other sits at the bottom. */
+    final DeskGlass.Lens lens = new DeskGlass.Lens(entries, true), footLens = new DeskGlass.Lens(bar, true);
     private final DoubleProperty width = new SimpleDoubleProperty(NARROW);
     private final PauseTransition enter = new PauseTransition(ENTER), leave = new PauseTransition(LEAVE);
     private Timeline slide;
@@ -110,6 +112,8 @@ final class DeskNav {
     private void mark() {
         String id = current; for (Map.Entry<String, Group> g : groups.entrySet()) if (!g.getValue().open && g.getValue().children.contains(id)) { id = g.getKey(); break; }
         for (Map.Entry<String, Button> b : buttons.entrySet()) { b.getValue().getStyleClass().remove("selected"); if (b.getKey().equals(id)) b.getValue().getStyleClass().add("selected"); }
+        Button shown = buttons.get(id); boolean low = shown != null && shown.getParent() == bar;
+        lens.moveTo(low ? null : shown, animate); footLens.moveTo(low ? shown : null, animate);
         for (Group g : groups.values()) { g.arrow.getStyleClass().remove("on"); if (g.head.getStyleClass().contains("selected")) g.arrow.getStyleClass().add("on"); }
     }
 

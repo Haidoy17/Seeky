@@ -1,0 +1,1 @@
+Bateria completa: OK (544 testes, 86 classes, em 3 partes)

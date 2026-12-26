@@ -1,10 +1,10 @@
 {
-  "versionCode": 5011300,
-  "versionName": "5.86.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.86.0-app.zip",
-  "sha256": "1de8b67a971b1ddc50bac548e1579274e459ef47303c12727013c0206995089e",
-  "bytes": 9534267,
+  "versionCode": 5011600,
+  "versionName": "5.89.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.89.0-app.zip",
+  "sha256": "c21392448894186e311ca51670489f36aa8b6bad458d4ba6b1583edc49329d8c",
+  "bytes": 9562578,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Mesmo número que o Android 5.86.0 (as novidades desta versão são do Android)."
+  "notes": "Seeky Flash mais compacto e em vidro, com opções em cada resultado (enviar para o telemóvel, mostrar na pasta…); menu lateral que alarga com a lente."
 }

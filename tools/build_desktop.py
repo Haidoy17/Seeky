@@ -64,7 +64,7 @@ def slim_sqlite(src, dst):
             zout.writestr(i, zin.read(n))
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--cache', default=str(ROOT / 'build/desktop-cache')); a.add_argument('--screenshots'); a.add_argument('--package', action='store_true'); a.add_argument('--notes', default=''); a.add_argument('--installer', action='store_true', help='publica também o instalador em entrega/windows (só quando o Java, o Seeky.exe ou o instalador mudam)')
+    a = argparse.ArgumentParser(); a.add_argument('--cache', default=str(ROOT / 'build/desktop-cache')); a.add_argument('--screenshots'); a.add_argument('--theme'); a.add_argument('--package', action='store_true'); a.add_argument('--notes', default=''); a.add_argument('--installer', action='store_true', help='publica também o instalador em entrega/windows (só quando o Java, o Seeky.exe ou o instalador mudam)')
     args = a.parse_args()
     cache = Path(args.cache); cache.mkdir(parents=True, exist_ok=True)
     out = ROOT / 'build/desktop'; shutil.rmtree(out, ignore_errors=True); (out / 'classes').mkdir(parents=True)
@@ -96,7 +96,7 @@ def main():
     if shutil.which('xvfb-run'): run(['xvfb-run', '-a', '-s', '-screen 0 1280x820x24', 'java', '-Dprism.order=sw'] + java[1:] + ['--nav-test'], timeout=120)
     if args.screenshots:
         home = out / 'shots-home'; shutil.rmtree(home, ignore_errors=True)
-        run(['xvfb-run', '-a', '-s', '-screen 0 1280x820x24', 'java', f'-Dseeky.home={home}', '-Dprism.order=sw'] + java[1:] + [f'--screenshots={args.screenshots}'], timeout=300)
+        run(['xvfb-run', '-a', '-s', '-screen 0 1280x820x24', 'java', f'-Dseeky.home={home}', '-Dprism.order=sw'] + java[1:] + [f'--screenshots={args.screenshots}'] + ([f'--theme={args.theme}'] if args.theme else []), timeout=300)
     if not args.package: return
     # ---- Windows: runtime, Seeky.exe, instalador e pacote de actualização ----
     stage = out / 'windows'; stage.mkdir()

@@ -28,28 +28,57 @@ final class GlassNav extends LinearLayout {
     final View[] items;
     final TextView[] names;
 
+    /** Dentro de um painel: cápsula mais funda, para a lente se ver. */
+    boolean well;
+
     interface Pick { void tab(int index); }
 
-    GlassNav(Context c, String[] labels, String[] icons, int selected, Pick pick) {
+    /** Lente de cada barra de separadores (Notas/Tarefas, Música, Estudos…), para partir do anterior. */
+    static final java.util.Map<String, Integer> lastOf = new java.util.HashMap<>();
+    final String key;
+
+    GlassNav(Context c, String[] labels, String[] icons, int selected, Pick pick) { this(c, "nav", labels, icons, selected, true, pick); }
+
+    /** Barra de separadores de texto em vidro (icons null): todos com o nome, a lente desliza entre eles. */
+    static GlassNav tabs(Context c, String key, String[] labels, int selected, boolean fillWidth, Pick pick) { return new GlassNav(c, key, labels, null, selected, fillWidth, pick); }
+
+    /** 5.88: escolha em vidro para painéis: volta a desenhar-se com a lente a deslizar e avisa da escolha. */
+    static android.widget.FrameLayout choice(Context c, String key, String[] labels, int selected, Pick pick) {
+        android.widget.FrameLayout box = new android.widget.FrameLayout(c);
+        lastOf.remove(key);
+        fillChoice(box, key, labels, selected, pick);
+        return box;
+    }
+    private static void fillChoice(android.widget.FrameLayout box, String key, String[] labels, int selected, Pick pick) {
+        box.removeAllViews();
+        GlassNav nav = tabs(box.getContext(), key, labels, selected, true, i -> { if (i != selected) { fillChoice(box, key, labels, i, pick); pick.tab(i); } });
+        nav.well = true;
+        box.addView(nav, new android.widget.FrameLayout.LayoutParams(-1, -2));
+    }
+
+    GlassNav(Context c, String key, String[] labels, String[] icons, int selected, boolean fillWidth, Pick pick) {
         super(c);
+        this.key = key;
+        int last = key.equals("nav") ? GlassNav.last : lastOf.getOrDefault(key, -1);
         look = AppPalette.of(c);
         d = c.getResources().getDisplayMetrics().density;
         this.selected = selected;
         from = last >= 0 && last < labels.length && last != selected ? last : -1;
         boolean moves = from >= 0 && Motion.enabled(c);
         progress = moves ? 0 : 1;
-        last = selected;
+        if (key.equals("nav")) GlassNav.last = selected; else lastOf.put(key, selected);
+        boolean text = icons == null;
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setWillNotDraw(false);
         setClipToPadding(false);
-        int pad = dp(5);
+        int pad = dp(text ? 4 : 5);
         setPadding(pad, pad, pad, pad);
-        setElevation(dp(8));
+        setElevation(dp(text ? 3 : 8));
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getHeight() / 2f); o.setAlpha(.55f); }
         });
-        boolean roomForName = c.getResources().getConfiguration().screenWidthDp >= 340;
+        boolean roomForName = text || c.getResources().getConfiguration().screenWidthDp >= 340;
         items = new View[labels.length];
         names = new TextView[labels.length];
         for (int i = 0; i < labels.length; i++) {
@@ -57,27 +86,27 @@ final class GlassNav extends LinearLayout {
             LinearLayout item = new LinearLayout(c);
             item.setOrientation(HORIZONTAL);
             item.setGravity(Gravity.CENTER);
-            Icons icon = new Icons(c, icons[i], on ? look.ink : look.muted).filled(on);
-            item.addView(icon, new LayoutParams(dp(22), dp(22)));
+            if (!text) item.addView(new Icons(c, icons[i], on ? look.ink : look.muted).filled(on), new LayoutParams(dp(22), dp(22)));
             TextView name = new TextView(c);
             name.setText(AppLanguage.text(c, labels[i]));
             name.setTextSize(13);
-            name.setTextColor(look.ink);
+            name.setTextColor(on || !text ? look.ink : look.muted);
             name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             name.setSingleLine(true);
-            name.setVisibility(on && roomForName ? VISIBLE : GONE);
+            name.setVisibility(text || on && roomForName ? VISIBLE : GONE);
             LayoutParams np = new LayoutParams(-2, -2);
-            np.leftMargin = dp(7);
+            np.leftMargin = text ? 0 : dp(7);
             item.addView(name, np);
-            if (on && roomForName) item.setPadding(dp(14), 0, dp(16), 0);
+            if (text) item.setPadding(dp(16), 0, dp(16), 0); else if (on && roomForName) item.setPadding(dp(14), 0, dp(16), 0);
             item.setContentDescription(labels[i]);
             final int index = i;
             item.setOnClickListener(v -> pick.tab(index));
             Motion.touch(item);
-            addView(item, on && roomForName ? new LayoutParams(-2, dp(46)) : new LayoutParams(0, dp(46), 1));
+            int h = dp(text ? 36 : 44);
+            addView(item, text ? (fillWidth ? new LayoutParams(0, h, 1) : new LayoutParams(-2, h)) : on && roomForName ? new LayoutParams(-2, h) : new LayoutParams(0, h, 1));
             items[i] = item;
             names[i] = name;
-            if (on && moves && roomForName) { name.setAlpha(0); name.animate().alpha(1).setStartDelay(160).setDuration(220); }
+            if (on && moves && roomForName && !text) { name.setAlpha(0); name.animate().alpha(1).setStartDelay(160).setDuration(220); }
         }
     }
 
@@ -122,7 +151,7 @@ final class GlassNav extends LinearLayout {
         pill.set(0, 0, w, h);
         // vidro: base translúcida da superfície, brilho por cima e rebordo claro que se apaga para baixo
         fill.setShader(null);
-        fill.setColor((look.light ? ThemeColors.blend(look.surface, 0xffffffff, .45f) : ThemeColors.blend(look.surface, 0xffffffff, .05f)) & 0x00ffffff | (look.light ? 0xeb000000 : 0xe6000000));
+        fill.setColor(well ? GlassDrawable.wellColor(look) | 0xff000000 : (look.light ? ThemeColors.blend(look.surface, 0xffffffff, .45f) : ThemeColors.blend(look.surface, 0xffffffff, .05f)) & 0x00ffffff | (look.light ? 0xeb000000 : 0xe6000000));
         c.drawRoundRect(pill, r, r, fill);
         fill.setShader(new LinearGradient(0, 0, 0, h, new int[]{look.light ? 0x66ffffff : 0x1fffffff, 0x00ffffff}, new float[]{0, .6f}, Shader.TileMode.CLAMP));
         c.drawRoundRect(pill, r, r, fill);
@@ -137,7 +166,8 @@ final class GlassNav extends LinearLayout {
         rim.setStrokeWidth(Math.max(1, d * .6f));
         rim.setColor(look.light ? 0x14000000 : 0x33000000);
         c.drawRoundRect(pill, r, r, rim);
-        // lente
+        // lente (nenhuma quando não há separador escolhido)
+        if (selected < 0 || selected >= items.length) return;
         lensAt(progress, lens);
         float lr = lens.height() / 2f;
         /* a meio da viagem a lente fica mais transparente, como vidro em movimento */

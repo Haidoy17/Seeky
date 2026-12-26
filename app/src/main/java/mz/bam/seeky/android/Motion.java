@@ -23,6 +23,12 @@ final class Motion {
         v.animate().cancel();v.setAlpha(0);v.setTranslationY(8*v.getResources().getDisplayMetrics().density);
         v.animate().alpha(1).translationY(0).setStartDelay(Math.min(delay,90)).setDuration(180).setInterpolator(new DecelerateInterpolator()).withEndAction(null).start();
     }
+    /** 5.88: folhas e diálogos sobem de baixo com travagem suave, como no iOS. */
+    static void sheet(View v){
+        if(!enabled(v.getContext())){reset(v);return;}
+        v.animate().cancel();v.setAlpha(.4f);v.setTranslationY(72*v.getResources().getDisplayMetrics().density);
+        v.animate().alpha(1).translationY(0).setStartDelay(0).setDuration(380).setInterpolator(new android.view.animation.PathInterpolator(.16f,1f,.3f,1f)).withEndAction(null).start();
+    }
     static void openBook(View v){
         if(!enabled(v.getContext())){reset(v);v.setRotationY(0);return;}
         v.post(()->{if(!v.isAttachedToWindow())return;v.animate().cancel();v.setCameraDistance(10000*v.getResources().getDisplayMetrics().density);v.setPivotX(v.getWidth()*.06f);v.setPivotY(v.getHeight()/2f);v.setRotationY(-58);v.setScaleX(.96f);v.setScaleY(.96f);v.setAlpha(.15f);v.animate().rotationY(0).scaleX(1).scaleY(1).alpha(1).setDuration(430).setInterpolator(new DecelerateInterpolator()).withEndAction(null).start();});

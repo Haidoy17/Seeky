@@ -1,7 +1,55 @@
 # Registo de alterações
 
-## 5.87.0 — 2026-12-25 (Windows; Android só o número)
+## 5.89.0 — 2026-12-26 (Android e Windows)
 
+- **Android: Seeky Flash refeito em vidro e mais pequeno.** Pesquisa em cima com definições e fechar ao lado;
+  categorias e modos (Flash, Completa, Pastas) em barras de vidro com a lente (GlassStrip); linhas finas com o nome,
+  o tamanho e a pasta; Passagem sempre à vista. Abrir Seeky fica em baixo; desligar o flutuante, tamanhos e
+  transparência ficam nas definições do painel.
+- **Android: opções num resultado do Flash.** Manter premido ou tocar em ⋮: Abrir, Enviar, Mostrar na pasta, Abrir com…,
+  Copiar caminho e Mais opções, numa folha dentro do próprio painel (FlashFiles). «Mostrar na pasta» abre a pasta,
+  desce até ao ficheiro e contorna-o.
+- **Android: vidro mais fino.** Painéis e diálogos são folhas de vidro (fundo desfocado no Android 12+, quase opacas
+  sem desfoque), rebordo com reflexo na diagonal, barras e menus mais baixos.
+- **Windows: Flash mais compacto**, com a lente nas categorias e nos modos e um botão ⋮ em cada resultado (abrir, enviar
+  para o telemóvel, mostrar na pasta, abrir no Windows, copiar o caminho).
+- Testes: Flash589Test; FlashDesignTest passa a verificar as barras de vidro.
+
+## 5.88.0 — 2026-12-25 (Android e Windows)
+
+- **Exibição por lugar.** O modo (lista, detalhes, conteúdos, grelha, blocos, ícones) e o tamanho aplicam-se só onde
+  são escolhidos: Início, cada categoria da Pesquisa, Favoritos e cada pasta (ViewPlaces). Um lugar sem escolha usa
+  a geral de antes; «Usar em todos os lugares» volta a pôr tudo igual.
+- **Painel Exibir em vidro.** Os seis modos numa grelha com ícone e nome e uma lente que desliza nas duas direcções
+  (GlassGrid), tamanhos numa barra de vidro; aplica-se logo, com a mudança à vista por trás, e só a lista é trocada
+  (mantém ficheiros e posição). O tamanho do botão Flash fica em Preferências › Ícones e botão Flash.
+- **Pesquisa com mais espaço.** Cabeçalho mais baixo, categorias numa barra de vidro, e âmbito, organizar, filtros
+  avançados e guardar num só botão (com um ponto quando há algo activo). Saiu «Procurar também fora do catálogo».
+  Os resultados seguintes carregam sozinhos perto do fim da lista; cartões da grelha mais compactos.
+- **Explorar.** A fila «Nova pasta · Exibir · Actualizar» saiu: Nova pasta está ao lado do caminho, Exibir e
+  Actualizar no cabeçalho.
+- **Painéis e diálogos** sobem de baixo com travagem suave; texto da pesquisa do Início alinhado com o ícone.
+- **Windows: menu lateral e vidro juntos.** A lente de vidro vive agora no menu que alarga: segue a entrada escolhida ao
+  alargar, recolher, deslizar e abrir grupos, e há uma também para as entradas do fundo.
+- **Windows: correcção da 5.87.** A lente não chegava a aparecer nos separadores da Música e dos Vídeos; agora aparece
+  logo e desliza do separador anterior. `--nav-test` passa a verificar a lente (29 verificações).
+- Testes: View588Test; Layout5151 e ReferenceDesign5150 passam a verificar a exibição por lugar.
+
+## 5.87.0 — 2026-12-25 (Android e Windows)
+
+- **Android: vidro líquido em todo o app.** A barra de vidro passou a ser reutilizável (GlassNav.tabs) e está agora
+  em Notas/Tarefas, nos separadores da Música e dos Vídeos (Início, Faixas, Álbuns…), nos separadores dos Estudos e
+  em Capa/Letra/Fila do leitor; cada barra lembra-se de onde estava a lente para a fazer deslizar. Os botões
+  redondos do Bloco de notas e da biblioteca são bolhas de vidro (GlassDrawable).
+- **Android: leitor de música** com os controlos numa cápsula de vidro, o tocar/pausa numa lente de vidro (ícone
+  escuro, como no iOS) e as acções (equalizador, velocidade, temporizador, partilhar) noutra cápsula.
+- **Android: leitor de vídeo** com recuar/avançar/faixas em bolhas de vidro fumado, o tocar numa lente clara e a
+  barra de acções numa cápsula de vidro escuro.
+- **Windows: o mesmo design.** Lente de vidro na barra lateral que desliza e estica entre secções com a mesma mola
+  do telemóvel (DeskGlass), separadores da Música/Vídeos numa cápsula de vidro com lente, controlos do leitor numa
+  cápsula com o tocar numa lente, botões redondos em vidro, barra «a tocar» em vidro, ícones com traço mais fino
+  e cores de vidro em todos os temas (claros e escuros). Capturas podem escolher o tema (--theme).
+- Testes: Glass587Test; autoteste do Windows verifica a curva da lente.
 - **Windows: menu lateral que alarga.** O menu passa a uma barra estreita de ícones e deixa mais espaço para o
   conteúdo. Com o rato em cima (ou com o Tab) alarga por cima do ecrã e mostra os nomes, sem nada mudar de sítio; o
   botão ☰ mantém-no aberto ao lado do ecrã, e o Seeky lembra-se dessa escolha.
@@ -9,8 +57,13 @@
   minhas marcações) abrem e fecham com a seta. Em janelas baixas o menu desliza e Definições fica sempre à vista.
 - Testes: `--nav-test` (23 verificações numa janela verdadeira), corrido por `tools/build_desktop.py` quando há `xvfb-run`.
 
+
 ## 5.86.0 — 2026-12-22 (Android; Windows só o número)
 
+- **Chave de assinatura nova.** A chave anterior perdeu-se; a 5.86.0 vem assinada com uma chave nova
+  (certificado `6a5f4caa…6cef`). O Android não deixa instalar por cima de uma versão assinada com outra chave:
+  faça uma cópia das notas e estudos, desinstale o Seeky uma vez, instale a 5.86.0 e restaure a cópia. Daqui em
+  diante as actualizações voltam a instalar por cima.
 - **Android: barra de navegação em vidro líquido (estilo iOS).** Cápsula de vidro fosco com rebordo claro e
   sombra suave; os separadores mostram só o ícone e o escolhido fica numa lente de vidro com o ícone preenchido e o
   nome. Ao mudar de separador a lente desliza do anterior para o novo, a borda da frente adianta-se com um pequeno

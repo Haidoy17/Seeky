@@ -18,7 +18,11 @@ final class DeskThemes {
         /** Looked-up colours for seeky.css. */
         String css() {
             return "-seeky-bg: " + hex(bg) + "; -seeky-surface: " + hex(surface) + "; -seeky-raised: " + hex(raised()) + "; -seeky-ink: " + hex(ink) + "; -seeky-muted: " + hex(muted)
-                + "; -seeky-accent: " + hex(accent) + "; -seeky-on-accent: " + hex(onAccent) + "; -seeky-line: " + hex(line) + ";";
+                + "; -seeky-accent: " + hex(accent) + "; -seeky-on-accent: " + hex(onAccent) + "; -seeky-line: " + hex(line) + ";"
+                // 5.87: vidro líquido (cápsulas, lente e rebordo claro)
+                + " -seeky-glass: " + (light ? "rgba(255,255,255,0.62)" : "rgba(255,255,255,0.05)") + "; -seeky-lens: " + (light ? "rgba(255,255,255,0.97)" : "rgba(255,255,255,0.15)")
+                + "; -seeky-rim: " + (light ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.30)") + "; -seeky-rim-low: " + (light ? "rgba(255,255,255,0.20)" : "rgba(255,255,255,0.05)")
+                + "; -seeky-shade: " + (light ? "rgba(0,0,0,0.13)" : "rgba(0,0,0,0.45)") + "; -seeky-well: " + hex(light ? blend(surface, ink, .06f) : raised()) + ";";
         }
     }
     static final String SCHEDULE = "Horário", DEFAULT = "Seeky escuro";

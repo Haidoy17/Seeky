@@ -145,7 +145,8 @@ public final class LibraryActivity extends Activity {
     FrameLayout iconButton(String symbol, String description, View.OnClickListener click) {
         FrameLayout f = new FrameLayout(this);
         f.addView(new Icons(this, symbol, p.ink), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        f.setBackground(round(p.tint, 22));
+        f.setBackground(new GlassDrawable(this, false, false, -1)); /* 5.87: vidro */
+        f.setElevation(dp(3));
         f.setContentDescription(AppLanguage.text(this, description));
         f.setOnClickListener(click);
         return f;
@@ -280,16 +281,11 @@ public final class LibraryActivity extends Activity {
 
     void buildTabs() {
         tabs.removeAllViews();
-        for (String name : tabNames()) {
-            boolean on = name.equals(tab) && groupValue == null && special == null;
-            TextView t = label(name, 13, on ? p.onAccent : p.ink, true);
-            t.setPadding(dp(14), dp(8), dp(14), dp(8));
-            t.setBackground(round(on ? p.accent : p.tint, 16));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = dp(6);
-            t.setOnClickListener(v -> { tab = name; groupValue = null; groupColumn = null; special = null; load(); });
-            tabs.addView(t, lp);
-        }
+        /* 5.87: separadores em vidro líquido; a lente desliza entre Início, Faixas, Álbuns… */
+        String[] names = tabNames();
+        int on = -1;
+        for (int i = 0; i < names.length; i++) if (names[i].equals(tab) && groupValue == null && special == null) on = i;
+        tabs.addView(GlassNav.tabs(this, video() ? "videos" : "music", names, on, false, i -> { tab = names[i]; groupValue = null; groupColumn = null; special = null; load(); }));
     }
 
     void toggleSearch() {

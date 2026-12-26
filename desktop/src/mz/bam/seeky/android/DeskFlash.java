@@ -113,7 +113,7 @@ final class DeskFlash {
         if (panel == null) buildPanel();
         // 5.78: the theme is applied again only when it changed (re-styling the whole panel on every open was slow).
         String css = DeskThemes.current.css(); if (!css.equals(panelTheme)) { panelTheme = css; panelScene.getRoot().setStyle(css); panelScene.getRoot().getStyleClass().removeAll("dark", "light"); panelScene.getRoot().getStyleClass().add(DeskThemes.current.light ? "light" : "dark"); panelScene.setFill(DeskThemes.current.light ? Color.web("#f2eee6") : Color.web("#1c1c1c")); }
-        double w = 460, h = 600;
+        double w = 440, h = 520;
         Rectangle2D v; double x, y;
         if (bubble != null && bubble.isShowing()) {
             v = screen(bubble.getX(), bubble.getY());
@@ -128,15 +128,14 @@ final class DeskFlash {
     }
     void buildPanel() {
         VBox root = new VBox(8); root.getStyleClass().addAll("root-pane", "flash-panel"); root.setPadding(new Insets(14, 16, 12, 16));
-        Label brand = new Label("Seeky"); brand.getStyleClass().add("brand"); brand.setStyle("-fx-font-size: 22px;");
-        Label tag = DeskUi.muted("Flash");
         Button close = DeskUi.iconButton("back", "Recolher", () -> panel.hide()); close.getGraphic().setRotate(-90);
-        HBox head = DeskUi.row(brand, tag, DeskUi.grow(), close);
         input = new TextField(); input.setPromptText("Pesquisar ficheiros"); HBox.setHgrow(input, Priority.ALWAYS); input.getStyleClass().add("flash-input");
         Button clear = DeskUi.iconButton("add", "Limpar pesquisa", () -> input.setText("")); clear.getGraphic().setRotate(45);
-        HBox field = new HBox(8, DeskUi.icon("search", 20), input, clear); field.setAlignment(Pos.CENTER_LEFT); field.getStyleClass().add("flash-field"); field.setPadding(new Insets(2, 6, 2, 12));
+        HBox field = new HBox(8, DeskUi.icon("search", 20), input, clear); field.setAlignment(Pos.CENTER_LEFT); field.getStyleClass().add("flash-field"); field.setPadding(new Insets(1, 4, 1, 12)); HBox.setHgrow(field, Priority.ALWAYS); clear.visibleProperty().bind(input.textProperty().isNotEmpty());
+        HBox head = new HBox(8, field, close); head.setAlignment(Pos.CENTER_LEFT);
         HBox cats = new HBox(6);
         for (String c : DeskFlashIndex.CATEGORIES) { ToggleButton b = new ToggleButton(c); b.getStyleClass().addAll("chip", "small"); b.setMinWidth(Region.USE_PREF_SIZE); b.setOnAction(e -> { category = c; refreshChips(); search(); }); chips.put(c, b); cats.getChildren().add(b); }
+        cats.setSpacing(0); cats.setPadding(new Insets(3)); cats.getStyleClass().add("glass-tabs"); catLens = new DeskGlass.Lens(cats, false);
         refreshChips();
         status = DeskUi.muted("Recentes");
         results = new ListView<>(); results.getStyleClass().add("library-list"); VBox.setVgrow(results, Priority.ALWAYS);
@@ -149,11 +148,9 @@ final class DeskFlash {
                 HBox row = new HBox(12, DeskLibrary.badge(r.icon), words); row.setAlignment(Pos.CENTER_LEFT); setGraphic(row); getStyleClass().add("track-cell");
                 setOnMouseClicked(e -> { if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) launch(r); });
                 if (r.file != null) {
-                    MenuItem folder = new MenuItem("Abrir a pasta"); folder.setOnAction(e -> DeskFiles.system(r.file.getParentFile()));
-                    MenuItem windows = new MenuItem("Abrir no Windows"); windows.setOnAction(e -> DeskFiles.system(r.file));
-                    MenuItem copy = new MenuItem("Copiar o caminho"); copy.setOnAction(e -> DeskBible.copy(r.file.getAbsolutePath()));
-                    MenuItem phone = new MenuItem("Enviar para o telemóvel"); phone.setOnAction(e -> d.sync.send(Collections.singletonList(r.file)));
-                    setContextMenu(new ContextMenu(folder, windows, copy, phone));
+                    // 5.89: the same options as on the phone, with the right button or ⋮
+                    ContextMenu menu = options(r); setContextMenu(menu);
+                    Button more = DeskUi.iconButton("more", "Opções", () -> {}); more.getStyleClass().add("flat"); more.setOnAction(e -> menu.show(more, javafx.geometry.Side.BOTTOM, 0, 0)); row.getChildren().add(more);
                 } else setContextMenu(null);
             }
         });
@@ -164,12 +161,11 @@ final class DeskFlash {
         Tooltip.install(flashB, new Tooltip("Instantâneo: os nomes dos ficheiros já indexados")); Tooltip.install(fullB, new Tooltip("Também notas, livros, Bíblia, músicas e marcações")); Tooltip.install(foldersB, new Tooltip("Procura agora nas pastas (encontra ficheiros novos)"));
         flashB.setOnAction(e -> { mode = "flash"; refreshModes(); search(); }); fullB.setOnAction(e -> { mode = "full"; refreshModes(); search(); }); foldersB.setOnAction(e -> { mode = "folders"; refreshModes(); search(); });
         mode = d.store.get("flash_mode", "flash"); refreshModes();
-        HBox modes = new HBox(6, flashB, fullB, foldersB);
-        Hyperlink open = new Hyperlink("Abrir Seeky"); open.getStyleClass().add("link"); open.setOnAction(e -> { panel.hide(); d.bringToFront(); });
-        Button power = DeskUi.iconButton("power", "Desligar flutuante", this::turnOff);
-        HBox foot = DeskUi.row(open, DeskUi.grow(), power);
-        root.getChildren().addAll(head, field, cats, status, results, modes, foot);
-        panelScene = new Scene(root, 460, 600); panelScene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
+        HBox modes = new HBox(0, flashB, fullB, foldersB); modes.setPadding(new Insets(3)); modes.getStyleClass().add("glass-tabs"); HBox.setHgrow(modes, Priority.ALWAYS); modeLens = new DeskGlass.Lens(modes, false); refreshModes();
+        Button open = DeskUi.iconButton("home", "Abrir Seeky", () -> { panel.hide(); d.bringToFront(); }), power = DeskUi.iconButton("power", "Desligar flutuante", this::turnOff);
+        HBox foot = new HBox(8, modes, open, power); foot.setAlignment(Pos.CENTER_LEFT);
+        root.getChildren().addAll(head, cats, status, results, foot);
+        panelScene = new Scene(root, 440, 520); panelScene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
         // 5.78: an opaque window. A transparent one is redrawn by the processor on Windows at every key and every
         // result list, which made the panel slow to answer; the corners are square now, the rest looks the same.
         panel = new Stage(StageStyle.UNDECORATED); panel.initOwner(owner); panel.setAlwaysOnTop(true); panel.setScene(panelScene); panel.setTitle("Seeky Flash");
@@ -184,9 +180,23 @@ final class DeskFlash {
         // Click elsewhere: the panel folds away, like on the phone.
         panel.focusedProperty().addListener((o, a, focused) -> { if (!focused && !d.getParameters().getNamed().containsKey("screenshots")) Platform.runLater(() -> { if (!panel.isFocused() && !anyPopup()) panel.hide(); }); });
     }
+    ContextMenu options(Result r) {
+        MenuItem show = new MenuItem("Abrir"); show.setOnAction(e -> launch(r));
+        MenuItem phone = new MenuItem("Enviar para o telemóvel"); phone.setOnAction(e -> d.sync.send(Collections.singletonList(r.file)));
+        MenuItem folder = new MenuItem("Mostrar na pasta"); folder.setOnAction(e -> reveal(r.file));
+        MenuItem windows = new MenuItem("Abrir no Windows"); windows.setOnAction(e -> DeskFiles.system(r.file));
+        MenuItem copy = new MenuItem("Copiar o caminho"); copy.setOnAction(e -> DeskBible.copy(r.file.getAbsolutePath()));
+        return new ContextMenu(show, phone, folder, new SeparatorMenuItem(), windows, copy);
+    }
+    /** Opens the folder with the file selected (Windows Explorer); elsewhere, just the folder. */
+    static void reveal(File f) {
+        if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") && f.exists()) try { new ProcessBuilder("explorer.exe", "/select,", f.getAbsolutePath()).start(); return; } catch (java.io.IOException ignored) {}
+        DeskFiles.system(f.getParentFile());
+    }
     boolean anyPopup() { for (javafx.stage.Window w : javafx.stage.Window.getWindows()) if (w instanceof ContextMenu && w.isShowing()) return true; return false; }
-    void refreshChips() { for (Map.Entry<String, ToggleButton> c : chips.entrySet()) c.getValue().setSelected(c.getKey().equals(category)); }
-    void refreshModes() { flashB.setSelected(mode.equals("flash")); fullB.setSelected(mode.equals("full")); foldersB.setSelected(mode.equals("folders")); d.store.put("flash_mode", mode); input.setPromptText(mode.equals("full") ? "Pesquisar ficheiros, notas, livros e a Bíblia" : "Pesquisar ficheiros"); }
+    DeskGlass.Lens catLens, modeLens;
+    void refreshChips() { if (catLens != null) catLens.moveTo(chips.get(category), panel != null); for (Map.Entry<String, ToggleButton> c : chips.entrySet()) c.getValue().setSelected(c.getKey().equals(category)); }
+    void refreshModes() { if (modeLens != null) modeLens.moveTo(mode.equals("full") ? fullB : mode.equals("folders") ? foldersB : flashB, panel != null); flashB.setSelected(mode.equals("flash")); fullB.setSelected(mode.equals("full")); foldersB.setSelected(mode.equals("folders")); d.store.put("flash_mode", mode); input.setPromptText(mode.equals("full") ? "Pesquisar ficheiros, notas, livros e a Bíblia" : "Pesquisar ficheiros"); }
 
     void launch(Result r) { if (panel != null) panel.hide(); r.open.run(); }
     /** A file found: books open in the reader, music and videos in the player, the rest in Windows. */

@@ -1,5 +1,15 @@
+## Seeky 5.89.0
+
+- Android e Windows: Seeky Flash em vidro, mais pequeno, com opções em cada resultado (enviar, mostrar na pasta…); vidro mais fino nos painéis e diálogos.
+
+## Seeky 5.88.0
+
+- Android: cada lugar guarda a sua exibição, Pesquisa e Explorar com muito mais espaço para os ficheiros, painel Exibir em vidro e painéis mais fluidos.
+- Windows: a lente de vidro passa para o menu lateral que alarga.
+
 ## Seeky 5.87.0
 
+- Android e Windows: vidro líquido em todo o app (separadores, leitores de música e vídeo, botões redondos) e, no computador, a mesma lente de vidro na barra lateral e nos separadores.
 - Windows: menu lateral que alarga (barra de ícones que mostra os nomes com o rato ou o Tab, botão ☰ para o manter aberto) e grupos Bíblia e Livros que abrem no próprio menu.
 
 ## Seeky 5.86.0
