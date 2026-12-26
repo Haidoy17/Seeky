@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.89", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.90", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("rotate", "Arrumado em qualquer telemóvel", "A hora, a rede e os botões do telemóvel já não ficam tapados, e o teclado não esconde o que escreve. Com o telemóvel deitado, os comandos do vídeo e da música aparecem inteiros", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
+        panel.action("note", "Tabelas a sério nas notas", "A tabela vê-se como tabela enquanto escreve. Toque nela para preencher as células e juntar ou tirar linhas e colunas. As barras e o painel de formatação ficaram mais finos", false, () -> NotepadActivity.open(a));
+        panel.action("palette", "Mais suave e mais leve", "O cabeçalho ficou só com o logótipo e as acções, sem o rectângulo de cor. O Início mostra só o espaço utilizado e livre, os ícones têm uma cor mais suave, acabaram as sombras quadradas e há menos trabalho para os telemóveis modestos", false, () -> ThemeSettings.show(a));
+        panel.section("Da 5.89");
         panel.action("flash", "Seeky Flash em vidro, mais pequeno", "O painel do botão Flash ficou mais compacto: a pesquisa em cima, categorias e modos em barras de vidro com a lente, e linhas mais finas. A Passagem continua a um toque, mesmo com o teclado aberto", false, () -> FlashSettings.show(a));
         panel.action("share", "Opções em cada resultado do Flash", "Mantenha premido um resultado, ou toque em ⋮, para Enviar, Mostrar na pasta (o ficheiro aparece com contorno), Abrir com outra aplicação, Copiar o caminho ou ver mais opções", false, () -> FlashSettings.show(a));
         panel.action("palette", "Vidro mais fino em todo o Seeky", "Painéis e diálogos em folhas de vidro, com o fundo desfocado no Android 12 ou mais recente, bordas com reflexo e menus mais compactos", false, () -> ThemeSettings.show(a));

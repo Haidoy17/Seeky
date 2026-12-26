@@ -96,7 +96,7 @@ public final class BibleReaderActivity extends Activity {
     Typeface face() { switch (prefs.getString("font", "Serifa")) { case "Serifa": return Typeface.SERIF; case "Monoespaçada": return Typeface.MONOSPACE; case "Sans": return Typeface.create("sans-serif-light", Typeface.NORMAL); default: return Typeface.DEFAULT; } }
 
     void build() {
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setFitsSystemWindows(true);
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setFitsSystemWindows(android.os.Build.VERSION.SDK_INT < 35);
         LinearLayout bar = new LinearLayout(this); bar.setGravity(Gravity.CENTER_VERTICAL); bar.setPadding(dp(6), dp(6), dp(6), dp(6));
         bar.addView(icon("back", "Voltar", this::finish), new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout chips = new LinearLayout(this); chips.setGravity(Gravity.CENTER_VERTICAL);
@@ -153,8 +153,7 @@ public final class BibleReaderActivity extends Activity {
         scroll.addView(t, new FrameLayout.LayoutParams(-1, -2)); scroll.setFillViewport(true); return t;
     }
     void paint(View root) {
-        int paper = paper(); root.setBackgroundColor(paper); if (topBar != null) topBar.setBackgroundColor(paper); getWindow().setStatusBarColor(paper); getWindow().setNavigationBarColor(paper);
-        if (Build.VERSION.SDK_INT >= 23) getWindow().getDecorView().setSystemUiVisibility(AppPalette.contrast(paper, 0xff000000) > 7 ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : 0);
+        int paper = paper(); root.setBackgroundColor(paper); if (topBar != null) topBar.setBackgroundColor(paper); SystemBars.paint(this,paper,paper);
         int soft = ThemeColors.blend(paper, ink(), .07f);
         GradientDrawable cap = new GradientDrawable(); cap.setCornerRadius(dp(21)); cap.setColor(soft); capsule.setBackground(cap);
         for (TextView t : new TextView[]{bookChip, chapterChip}) { t.setBackground(null); t.setTextColor(ink()); t.setPadding(dp(10), 0, dp(8), 0); }

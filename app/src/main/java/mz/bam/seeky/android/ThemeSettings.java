@@ -19,40 +19,40 @@ final class ThemeSettings {
   TextView head=s.text(title,14,s.p.ink,true);head.setPadding(s.dp(2),s.dp(root.getChildCount()==0?0:16),0,s.dp(8));root.addView(head);
   LinearLayout row=null;
   for(int i=0;i<names.size();i++){
-   if(i%2==0){row=s.row();row.setGravity(Gravity.TOP);root.addView(row,s.gap(i==0?0:10));}
+   if(i%3==0){row=s.row();row.setGravity(Gravity.TOP);root.addView(row,s.gap(i==0?0:10));}
    final String name=names.get(i);
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i%2==0)lp.rightMargin=s.dp(10);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i%3!=0)lp.leftMargin=s.dp(8);
    row.addView(card(a,s,name,name.equals(current),()->{dialog[0].dismiss();apply(a,name);}),lp);
   }
-  if(row!=null&&names.size()%2==1)row.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));
+  if(row!=null&&names.size()%3!=0)for(int k=names.size()%3;k<3;k++){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,1,1);lp.leftMargin=s.dp(8);row.addView(new View(a),lp);}
  }
  /** A miniature of the theme: page, title band, a card with text lines and the accent button. */
  static View card(MainActivity a,Screens s,String name,boolean selected,Runnable pick){
   AppPalette p=new AppPalette(name.equals(AppPalette.SYSTEM)||name.equals(AppPalette.SCHEDULE)?AppPalette.SAND:name);
   AppPalette night=name.equals(AppPalette.SYSTEM)||name.equals(AppPalette.SCHEDULE)?new AppPalette(AppPalette.FOREST):null;
   LinearLayout box=s.column();box.setPadding(s.dp(6),s.dp(6),s.dp(6),s.dp(8));
-  GradientDrawable frame=new GradientDrawable();frame.setCornerRadius(s.dp(16));frame.setColor(s.p.surface);frame.setStroke(s.dp(selected?3:1),selected?s.p.accent:s.p.line);box.setBackground(frame);
+  GradientDrawable frame=new GradientDrawable();frame.setCornerRadius(s.dp(16));frame.setColor(s.p.surface);frame.setStroke(s.dp(selected?2:1),selected?s.p.accent:s.p.line);box.setBackground(frame);
   LinearLayout preview=new LinearLayout(a);preview.setOrientation(LinearLayout.HORIZONTAL);
-  preview.addView(mini(a,s,p),new LinearLayout.LayoutParams(0,s.dp(84),1));
-  if(night!=null)preview.addView(mini(a,s,night),new LinearLayout.LayoutParams(0,s.dp(84),1));
+  preview.addView(mini(a,s,p),new LinearLayout.LayoutParams(0,s.dp(72),1));
+  if(night!=null)preview.addView(mini(a,s,night),new LinearLayout.LayoutParams(0,s.dp(72),1));
   preview.setClipToOutline(true);GradientDrawable clip=new GradientDrawable();clip.setCornerRadius(s.dp(12));preview.setBackground(clip);
-  box.addView(preview,new LinearLayout.LayoutParams(-1,s.dp(84)));
+  box.addView(preview,new LinearLayout.LayoutParams(-1,s.dp(72)));
   LinearLayout label=s.row();label.setPadding(s.dp(4),s.dp(7),s.dp(2),0);
-  TextView t=s.text(name,14,s.p.ink,true);t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);label.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+  TextView t=s.text(name,12.5f,s.p.ink,false);t.setTypeface(ThemeStyle.MEDIUM);t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);label.addView(t,new LinearLayout.LayoutParams(0,-2,1));
   if(selected)label.addView(new Icons(a,"check",s.p.accent),new LinearLayout.LayoutParams(s.dp(18),s.dp(18)));
   box.addView(label);
-  String d=AppPalette.describe(name);if(!d.isEmpty()){TextView dt=s.text(d,13.5f,s.p.muted,false);dt.setMaxLines(2);dt.setEllipsize(TextUtils.TruncateAt.END);dt.setPadding(s.dp(4),s.dp(1),s.dp(2),0);box.addView(dt);}
-  box.setContentDescription(name);box.setOnClickListener(v->pick.run());Motion.touch(box);
+  String d=AppPalette.describe(name);if(false){/* 5.90: o nome e a miniatura chegam; a descrição aparece com um toque longo */TextView dt=s.text(d,13.5f,s.p.muted,false);dt.setMaxLines(2);dt.setEllipsize(TextUtils.TruncateAt.END);dt.setPadding(s.dp(4),s.dp(1),s.dp(2),0);box.addView(dt);}
+  box.setContentDescription(name);if(!d.isEmpty())box.setTooltipText(d);box.setOnClickListener(v->pick.run());Motion.touch(box);
   return box;
  }
  static View mini(MainActivity a,Screens s,AppPalette p){
   LinearLayout page=new LinearLayout(a);page.setOrientation(LinearLayout.VERTICAL);page.setBackgroundColor(p.bg);page.setPadding(s.dp(6),s.dp(6),s.dp(6),s.dp(6));
   View hero=new View(a);GradientDrawable h=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{p.heroStart,p.heroEnd});h.setCornerRadius(s.dp(Math.min(10,p.radius/2f)));hero.setBackground(h);
-  page.addView(hero,new LinearLayout.LayoutParams(-1,s.dp(24)));
+  page.addView(hero,new LinearLayout.LayoutParams(-1,s.dp(20)));
   LinearLayout card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(s.dp(6),s.dp(5),s.dp(6),s.dp(5));
   GradientDrawable c=new GradientDrawable();c.setColor(p.surface);c.setCornerRadius(s.dp(Math.min(10,p.radius/2f)));card.setBackground(c);
-  View l1=new View(a);l1.setBackground(round(s,p.ink,3));card.addView(l1,new LinearLayout.LayoutParams(s.dp(46),s.dp(5)));
-  View l2=new View(a);l2.setBackground(round(s,p.muted,3));LinearLayout.LayoutParams lp2=new LinearLayout.LayoutParams(s.dp(30),s.dp(4));lp2.topMargin=s.dp(4);card.addView(l2,lp2);
+  View l1=new View(a);l1.setBackground(round(s,p.ink,3));card.addView(l1,new LinearLayout.LayoutParams(s.dp(36),s.dp(4)));
+  View l2=new View(a);l2.setBackground(round(s,p.muted,3));LinearLayout.LayoutParams lp2=new LinearLayout.LayoutParams(s.dp(24),s.dp(3));lp2.topMargin=s.dp(4);card.addView(l2,lp2);
   LinearLayout dots=new LinearLayout(a);LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(-2,-2);dp.topMargin=s.dp(5);
   View pill=new View(a);pill.setBackground(round(s,p.accent,6));dots.addView(pill,new LinearLayout.LayoutParams(s.dp(26),s.dp(10)));
   if(p.secondary!=0){View sec=new View(a);sec.setBackground(round(s,p.secondary,6));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(s.dp(10),s.dp(10));sp.leftMargin=s.dp(4);dots.addView(sec,sp);}

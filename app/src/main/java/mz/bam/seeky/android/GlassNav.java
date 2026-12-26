@@ -74,7 +74,7 @@ final class GlassNav extends LinearLayout {
         setClipToPadding(false);
         int pad = dp(text ? 4 : 5);
         setPadding(pad, pad, pad, pad);
-        setElevation(dp(text ? 3 : 8));
+        setElevation(text ? 0 : dp(8)); /* 5.90: nos separadores a sombra era cortada pela faixa que desliza */
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getHeight() / 2f); o.setAlpha(.55f); }
         });
@@ -86,7 +86,7 @@ final class GlassNav extends LinearLayout {
             LinearLayout item = new LinearLayout(c);
             item.setOrientation(HORIZONTAL);
             item.setGravity(Gravity.CENTER);
-            if (!text) item.addView(new Icons(c, icons[i], on ? look.ink : look.muted).filled(on), new LayoutParams(dp(22), dp(22)));
+            if (!text) item.addView(new Icons(c, icons[i], on ? look.glyph() : look.muted).filled(on), new LayoutParams(dp(22), dp(22)));
             TextView name = new TextView(c);
             name.setText(AppLanguage.text(c, labels[i]));
             name.setTextSize(13);

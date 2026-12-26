@@ -121,10 +121,18 @@ final class NotepadRender {
         for (Object o : e.getSpans(0, e.length(), Mine.class)) e.removeSpan(o);
         String text = e.toString();
         float d = c.getResources().getDisplayMetrics().density;
-        int start = 0, number = 0; String[] all = text.split("\n", -1);
+        int start = 0, number = 0, cols = 1; String[] all = text.split("\n", -1);
         for (int li = 0; li < all.length; li++) {
             String line = all[li], previous = li > 0 ? all[li - 1] : null, next = li + 1 < all.length ? all[li + 1] : null;
             int end = start + line.length();
+            if (NotepadText.tableRow(line)) { // 5.90: a tabela vê-se como tabela também a escrever; um toque abre as células
+                boolean first = previous == null || !NotepadText.tableRow(previous), last = next == null || !NotepadText.tableRow(next);
+                if (first) { cols = 1; for (int k = li; k < all.length && NotepadText.tableRow(all[k]); k++) if (!NotepadText.tableRule(all[k])) cols = Math.max(cols, NotepadText.cells(all[k]).size()); }
+                List<String> cells = new ArrayList<>(); boolean rule = NotepadText.tableRule(line);
+                if (!rule) for (String cell : NotepadText.cells(line)) cells.add(NotepadText.strip(cell));
+                e.setSpan(new TableRow(cells, cols, first, last, rule, imageWidth, ink, muted, p.accent), start, end, 33);
+                number++; start = end + 1; continue;
+            }
             Matcher m = NotepadText.LINE.matcher(line);
             if (line.trim().equals("---")) { e.setSpan(new Rule(Math.max(1, imageWidth), (muted & 0x00ffffff) | 0x88000000), start, end, 33); number++; start = end + 1; continue; }
             if (m.matches()) {
@@ -149,7 +157,6 @@ final class NotepadRender {
                     else { e.setSpan(new Ink(p.accent), at, z, 33); e.setSpan(new Bold(), at, z, 33); }
                 }
             }
-            if (line.trim().startsWith("|") && line.trim().endsWith("|")) e.setSpan(new Mono(), start, end, 33);
             Matcher img = IMAGE.matcher(line);
             if (img.find()) { Bitmap b = bitmap(c, img.group(1), imageWidth); if (b != null) e.setSpan(new Picture(b), start + img.start(), start + img.end(), 33); }
             Matcher au = AUDIO_PARTS.matcher(line);
@@ -174,6 +181,7 @@ final class NotepadRender {
     /** What a touch at this place of the note means: a task box, a recording or a passage (null: just writing). */
     static Object touched(Spanned e, int offset) {
         if (offset < 0 || offset > e.length()) return null;
+        for (TableRow t : e.getSpans(Math.max(0, offset - 1), Math.min(e.length(), offset + 1), TableRow.class)) if (e.getSpanStart(t) <= offset && e.getSpanEnd(t) >= offset) return t;
         for (Glyph g : e.getSpans(Math.max(0, offset - 1), Math.min(e.length(), offset + 1), Glyph.class)) if (g.task) return g;
         for (Recording r : e.getSpans(offset, Math.min(e.length(), offset + 1), Recording.class)) return r;
         for (Passage r : e.getSpans(offset, Math.min(e.length(), offset + 1), Passage.class)) return r;
@@ -195,32 +203,74 @@ final class NotepadRender {
     // ---------------------------------------------------------------- reading view and PDF
     /** Clean text of a note: marks become styles. {@code actions} null for the PDF (no taps). */
     /** One row of a note's table, drawn as cells of equal width with lines round them; the first row is the header. */
-    static final class TableRow extends ReplacementSpan {
-        final List<String> cells; final int cols, width, ink, line, head; final boolean header, last;
-        TableRow(List<String> cells, int cols, boolean header, boolean last, int width, int ink, int muted, int accent) {
-            this.cells = cells; this.cols = Math.max(1, cols); this.header = header; this.last = last; this.width = Math.max(200, width); this.ink = ink;
-            this.line = (muted & 0x00ffffff) | 0x66000000; this.head = (accent & 0x00ffffff) | 0x22000000;
+    static final class TableRow extends ReplacementSpan implements Mine, LineHeightSpan {
+        /** A mudança de linha no fim de "|---|" também tem altura: sem isto ficava uma linha vazia por baixo do cabeçalho. */
+        @Override public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight, Paint.FontMetricsInt fm) { if (rule) fm.top = fm.ascent = fm.descent = fm.bottom = fm.leading = 0; }
+        final List<String> cells; final int cols, width, ink, line, head; final boolean header, last, rule;
+        private StaticLayout[] laid; private float laidSize;
+        TableRow(List<String> cells, int cols, boolean header, boolean last, int width, int ink, int muted, int accent) { this(cells, cols, header, last, false, width, ink, muted, accent); }
+        /** rule: a linha "|---|" que separa o cabeçalho (não ocupa altura). */
+        TableRow(List<String> cells, int cols, boolean header, boolean last, boolean rule, int width, int ink, int muted, int accent) {
+            this.cells = cells; this.cols = Math.max(1, cols); this.header = header; this.last = last; this.rule = rule; this.width = Math.max(200, width); this.ink = ink;
+            this.line = (muted & 0x00ffffff) | 0x55000000; this.head = (accent & 0x00ffffff) | 0x1c000000;
         }
-        int rowHeight(Paint p) { return Math.round(p.getTextSize() * 2.2f); }
+        /** 5.90: o texto comprido passa para a linha seguinte dentro da célula (até 6 linhas). */
+        StaticLayout[] lay(Paint p) {
+            if (laid != null && laidSize == p.getTextSize()) return laid;
+            laidSize = p.getTextSize(); laid = new StaticLayout[cols]; float size = laidSize * .92f, pad = laidSize * .5f;
+            for (int k = 0; k < cols; k++) {
+                TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG); tp.setTextSize(size); tp.setColor(ink); tp.setTypeface(header ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.SANS_SERIF);
+                String cell = k < cells.size() ? cells.get(k) : "";
+                laid[k] = StaticLayout.Builder.obtain(cell, 0, cell.length(), tp, Math.max(1, (int) (width / (float) cols - 2 * pad))).setMaxLines(6).setEllipsize(TextUtils.TruncateAt.END).build();
+            }
+            return laid;
+        }
+        int rowHeight(Paint p) { int h = 0; for (StaticLayout l : lay(p)) h = Math.max(h, l.getHeight()); return Math.max(Math.round(p.getTextSize() * 2.2f), h + Math.round(p.getTextSize() * .9f)); }
         @Override public int getSize(Paint p, CharSequence t, int start, int end, Paint.FontMetricsInt fm) {
-            if (fm != null) { int h = rowHeight(p); fm.ascent = fm.top = -h + Math.round(p.getTextSize() * 0.3f); fm.descent = fm.bottom = Math.round(p.getTextSize() * 0.3f); }
+            if (fm != null) { int h = rule ? 0 : rowHeight(p), low = rule ? 0 : Math.round(p.getTextSize() * .3f); fm.ascent = fm.top = low - h; fm.descent = fm.bottom = low; fm.leading = 0; }
             return width;
         }
         @Override public void draw(Canvas c, CharSequence t, int start, int end, float x, int top, int y, int bottom, Paint p) {
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-            stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(Math.max(1f, p.getTextSize() / 16f)); stroke.setColor(line);
-            float l = x + stroke.getStrokeWidth(), r = x + width - stroke.getStrokeWidth(), tp = top, bt = bottom, cw = (r - l) / cols;
-            if (header) { fill.setColor(head); c.drawRect(l, tp, r, bt, fill); }
-            c.drawLine(l, tp, r, tp, stroke); if (last) c.drawLine(l, bt, r, bt, stroke);
-            for (int k = 0; k <= cols; k++) c.drawLine(l + k * cw, tp, l + k * cw, bt, stroke);
-            TextPaint tp2 = new TextPaint(p); tp2.setColor(ink); tp2.setFakeBoldText(header); float pad = p.getTextSize() * 0.5f;
-            float base = (tp + bt) / 2f - (tp2.descent() + tp2.ascent()) / 2f;
-            for (int k = 0; k < cols; k++) {
-                String cell = k < cells.size() ? cells.get(k) : "";
-                CharSequence fit = TextUtils.ellipsize(cell, tp2, cw - 2 * pad, TextUtils.TruncateAt.END);
-                c.drawText(fit, 0, fit.length(), l + k * cw + pad, base, tp2);
-            }
+            stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(Math.max(1f, p.getTextSize() / 18f)); stroke.setColor(line);
+            float l = x + stroke.getStrokeWidth(), r = x + width - stroke.getStrokeWidth(), cw = (r - l) / cols;
+            if (header) { fill.setColor(head); c.drawRect(l, top, r, bottom, fill); }
+            if (!rule) c.drawLine(l, top, r, top, stroke);
+            if (last) c.drawLine(l, bottom, r, bottom, stroke);
+            for (int k = 0; k <= cols; k++) c.drawLine(l + k * cw, top, l + k * cw, bottom, stroke);
+            if (rule) return;
+            StaticLayout[] text = lay(p); float pad = p.getTextSize() * .5f;
+            for (int k = 0; k < cols; k++) { c.save(); c.translate(l + k * cw + pad, top + Math.max(0, (bottom - top - text[k].getHeight()) / 2f)); text[k].draw(c); c.restore(); }
         }
+    }
+    /** 5.90 · Enquanto se escreve à volta de uma tabela, ela não se desfaz: apagar junto dela não lhe tira os traços, e escrever encostado passa para uma linha própria. */
+    static TextWatcher tableGuard() {
+        return new TextWatcher() {
+            boolean busy; int at = -1, added; char lost; int mode;
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                mode = 0; if (busy) return; String text = s.toString();
+                int a = NotepadText.lineStart(text, start), z = text.indexOf('\n', start); if (z < 0) z = text.length();
+                boolean row = NotepadText.tableRow(text.substring(a, z));
+                if (count == 1 && after == 0) {
+                    if (!row) { // apagar a mudança de linha que fica por cima de uma tabela, com texto antes
+                        return;
+                    }
+                    if (start < z) { mode = 1; }
+                    else { int next = text.indexOf('\n', z + 1); if (next < 0) next = text.length(); if (z + 1 <= text.length() && !text.substring(Math.min(z + 1, text.length()), next).isEmpty()) mode = 1; }
+                    at = start; lost = start < text.length() ? text.charAt(start) : '\n';
+                } else if (count == 0 && after > 0 && row) { at = start; added = after; mode = start == z ? 2 : start == a ? 3 : 4; }
+            }
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable e) {
+                if (busy || mode == 0) return; int m = mode; mode = 0; busy = true;
+                try {
+                    if (m == 1) e.insert(Math.min(at, e.length()), String.valueOf(lost));
+                    else if (m == 2 && at < e.length() && e.charAt(at) != '\n') e.insert(at, "\n");
+                    else if (m == 3 && e.charAt(Math.min(e.length(), at + added) - 1) != '\n') e.insert(Math.min(e.length(), at + added), "\n");
+                    else if (m == 4) e.delete(at, Math.min(e.length(), at + added));
+                } finally { busy = false; }
+            }
+        };
     }
     static SpannableStringBuilder render(Context c, String body, int ink, int muted, int accent, float unit, int imageWidth, Actions actions) {
         SpannableStringBuilder out = new SpannableStringBuilder();

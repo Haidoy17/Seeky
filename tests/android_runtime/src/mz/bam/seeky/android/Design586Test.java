@@ -57,7 +57,7 @@ public class Design586Test {
             AppPalette look = AppPalette.of(a);
             assertTrue(name + ": texto legível", AppPalette.contrast(look.ink, look.bg) >= 7);
             assertTrue(name + ": texto secundário legível", AppPalette.contrast(look.muted, look.bg) >= 4.5);
-            if (!look.modern) { BrandSurface head = new BrandSurface(a, BrandSurface.HEADER); assertTrue(name + ": logótipo branco legível no cabeçalho", AppPalette.contrast(head.start, 0xffffffff) >= 7 && AppPalette.contrast(head.end, 0xffffffff) >= 7); }
+            View top = ((ViewGroup) a.shell).getChildAt(0); assertNull(name + ": 5.90, cabeçalho sem rectângulo de cor", top.getBackground()); assertFalse(name + ": sem descrição por baixo do logótipo", BooksToolsTest.labels(top).contains("O SEU ARQUIVO"));
             save(a.shell, "inicio-" + Modern5200Test.slug(name).replace(' ', '-'), 360, 800);
         }
     }

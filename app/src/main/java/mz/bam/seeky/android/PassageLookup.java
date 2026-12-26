@@ -47,7 +47,7 @@ final class PassageLookup {
         note = host != null && host.note != null ? new NotepadActivity.InUse(host.note.id, host.currentTitle()) : NotepadActivity.inUse(a);
         LinearLayout root = new LinearLayout(a); root.setOrientation(LinearLayout.VERTICAL);
         // the note the passage can go into
-        noteLine = label("", 13, p.accent, true); noteLine.setCompoundDrawablePadding(dp(6)); noteLine.setPadding(dp(12), dp(8), dp(12), dp(8)); noteLine.setBackground(round((p.accent & 0xffffff) | 0x1f000000, 12));
+        noteLine = label("", 13, p.accent, true); noteLine.setCompoundDrawablePadding(dp(6)); noteLine.setPadding(dp(16), dp(9), dp(16), dp(9)); noteLine.setBackground(round((p.accent & 0xffffff) | 0x1f000000, 12));
         if (note != null) { noteLine.setText(tr("Nota em uso") + ": " + (note.title.isEmpty() ? tr("Sem título") : note.title)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); root.addView(noteLine, lp); }
         // the field
         LinearLayout field = new LinearLayout(a); field.setGravity(Gravity.CENTER_VERTICAL); field.setBackground(round(p.tint, 16)); field.setPadding(dp(12), 0, dp(4), 0);

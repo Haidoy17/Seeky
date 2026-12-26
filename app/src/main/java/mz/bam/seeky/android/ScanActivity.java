@@ -105,8 +105,7 @@ public final class ScanActivity extends Activity {
         palette = AppPalette.of(this);
         accent = darkAccent(palette.accent);
         onAccent = AppPalette.contrast(Color.WHITE, accent) >= 4.5 ? Color.WHITE : 0xff111111;
-        getWindow().setStatusBarColor(0xff101010);
-        getWindow().setNavigationBarColor(0xff101010);
+        SystemBars.paint(this,0xff101010,0xff101010);
         buildLayout();
         File dir = ScanProvider.dir(this);
         if (saved == null) {

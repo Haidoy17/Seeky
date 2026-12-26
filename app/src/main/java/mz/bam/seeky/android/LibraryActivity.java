@@ -102,8 +102,7 @@ public final class LibraryActivity extends Activity {
         tab = tabNames()[0];
         db = new MediaLibrary(this);
         p = AppPalette.of(this);
-        getWindow().setStatusBarColor(p.bg);
-        getWindow().setNavigationBarColor(p.surface);
+        SystemBars.paint(this,p.bg,p.surface);
         build();
         load();
         ensureAccessAndScan(false);
@@ -146,7 +145,6 @@ public final class LibraryActivity extends Activity {
         FrameLayout f = new FrameLayout(this);
         f.addView(new Icons(this, symbol, p.ink), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         f.setBackground(new GlassDrawable(this, false, false, -1)); /* 5.87: vidro */
-        f.setElevation(dp(3));
         f.setContentDescription(AppLanguage.text(this, description));
         f.setOnClickListener(click);
         return f;

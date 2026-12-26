@@ -1,8 +1,8 @@
 {
-  "versionCode": 5011600,
-  "versionName": "5.89.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.89.0.apk",
-  "sha256": "4ee7d9f0f25800e6805b501b1cc4f687fe385ec9827ffbab3a206714744bfbad",
-  "bytes": 14140602,
-  "notes": "Seeky Flash em vidro, mais pequeno, com opções em cada resultado (enviar, mostrar na pasta…); painéis e diálogos com vidro mais fino."
+  "versionCode": 5011700,
+  "versionName": "5.90.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.90.0.apk",
+  "sha256": "45af0650401515d024b049318e737fad85e4132ce71cc748284b6af902933e82",
+  "bytes": 14147085,
+  "notes": "Cabeçalho e Início mais limpos, hora e rede sempre visíveis, vídeo e música arrumados com o telemóvel deitado, tabelas a sério nas notas, ícones mais suaves e sem sombras quadradas."
 }

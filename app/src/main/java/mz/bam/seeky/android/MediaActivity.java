@@ -118,6 +118,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         b.addView(new Icons(this, symbol, ink()), new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView t = text(label, 11, muted());
         t.setPadding(0, dp(4), 0, 0);
+        t.setTextSize(10.2f); // "Temporizador" inteiro em 360 dp
         t.setMaxLines(1);
         t.setGravity(Gravity.CENTER);
         b.addView(t, new LinearLayout.LayoutParams(-2, -2));
@@ -163,11 +164,10 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     // ---- música ----
 
     void buildAudio() {
-        getWindow().setStatusBarColor(palette.bg);
-        getWindow().setNavigationBarColor(palette.bg);
+        SystemBars.paint(this,palette.bg,palette.bg);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
+        root.setFitsSystemWindows(Build.VERSION.SDK_INT < 35);
         root.setBackgroundColor(palette.bg);
         insets(root);
 
@@ -185,19 +185,42 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         queueInfo = text("", 11, palette.muted);
         queueInfo.setGravity(Gravity.CENTER);
         middle.addView(queueInfo, new LinearLayout.LayoutParams(-2, -2));
-        head.addView(middle, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(iconButton("more", "Mais opções", 22, this::menu), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        root.addView(head);
-
-        /* 5.87: Capa · Letra · Fila em vidro líquido (a lente desliza entre eles) */
+        /* 5.87: Capa · Letra · Fila em vidro líquido (a lente desliza entre eles); deitado vai para o cabeçalho, para sobrar altura */
         segments = new LinearLayout(this);
         segments.setClipToPadding(false);
-        segments.setPadding(0, dp(4), 0, dp(6));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
-        sp.setMargins(dp(24), dp(6), dp(24), dp(4));
-        root.addView(segments, sp);
+        if (landscape()) {
+            segments.setPadding(0, dp(2), 0, dp(2));
+            head.setPadding(dp(4), 0, dp(4), 0);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+            hp.setMargins(dp(48), 0, dp(48), 0);
+            head.addView(segments, hp);
+        } else head.addView(middle, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(iconButton("more", "Mais opções", 22, this::menu), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        root.addView(head);
+        /* 5.90: na horizontal, a capa fica à esquerda e os comandos à direita (antes eram cortados) */
+        LinearLayout side = root;
+        if (landscape()) {
+            LinearLayout two = new LinearLayout(this);
+            stage = new FrameLayout(this);
+            two.addView(stage, new LinearLayout.LayoutParams(0, -1, .8f));
+            ScrollView hold = new ScrollView(this);
+            hold.setFillViewport(true);
+            hold.setVerticalScrollBarEnabled(false);
+            side = new LinearLayout(this);
+            side.setOrientation(LinearLayout.VERTICAL);
+            side.setGravity(Gravity.CENTER_VERTICAL);
+            hold.addView(side);
+            two.addView(hold, new LinearLayout.LayoutParams(0, -1, 1));
+            root.addView(two, new LinearLayout.LayoutParams(-1, 0, 1));
+        } else stage = new FrameLayout(this);
 
-        stage = new FrameLayout(this);
+        if (side == root) {
+            segments.setPadding(0, dp(4), 0, dp(6));
+            sp.setMargins(dp(24), dp(6), dp(24), dp(4));
+            side.addView(segments, sp);
+        }
+
         art = new ImageView(this);
         art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setClipToOutline(true);
@@ -220,11 +243,11 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         stage.addView(lyricsPanel, new FrameLayout.LayoutParams(-1, -1));
         buildQueue();
         stage.addView(queueList, new FrameLayout.LayoutParams(-1, -1));
-        root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (side == root) root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout info = new LinearLayout(this);
         info.setGravity(Gravity.CENTER_VERTICAL);
-        info.setPadding(dp(24), dp(10), dp(12), 0);
+        info.setPadding(dp(24), dp(side == root ? 10 : 2), dp(12), 0);
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         titleView = text("", 20, palette.ink);
@@ -244,21 +267,21 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         FrameLayout heart = iconButton("heart", "Favorita", 24, this::toggleFavorite);
         heartIcon = (Icons) heart.getChildAt(0);
         info.addView(heart, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        root.addView(info);
+        side.addView(info);
 
-        buildSeek(root, palette.line);
+        buildSeek(side, palette.line);
 
         LinearLayout transport = new LinearLayout(this);
         transport.setGravity(Gravity.CENTER);
         transport.setPadding(dp(8), dp(6), dp(8), dp(6));
         transport.setBackground(new GlassDrawable(this, false, false, -1));
-        transport.setElevation(dp(6));
         FrameLayout shuffle = iconButton("shuffle", "Aleatório", 22, this::toggleShuffle);
         shuffleIcon = (Icons) shuffle.getChildAt(0);
         transport.addView(shuffle, new LinearLayout.LayoutParams(0, dp(52), 1));
         transport.addView(iconButton("skipprev", "Faixa anterior", 26, () -> command(MediaPlaybackService.TRACK_PREV)), new LinearLayout.LayoutParams(0, dp(56), 1));
-        buildPlay(74);
-        transport.addView(play, new LinearLayout.LayoutParams(dp(74), dp(74)));
+        int big = side == root ? 74 : 60;
+        buildPlay(big);
+        transport.addView(play, new LinearLayout.LayoutParams(dp(big), dp(big)));
         transport.addView(iconButton("skipnext", "Faixa seguinte", 26, () -> command(MediaPlaybackService.TRACK_NEXT)), new LinearLayout.LayoutParams(0, dp(56), 1));
         FrameLayout repeat = iconButton("repeat", "Repetir", 22, this::cycleRepeat);
         repeatIcon = (Icons) repeat.getChildAt(0);
@@ -276,8 +299,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         repeat.addView(repeatBadge, bp);
         transport.addView(repeat, new LinearLayout.LayoutParams(0, dp(52), 1));
         LinearLayout.LayoutParams tpl = new LinearLayout.LayoutParams(-1, -2);
-        tpl.setMargins(dp(16), dp(8), dp(16), dp(4));
-        root.addView(transport, tpl);
+        tpl.setMargins(dp(16), dp(side == root ? 8 : 0), dp(16), dp(side == root ? 4 : 0));
+        side.addView(transport, tpl);
 
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(dp(8), dp(4), dp(8), dp(4));
@@ -293,6 +316,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         speedChip.setGravity(Gravity.CENTER);
         speed.addView(speedChip, new LinearLayout.LayoutParams(-2, dp(22)));
         TextView sl = text("Velocidade", 11, palette.muted);
+        sl.setTextSize(10.2f);
         sl.setPadding(0, dp(4), 0, 0);
         speed.addView(sl);
         speed.setContentDescription(AppLanguage.text(this, "Velocidade"));
@@ -301,17 +325,35 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         actions.addView(action("timer", "Temporizador", () -> NarrationIndex.sleep(this)), new LinearLayout.LayoutParams(0, -2, 1));
         actions.addView(action("share", "Partilhar", this::share), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams apl = new LinearLayout.LayoutParams(-1, -2);
-        apl.setMargins(dp(16), dp(8), dp(16), dp(4));
-        root.addView(actions, apl);
+        apl.setMargins(dp(16), dp(8), dp(16), dp(side == root ? 4 : 0));
+        side.addView(actions, apl);
 
         status = text("A preparar…", 11, palette.muted);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, 0, 0, dp(8));
-        root.addView(status);
+        if (side != root) status.setPadding(0, 0, 0, dp(2));
+        side.addView(status);
         setContentView(root);
-        showPage(COVER);
+        showPage(page);
         // A letra é procurada logo (e, se escolhido, transcrita), mesmo antes de abrir o separador Letra.
         handler.post(() -> { if (!isFinishing() && uri != null && lyricLines != null && lyricsFor.isEmpty()) loadLyrics(); });
+    }
+
+    final String overlayHold = "video-" + java.util.UUID.randomUUID();
+    LinearLayout videoTop, videoBottom, videoActions;
+    boolean landscape() { return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE; }
+
+    /** 5.90: com o telemóvel deitado há pouca altura: nome ao lado do ícone e margens curtas, para os botões do meio caberem inteiros. */
+    void arrangeVideo() {
+        if (videoTop == null || videoActions == null) return;
+        boolean wide = landscape();
+        videoTop.setPadding(dp(4), dp(wide ? 2 : 8), dp(4), dp(wide ? 6 : 18));
+        videoBottom.setPadding(0, dp(wide ? 4 : 18), 0, dp(wide ? 6 : 10));
+        for (int i = 0; i < videoActions.getChildCount(); i++) {
+            LinearLayout item = (LinearLayout) videoActions.getChildAt(i);
+            item.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            item.getChildAt(1).setPadding(wide ? dp(7) : 0, wide ? 0 : dp(4), 0, 0);
+        }
     }
 
     void insets(View root) {
@@ -385,8 +427,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     // ---- vídeo ----
 
     void buildVideo() {
-        getWindow().setStatusBarColor(Color.BLACK);
-        getWindow().setNavigationBarColor(Color.BLACK);
+        SystemBars.paint(this,Color.BLACK,Color.BLACK);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         stage = new FrameLayout(this);
@@ -420,6 +461,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         top.addView(iconButton("screenrotate", "Rodar ecrã", 22, this::cycleOrientation), new LinearLayout.LayoutParams(dp(48), dp(48)));
         top.addView(iconButton("more", "Mais opções", 22, this::menu), new LinearLayout.LayoutParams(dp(48), dp(48)));
         ui.addView(top);
+        videoTop = top;
 
         LinearLayout center = new LinearLayout(this);
         center.setGravity(Gravity.CENTER);
@@ -473,10 +515,14 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         status.setGravity(Gravity.CENTER);
         bottom.addView(status);
         ui.addView(bottom);
+        videoBottom = bottom;
+        videoActions = actions;
+        arrangeVideo();
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         insets(ui);
+        SystemBars.fullScreen(this);
         setContentView(root);
-        poke();
+        setOverlay(true);
     }
 
     final Runnable hide = () -> { if (isVideo && service != null && service.playing && !seeking) setOverlay(false); };
@@ -495,7 +541,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) {
-                if (show) c.show(WindowInsets.Type.systemBars());
+                if (show && !landscape()) c.show(WindowInsets.Type.systemBars()); /* deitado, a hora e a rede dão lugar aos comandos */
                 else { c.hide(WindowInsets.Type.systemBars()); c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); }
             }
         }
@@ -523,7 +569,14 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     @Override public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
-        if (video != null) video.post(this::fitVideo);
+        if (video != null) { arrangeVideo(); setOverlay(overlayShown); video.post(this::fitVideo); }
+        else if (!isVideo && uri != null && stage != null) { // música: nova disposição, na mesma página e com a mesma faixa
+            buildAudio();
+            loadArtwork();
+            refreshHeart();
+            refreshRepeat();
+            refreshSpeed();
+        }
     }
 
     /** Ajustar (cabe todo), preencher (sem barras pretas) ou esticar, com a rotação escolhida. */
@@ -1169,7 +1222,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
                     GradientDrawable wash = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                             new int[]{ThemeColors.blend(palette.bg, tone, palette.light ? .22f : .35f), palette.bg});
                     root.setBackground(wash);
-                    getWindow().setStatusBarColor(ThemeColors.blend(palette.bg, tone, palette.light ? .22f : .35f));
+                    SystemBars.paint(MediaActivity.this, ThemeColors.blend(palette.bg, tone, palette.light ? .22f : .35f), palette.bg);
                 }
             });
         }, "seeky-media-art").start();
@@ -1252,6 +1305,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     protected void onStart() {
         super.onStart();
+        if (isVideo) QuickSearchService.holdOverlay(overlayHold, true); // 5.90: o botão Flash não fica por cima dos comandos do vídeo
         if (workspaceEpoch != WorkspaceEpoch.value) { finish(); return; }
         bound = bindService(new Intent(this, MediaPlaybackService.class), connection, BIND_AUTO_CREATE);
         UiPanel.visibility(this, true);
@@ -1265,6 +1319,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         if (bound) { unbindService(connection); bound = false; }
         service = null;
         UiPanel.visibility(this, false);
+        QuickSearchService.holdOverlay(overlayHold, false);
         super.onStop();
     }
 

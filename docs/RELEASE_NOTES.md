@@ -1,3 +1,8 @@
+## Seeky 5.90.0
+
+- Android: a hora e a rede nunca ficam tapadas, vídeo e música bem arrumados com o telemóvel deitado, tabelas a sério nas notas, cabeçalho e Início mais limpos, ícones mais suaves e sem sombras quadradas.
+- Android e Windows: caixas de tarefa sem texto já não contam como tarefas.
+
 ## Seeky 5.89.0
 
 - Android e Windows: Seeky Flash em vidro, mais pequeno, com opções em cada resultado (enviar, mostrar na pasta…); vidro mais fino nos painéis e diálogos.
