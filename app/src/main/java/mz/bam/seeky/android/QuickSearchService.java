@@ -160,8 +160,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
         searches.submit(job->{
             LinkedHashMap<String,Catalog.Entry> matches=new LinkedHashMap<>();
             try {
-                List<Catalog.Entry> found=q.trim().isEmpty()?db.recent():flash?db.flash(q,category,token):db.query(q,category,false,false,0,30,0,0,"",token);
-                if(q.trim().isEmpty()&&(found.isEmpty()||!category.equals("Tudo")))found=db.query("",category,false,false,0,20,0,0,"",token);
+                List<Catalog.Entry> found=q.trim().isEmpty()?db.flashRecent(category,token):flash?db.flash(q,category,token):db.query(q,category,false,false,0,30,0,0,"",token);
                 for(Catalog.Entry e:found)if(category.equals("Tudo")||category.equals(e.category))matches.put(e.uri,e);
                 publish(request,matches,(flash?"Flash":"Catálogo")+" · "+matches.size()+" · "+(SystemClock.elapsedRealtime()-began)+" ms");
                 if(!flash&&!q.trim().isEmpty()&&StorageAccess.all(this)&&matches.size()<30){

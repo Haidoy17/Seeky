@@ -66,6 +66,21 @@ public class Flash589Test {
         p.sizeButton.performClick(); p.compact(true); assertNotNull("a Passagem fica com o teclado aberto", find(p, "Consultar passagem bíblica"));
     }
 
+    Catalog.Entry stored(String path, long modified) { Catalog.Entry e = new Catalog.Entry(); File x = new File(Environment.getExternalStorageDirectory(), path); e.uri = android.net.Uri.fromFile(x).toString(); e.root = "file:///"; e.name = x.getName(); e.path = x.getPath(); e.mime = "image/jpeg"; e.category = "Imagens"; e.size = 10; e.modified = modified; a.db.put(e, "", 1); return e; }
+    static List<String> names(List<Catalog.Entry> all) { List<String> out = new ArrayList<>(); for (Catalog.Entry e : all) out.add(e.name); return out; }
+
+    @Test public void recentsLeaveOutHiddenFoldersButSearchStillFindsThem() throws Exception {
+        f.drain(); a.db.getWritableDatabase().delete("files", null, null); a.db.getWritableDatabase().delete("recent", null, null);
+        CancellationSignal go = new CancellationSignal(); long now = System.currentTimeMillis(); List<Catalog.Entry> hidden = new ArrayList<>();
+        for (int i = 0; i < 25; i++) hidden.add(stored("Android/media/com.whatsapp/WhatsApp/Media/.Statuses/estado" + i + ".jpg", now + i));
+        stored("DCIM/ferias.v2.jpg", now - 100000); stored("DCIM/.oculta.jpg", now);
+        for (String c : new String[]{"Tudo", "Imagens"}) assertEquals("25 ocultos mais novos não tapam os visíveis: " + c, Collections.singletonList("ferias.v2.jpg"), names(a.db.flashRecent(c, go)));
+        assertEquals("a janela alternativa usa o mesmo", Collections.singletonList("ferias.v2.jpg"), names(a.db.flash("", "Tudo", go)));
+        a.db.opened(hidden.get(0)); assertEquals("abertos em pastas ocultas também não", Collections.singletonList("ferias.v2.jpg"), names(a.db.flashRecent("Tudo", go)));
+        assertEquals("os recentes do Início ficam como estavam", Collections.singletonList("estado0.jpg"), names(a.db.recent()));
+        assertEquals("ao escrever continuam a aparecer", Collections.singletonList("estado7.jpg"), names(a.db.flash("estado7", "Tudo", go)));
+    }
+
     @Test public void pressAndHoldShowsTheOptionsAndTouchStillOpens() throws Exception {
         panel(files()); save("x"); FlashPanelView p = s.panelView;
         assertTrue(row(0).performLongClick()); assertNotNull(p.options); save("flash-opcoes");

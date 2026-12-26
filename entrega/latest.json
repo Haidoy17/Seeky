@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012100,
-  "versionName": "5.94.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.94.0.apk",
-  "sha256": "347e2f374a09bfd3bab574611d46ee3711a54f5d3ac127db13e21a78897a208d",
-  "bytes": 14171870,
-  "notes": "Seeky Flash sem rectângulos à volta dos resultados."
+  "versionCode": 5012200,
+  "versionName": "5.95.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.95.0.apk",
+  "sha256": "db2b1a78c140ef8ca7699802162eec59c5319404fa85d563780d7642040a86ae",
+  "bytes": 14172146,
+  "notes": "Os Recentes do Flash deixam de mostrar ficheiros de pastas ocultas."
 }

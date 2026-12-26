@@ -1,3 +1,8 @@
+## Seeky 5.95.0
+
+- Android: os Recentes do Seeky Flash deixam de mostrar ficheiros de pastas ocultas.
+- Windows: mesma versão, sem alterações no Flash.
+
 ## Seeky 5.94.0
 
 - Android e Windows: Seeky Flash sem rectângulos à volta dos resultados.
