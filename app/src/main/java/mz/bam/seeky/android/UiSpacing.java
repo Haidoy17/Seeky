@@ -20,6 +20,7 @@ final class UiSpacing {
     static void apply(View v){apply(v,0,new int[]{0});}
     static void apply(View v,int depth,int[] count){
         if(v==null||ignored.containsKey(v)||depth>18||++count[0]>1600||v instanceof WebView||v instanceof ZoomImageView||v instanceof ReaderRuler)return;
+        if(v instanceof Button&&v.getStateListAnimator()!=null&&v.getBackground() instanceof android.graphics.drawable.GradientDrawable){v.setStateListAnimator(null);v.setElevation(0);}/* 5.90: sem a sombra do sistema, que ficava cortada em rectângulo */
         if(v instanceof ListView){ListView list=(ListView)v;if(list.getDividerHeight()<dp(v,10)){list.setDivider(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));list.setDividerHeight(dp(v,10));}return;}
         if(!(v instanceof ViewGroup))return;
         ViewGroup g=(ViewGroup)v;
@@ -35,10 +36,13 @@ final class UiSpacing {
         }
         for(int i=0;i<g.getChildCount();i++)apply(g.getChildAt(i),depth+1,count);
     }
-    static void watch(View root){if(root==null||watched.containsKey(root))return;watched.put(root,true);root.getViewTreeObserver().addOnGlobalLayoutListener(()->apply(root));apply(root);}
+    static void watch(View root){if(root==null||watched.containsKey(root))return;watched.put(root,true);
+        /* 5.90: no máximo uma passagem por cada 80 ms (e uma no fim): rever a árvore em cada disposição prendia os telefones modestos */
+        final long[] last={0};final boolean[] queued={false};final Runnable late=()->{queued[0]=false;last[0]=android.os.SystemClock.uptimeMillis();apply(root);};
+        root.getViewTreeObserver().addOnGlobalLayoutListener(()->{long now=android.os.SystemClock.uptimeMillis();if(now-last[0]>=80){last[0]=now;apply(root);}else if(!queued[0]){queued[0]=true;root.postDelayed(late,80);}});apply(root);}
     static void install(Application app){app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
         public void onActivityResumed(Activity a){watch(a.getWindow().getDecorView());}
-        public void onActivityCreated(Activity a,Bundle b){WorkLeases.created(a);}public void onActivityStarted(Activity a){}public void onActivityPaused(Activity a){}public void onActivityStopped(Activity a){}public void onActivitySaveInstanceState(Activity a,Bundle b){}public void onActivityDestroyed(Activity a){WorkLeases.destroyed(a);}
+        public void onActivityCreated(Activity a,Bundle b){WorkLeases.created(a);}public void onActivityStarted(Activity a){SystemBars.install(a);}public void onActivityPaused(Activity a){}public void onActivityStopped(Activity a){}public void onActivitySaveInstanceState(Activity a,Bundle b){}public void onActivityDestroyed(Activity a){WorkLeases.destroyed(a);}
     });}
     private UiSpacing(){}
 }

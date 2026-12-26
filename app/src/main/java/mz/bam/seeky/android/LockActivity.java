@@ -35,8 +35,7 @@ public final class LockActivity extends Activity {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         AppPalette p = AppPalette.of(this);
-        getWindow().setStatusBarColor(p.bg);
-        getWindow().setNavigationBarColor(p.bg);
+        SystemBars.paint(this,p.bg,p.bg);
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);

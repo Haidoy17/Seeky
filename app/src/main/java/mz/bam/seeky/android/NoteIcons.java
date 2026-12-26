@@ -20,8 +20,8 @@ final class NoteIcons extends View {
     final Path path = new Path(); final RectF r = new RectF();
     NoteIcons(Context c, String name, int color) {
         super(c); this.name = name; this.color = color; setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        line.setStyle(Paint.Style.STROKE); line.setStrokeCap(Paint.Cap.ROUND); line.setStrokeJoin(Paint.Join.ROUND); line.setStrokeWidth(1.7f); line.setColor(color);
-        fill.setStyle(Paint.Style.FILL); fill.setColor((color & 0x00ffffff) | 0x2e000000);
+        line.setStyle(Paint.Style.STROKE); line.setStrokeCap(Paint.Cap.ROUND); line.setStrokeJoin(Paint.Join.ROUND); line.setStrokeWidth(1.5f); line.setColor(color);
+        fill.setStyle(Paint.Style.FILL); fill.setColor((color & 0x00ffffff) | 0x1f000000);
         solid.setStyle(Paint.Style.FILL); solid.setColor(color);
     }
     void rr(Canvas c, float l, float t, float rt, float b, float rad, boolean tint) { r.set(l, t, rt, b); if (tint) c.drawRoundRect(r, rad, rad, fill); c.drawRoundRect(r, rad, rad, line); }
@@ -98,7 +98,7 @@ final class NoteIcons extends View {
             }
             default: break;
         }
-        line.setStrokeWidth(1.7f);
+        line.setStrokeWidth(1.5f);
         c.restore();
     }
 }

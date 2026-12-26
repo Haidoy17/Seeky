@@ -87,8 +87,7 @@ public final class PhotoEditorActivity extends Activity {
         palette = AppPalette.of(this);
         accent = darkAccent(palette.accent);
         onAccent = AppPalette.contrast(Color.WHITE, accent) >= 4.5 ? Color.WHITE : 0xff111111;
-        getWindow().setStatusBarColor(0xff0e0e0e);
-        getWindow().setNavigationBarColor(0xff0e0e0e);
+        SystemBars.paint(this,0xff0e0e0e,0xff0e0e0e);
         build();
         busy.setVisibility(View.VISIBLE);
         work.execute(() -> {

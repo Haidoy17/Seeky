@@ -33,8 +33,8 @@ final class FlashBubbleView extends FrameLayout {
   setFocusable(true);
   setHapticFeedbackEnabled(true);
   setContentDescription(AppLanguage.text(c,"Abrir pesquisa rápida Seeky. Arraste para mover. Toque longo para ajustes."));
-  restElevation=PlusUi.dp(c,4);
-  liftElevation=PlusUi.dp(c,12);
+  restElevation=0; /* 5.90: a sombra saía da janela do botão e via-se um rectângulo */
+  liftElevation=0;
 
   // Anel de destaque, visível apenas enquanto o botão está "levantado".
   halo=new View(c);

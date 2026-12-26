@@ -24,7 +24,7 @@ final class Screens {
     LinearLayout page(){
         ScrollView scroll=new ScrollView(a);scroll.setBackgroundColor(p.bg);scroll.setFillViewport(true);
         LinearLayout content=column();content.setPadding(dp(16),dp(10),dp(16),dp(28));scroll.addView(content);
-        a.setContentView(scroll);a.getWindow().setStatusBarColor(p.bg);a.getWindow().setNavigationBarColor(p.bg);
+        a.setContentView(scroll);SystemBars.paint(a,p.bg,p.bg);
         return content;
     }
     View header(String title,String subtitle,Runnable back){

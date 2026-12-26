@@ -65,8 +65,7 @@ public final class EqualizerActivity extends Activity {
         super.onCreate(saved);
         s = AudioEffects.load(this);
         accent = ScanActivity.darkAccent(AppPalette.of(this).accent);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
+        SystemBars.paint(this,BG,BG);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BG);
         LinearLayout root = new LinearLayout(this);

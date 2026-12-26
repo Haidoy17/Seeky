@@ -16,7 +16,7 @@ final class NotepadText {
     }
     /** A line without its marks ("# ", "- ", "[x] ", "**"…). */
     static String strip(String line) {
-        return line.replaceFirst("^\\s*(\\[[cd]\\]\\s+)?(#{1,4}\\s+|[-•*]\\s+|\\[[ xX]\\]\\s+|\\d+[.)]\\s+|>\\s+)?", "").replace("**", "").replace("==", "").replace("~~", "").replace("__", "").replaceAll("\\{cor:\\w+\\}|\\{/cor\\}", "").replaceAll("!?\\[([^\\]]*)\\]\\(note-(img|audio):[^)]*\\)", "$1").replaceAll("(?<![\\w*])\\*(?!\\s)([^*\\n]+?)\\*(?![\\w*])", "$1");
+        return line.replaceFirst("^\\s*(\\[[cd]\\]\\s+)?(#{1,4}\\s+|[-•*]\\s+|\\[[ xX]\\](\\s+|$)|\\d+[.)]\\s+|>\\s+)?", "").replace("**", "").replace("==", "").replace("~~", "").replace("__", "").replaceAll("\\{cor:\\w+\\}|\\{/cor\\}", "").replaceAll("!?\\[([^\\]]*)\\]\\(note-(img|audio):[^)]*\\)", "$1").replaceAll("(?<![\\w*])\\*(?!\\s)([^*\\n]+?)\\*(?![\\w*])", "$1");
     }
     static String plain(String body) {
         if (body == null) return "";
@@ -33,7 +33,7 @@ final class NotepadText {
     /** {done, total} tasks. */
     static int[] tasks(String body) {
         int done = 0, total = 0;
-        if (body != null) for (String line : body.split("\n")) { String t = line.trim(); if (t.matches("^\\[[xX]\\]\\s.*") || t.equals("[x]") || t.equals("[X]")) { done++; total++; } else if (t.matches("^\\[ \\]\\s.*") || t.equals("[ ]")) total++; }
+        if (body != null) for (String line : body.split("\n")) { String t = line.trim(); /* 5.90: uma caixa ainda sem texto não conta */ if (t.matches("^\\[[xX]\\]\\s.*")) { done++; total++; } else if (t.matches("^\\[ \\]\\s.*")) total++; }
         return new int[]{done, total};
     }
     /** Ticks or unticks the task on the given line (0-based). */
@@ -124,6 +124,37 @@ final class NotepadText {
     static String clean(String body) {
         if (body == null) return "";
         return body.replaceAll("\\{cor:[a-z]+\\}\\{/cor\\}", "").replaceAll("(?<![*])\\*\\*\\*\\*(?![*])", "").replaceAll("(?<!_)____(?!_)", "").replaceAll("(?<!~)~~~~(?!~)", "").replaceAll("(?<!=)====(?!=)", "");
+    }
+    /** 5.90 · Tabelas: linha "| a | b |". */
+    static boolean tableRow(String line) { String t = line.trim(); return t.length() > 1 && t.startsWith("|") && t.endsWith("|"); }
+    static boolean tableRule(String line) { String t = line.trim(); return tableRow(t) && t.contains("-") && t.replaceAll("[|\\-:\\s]", "").isEmpty(); }
+    /** {início, fim} da tabela que contém esta posição do texto, ou null. */
+    static int[] tableAt(String body, int offset) {
+        int start = lineStart(body, offset), end = body.indexOf('\n', start); if (end < 0) end = body.length();
+        if (!tableRow(body.substring(start, end))) return null;
+        while (start > 0) { int before = lineStart(body, start - 1); if (!tableRow(body.substring(before, start - 1))) break; start = before; }
+        while (end < body.length()) { int next = body.indexOf('\n', end + 1); if (next < 0) next = body.length(); if (!tableRow(body.substring(end + 1, next))) break; end = next; }
+        return new int[]{start, end};
+    }
+    static java.util.List<String> cells(String line) {
+        String t = line.trim(); java.util.List<String> out = new java.util.ArrayList<>();
+        for (String c : t.substring(1, t.length() - 1).split("\\|", -1)) out.add(c.trim());
+        return out;
+    }
+    static java.util.List<java.util.List<String>> cells(String body, int[] range) {
+        java.util.List<java.util.List<String>> out = new java.util.ArrayList<>();
+        for (String line : body.substring(range[0], range[1]).split("\n", -1)) if (tableRow(line) && !tableRule(line)) out.add(cells(line));
+        return out;
+    }
+    static String tableText(java.util.List<java.util.List<String>> rows) {
+        int cols = 1; for (java.util.List<String> r : rows) cols = Math.max(cols, r.size());
+        StringBuilder b = new StringBuilder();
+        for (int r = 0; r < rows.size(); r++) {
+            if (r > 0) b.append('\n'); b.append('|');
+            for (int c = 0; c < cols; c++) { String v = c < rows.get(r).size() ? rows.get(r).get(c).replace('|', '/').replaceAll("\\s+", " ").trim() : ""; b.append(' ').append(v).append(v.isEmpty() ? "  |" : " |"); }
+            if (r == 0) { b.append("\n|"); for (int c = 0; c < cols; c++) b.append("---|"); }
+        }
+        return b.toString();
     }
     static String table(int columns, int rows) {
         StringBuilder b = new StringBuilder("|");

@@ -57,7 +57,7 @@ public final class HighlightsActivity extends Activity {
         FrameLayout body=new FrameLayout(this);body.addView(list,new FrameLayout.LayoutParams(-1,-1));
         empty=s.text("",15,s.p.muted,false);empty.setGravity(Gravity.CENTER);empty.setPadding(s.dp(24),s.dp(48),s.dp(24),0);body.addView(empty,new FrameLayout.LayoutParams(-1,-2));
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);getWindow().setStatusBarColor(s.p.bg);getWindow().setNavigationBarColor(s.p.bg);
+        setContentView(root);SystemBars.paint(this,s.p.bg,s.p.bg);
         buildFilters();refresh();
     }
     @Override protected void onResume(){super.onResume();load();}

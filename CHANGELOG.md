@@ -1,5 +1,23 @@
 # Registo de alterações
 
+## 5.90.0 — 2026-12-26 (Android e Windows)
+
+- **Android: nada por baixo da hora, da rede ou dos botões.** `SystemBars` reserva num só sítio o espaço das barras do
+  sistema, do recorte da câmara e do teclado (Android 15+ desenha por baixo delas) em todos os ecrãs, e escolhe símbolos
+  claros ou escuros conforme a cor.
+- **Android: telemóvel deitado.** Vídeo com barras curtas e os botões do meio inteiros; música com a capa à esquerda e
+  os comandos à direita, mantendo a página aberta; cabeçalho do Início mais baixo.
+- **Android: notas.** Tabelas desenhadas como tabelas também a escrever, com editor de células (`TableSheet`) para juntar
+  ou tirar linhas e colunas; apagar junto dela não a desfaz; ícones mais suaves e finos, barras e painel de formatação
+  mais baixos, sem sombras cortadas; «Sem pasta» deixa de se repetir em cada nota.
+- **Android: cabeçalho novo.** Sem o rectângulo de cor nem a descrição: o logótipo assenta directamente no fundo, na cor
+  do texto do tema, e as acções juntam-se numa cápsula de vidro à direita, igual em Início, Explorar, Livros e Estudos.
+- **Android: Início.** Só o espaço utilizado e livre, sem cartão de cor nem o aviso da detecção; barra e assinatura mais
+  em baixo; nomes das categorias sempre numa linha.
+- **Android: temas, sombras e fluidez.** Temas três por linha; diálogos, separadores e botão Flash sem sombra quadrada;
+  revisão de espaçamentos limitada (80 ms), brilhos do vidro guardados e desfoque desligado em telemóveis modestos.
+- **Android e Windows: tarefas.** Uma caixa ainda sem texto já não aparece nem conta como tarefa.
+
 ## 5.89.0 — 2026-12-26 (Android e Windows)
 
 - **Android: Seeky Flash refeito em vidro e mais pequeno.** Pesquisa em cima com definições e fechar ao lado;

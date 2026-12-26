@@ -18,7 +18,8 @@ final class AppPalette {
  /** 5.86: cor única dos ícones de linha (tinta suavizada) — ícones monocromáticos em todo o Seeky. */
  /** Cor legível por cima da cor de destaque (branco ou quase preto). */
  static int on(int color){return contrast(color,0xffffffff)>=contrast(color,0xff111318)?0xffffffff:0xff111318;}
- int glyph(){return ThemeColors.blend(ink,bg,light?.18f:.12f);}
+ /* 5.90: mais suave, com um toque da cor do tema; nunca abaixo do contraste de leitura */
+ int glyph(){int base=ThemeColors.blend(ink,accent,light?.22f:.12f);for(float k=light?.34f:.22f;k>0;k-=.04f){int c=ThemeColors.blend(base,bg,k);if(contrast(c,bg)>=4.6&&contrast(c,surface)>=4.6)return c;}return ink;}
  /** Fundo neutro e muito leve das caixas de ícones. */
  int well(){return ThemeColors.blend(surface,ink,light?.045f:.07f);}final boolean light,modern;
  /** Identidade do tema moderno ("areia", "aurora", "neon"…; "classic" nos restantes), segunda cor dos cartões empilhados, raio dos cartões e estilo dos ícones. */
@@ -54,8 +55,6 @@ final class AppPalette {
  static double luminance(int c){double total=0;double[] weights={.2126,.7152,.0722};for(int i=0;i<3;i++){double channel=((c>>(16-i*8))&255)/255.;total+=weights[i]*(channel<=.04045?channel/12.92:Math.pow((channel+.055)/1.055,2.4));}return total;}
  static double contrast(int a,int b){double x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
  /** Cor do logótipo e do texto do cabeçalho: tinta do tema sem barra, branco sobre barra colorida. */
- int headerInk(){return bare?ink:0xffffffff;}
- int headerMuted(){return bare?muted:0xddffffff;}
  /** Tema Horário: Areia das 7h às 19h, Floresta no resto do dia. */
  static boolean daytime(long now){java.util.Calendar cal=java.util.Calendar.getInstance();cal.setTimeInMillis(now);int h=cal.get(java.util.Calendar.HOUR_OF_DAY);return h>=7&&h<19;}
  static boolean night(Context c){return (c.getResources().getConfiguration().uiMode&android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
