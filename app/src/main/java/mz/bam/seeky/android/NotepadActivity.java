@@ -137,7 +137,7 @@ public final class NotepadActivity extends Activity {
         screen = "list";
         FrameLayout root = new FrameLayout(this); root.setBackgroundColor(s.p.bg);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
-        LinearLayout content = s.column(); content.setPadding(dp(16), dp(10), dp(16), dp(110));
+        LinearLayout content = s.column(); content.setPadding(dp(16), dp(10), dp(16), dp(120));
         scroll.addView(content); root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root); SystemBars.paint(this,s.p.bg,s.p.bg);
         // Top: folders · Notas | Tarefas · view
@@ -152,8 +152,9 @@ public final class NotepadActivity extends Activity {
         content.addView(big);
         listBox = s.column(); content.addView(listBox, s.gap(6));
         // Floating bar: search · templates · new
-        LinearLayout bar = s.row(); bar.setPadding(dp(16), 0, dp(16), dp(16));
-        LinearLayout pill = s.row(); pill.setBackground(new GlassDrawable(this, false, false, -1)); pill.setPadding(dp(16), 0, dp(10), 0);
+        LinearLayout bar = s.row(); bar.setPadding(dp(16), dp(22), dp(16), dp(16));
+        /* 5.92: sem cápsula, a lista desvanece-se por trás da pesquisa */bar.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{s.p.bg, s.p.bg, s.p.bg, s.p.bg & 0xffffff}));
+        LinearLayout pill = s.row(); pill.setBackground(new SearchLine(this, false)); pill.setPadding(dp(4), 0, dp(4), 0);
         pill.addView(NoteIcons.of(this, "search", s.p.muted), new LinearLayout.LayoutParams(dp(20), dp(20)));
         EditText search = new EditText(this); search.setHint(tr(tab.equals("tasks") ? "Procurar tarefas" : "Pesquisar")); search.setText(query); search.setSingleLine(true); search.setBackground(null); search.setTextColor(s.p.ink); search.setHintTextColor(s.p.muted); search.setTextSize(16); search.setPadding(dp(10), 0, 0, 0);
         search.addTextChangedListener(new SimpleWatcher(t -> { query = t; drawList(); }));

@@ -67,7 +67,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     long lyricLength, lyricTouched;
     boolean lyricScrolling;
     android.animation.ObjectAnimator lyricMove;
-    View lyricOptions;
+    View lyricOptions, queueLocate;
     /** Transcription task of the shown track (id, state, message, progress, total) and whether it sounds like a talk. */
     String[] transcription;
     boolean speechTrack, refreshingLyrics;
@@ -101,10 +101,10 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     /** Botão redondo só com ícone, área de toque de 48 dp e descrição para leitores de ecrã. */
     /** Cor do símbolo dentro da lente: escuro na lente clara (e por cima do vídeo), claro na lente escura. */
-    int lensInk() { return isVideo || palette.light ? 0xff15171a : palette.ink; }
+    int lensInk() { return isVideo ? 0xff15171a : palette.onAccent; }
 
-    /** 5.87: botão redondo de vidro fumado por cima do vídeo. */
-    FrameLayout glassButton(String symbol, String description, int size, Runnable action) { FrameLayout b = iconButton(symbol, description, size, action); b.setBackground(new android.graphics.drawable.LayerDrawable(new Drawable[]{new GlassDrawable(this, true, false, -1), ripple(Color.TRANSPARENT, 999)})); return b; }
+    /** 5.92: por cima do vídeo fica só o ícone; o véu escuro dos comandos garante a leitura. */
+    FrameLayout glassButton(String symbol, String description, int size, Runnable action) { return iconButton(symbol, description, size, action); }
 
     FrameLayout iconButton(String symbol, String description, int size, Runnable action) {
         FrameLayout b = new FrameLayout(this);
@@ -250,6 +250,14 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         stage.addView(lyricsPanel, new FrameLayout.LayoutParams(-1, -1));
         buildQueue();
         stage.addView(queueList, new FrameLayout.LayoutParams(-1, -1));
+        queueLocate = LibraryActivity.locateButton(this, () -> { queueList.smoothScrollBy(0, 0); queueList.setSelection(0); });
+        FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        where.bottomMargin = dp(8);
+        stage.addView(queueLocate, where);
+        queueList.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView v, int state) {}
+            public void onScroll(AbsListView v, int first, int count, int total) { queueLocate.setVisibility(page == QUEUE && first > 0 ? View.VISIBLE : View.GONE); }
+        });
         if (side == root) root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout info = new LinearLayout(this);
@@ -281,7 +289,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout transport = new LinearLayout(this);
         transport.setGravity(Gravity.CENTER);
         transport.setPadding(dp(8), dp(6), dp(8), dp(6));
-        transport.setBackground(new GlassDrawable(this, false, false, -1));
+        /* 5.92: comandos directamente no fundo, sem cápsulas */
         FrameLayout shuffle = iconButton("shuffle", "Aleatório", 22, this::toggleShuffle);
         shuffleIcon = (Icons) shuffle.getChildAt(0);
         transport.addView(shuffle, new LinearLayout.LayoutParams(0, dp(52), 1));
@@ -311,7 +319,6 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(dp(8), dp(4), dp(8), dp(4));
-        actions.setBackground(new GlassDrawable(this, false, false, 22));
         actions.addView(action("tune", "Equalizador", () -> EqualizerActivity.open(this)), new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout speed = new LinearLayout(this);
         speed.setOrientation(LinearLayout.VERTICAL);
@@ -335,6 +342,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         apl.setMargins(dp(16), dp(8), dp(16), dp(side == root ? 4 : 0));
         side.addView(actions, apl);
 
+        /* 5.92: só aparece ao preparar ou quando há um erro */
         status = text("A preparar…", 11, palette.muted);
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, 0, 0, dp(8));
@@ -401,7 +409,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     void buildPlay(int size) {
         play = new FrameLayout(this);
         /* 5.87: botão principal como lente de vidro (ícone escuro), como no iOS */
-        Drawable circle = new GlassDrawable(this, isVideo, true, -1).contained();
+        Drawable circle;
+        if (isVideo) circle = new GlassDrawable(this, true, true, -1).contained();
+        else { GradientDrawable solid = new GradientDrawable(); solid.setShape(GradientDrawable.OVAL); solid.setColor(palette.accent); circle = new android.graphics.drawable.InsetDrawable(solid, dp(3)); }
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(Color.WHITE);
@@ -450,9 +460,10 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         queueList.setVisibility(target == QUEUE ? View.VISIBLE : View.GONE);
         stage.setPadding(dp(target == COVER ? 28 : 12), dp(10), dp(target == COVER ? 28 : 12), dp(6));
         segments.removeAllViews();
-        segments.addView(GlassNav.tabs(this, "player", new String[]{"Capa", "Letra", "Fila"}, target, true, this::showPage), new LinearLayout.LayoutParams(-1, -2));
+        segments.addView(GlassNav.tabs(this, "player", new String[]{"Capa", "Letra", "Fila"}, target, true, this::showPage).bare(), new LinearLayout.LayoutParams(-1, -2));
         if (target == LYRICS && !uri.toString().equals(lyricsFor)) loadLyrics();
         if (target == QUEUE) refreshQueue();
+        queueLocate.setVisibility(target == QUEUE && queueList.getFirstVisiblePosition() > 0 ? View.VISIBLE : View.GONE);
     }
 
     /** Compatibilidade: alterna entre capa e letra. */
@@ -474,6 +485,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout ui = new LinearLayout(this);
         ui.setOrientation(LinearLayout.VERTICAL);
         overlay = ui;
+        ui.setBackgroundColor(0x4d000000);
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(4), dp(8), dp(4), dp(18));
@@ -522,7 +534,6 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         buildSeek(bottom, 0x55ffffff);
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(dp(8), dp(4), dp(8), dp(4));
-        actions.setBackground(new GlassDrawable(this, true, false, 22));
         LinearLayout rotate = action("screenrotate", "Rodar ecrã", this::cycleOrientation);
         orientationLabel = (TextView) rotate.getChildAt(1);
         actions.addView(rotate, new LinearLayout.LayoutParams(0, -2, 1));
@@ -784,7 +795,6 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         queueList = new ListView(this);
         queueList.setDivider(null);
         queueList.setVisibility(View.GONE);
-        queueList.setBackground(round(palette.surface, 20));
         queueList.setPadding(0, dp(6), 0, dp(6));
         queueList.setClipToPadding(false);
         queueList.setContentDescription(AppLanguage.text(this, "Fila de reprodução"));
@@ -896,7 +906,6 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         lyricScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) handler.post(this::flowPadding); });
         lyricsPanel.addView(lyricScroll, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout more = iconButton("more", "Opções da letra", 18, this::lyricsMenu);
-        more.setBackground(new android.graphics.drawable.LayerDrawable(new Drawable[]{new GlassDrawable(this, false, false, -1), ripple(Color.TRANSPARENT, 999)}));
         lyricOptions = more;
         FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END);
         mp.setMargins(0, 0, dp(6), dp(4));
@@ -1040,7 +1049,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
             if (running) { lyricLines.addView(bigButton("tasks", "Ver tarefas em segundo plano", () -> TaskService.open(this))); return; }
             LinearLayout one = bigButton("lyrics", "Procurar ou transcrever", this::lyricsMenu);
             one.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
-            one.setBackground(new GlassDrawable(this, false, false, -1));
+            one.setBackground(ripple(Color.TRANSPARENT, 999));
+            one.setPadding(0, dp(12), dp(14), dp(12));
             lyricLines.addView(one);
             return;
         }
@@ -1451,7 +1461,10 @@ public final class MediaActivity extends Activity implements TextureView.Surface
                     play.setContentDescription(AppLanguage.text(MediaActivity.this, service.playing ? "Pausar" : "Reproduzir"));
                     if (started) poke();
                 }
-                status.setText(AppLanguage.text(MediaActivity.this, !service.error.isEmpty() ? service.error : !service.ready ? "A preparar…" : isVideo ? "" : "Reprodução em segundo plano"));
+                String told = !service.error.isEmpty() ? service.error : !service.ready ? "A preparar…" : "";
+                status.setText(AppLanguage.text(MediaActivity.this, told));
+                /* o espaço fica guardado, para os comandos não saltarem */
+                status.setVisibility(told.isEmpty() ? View.INVISIBLE : View.VISIBLE);
                 refreshSpeed();
                 refreshRepeat();
                 fitVideo();

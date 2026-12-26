@@ -33,6 +33,18 @@ final class DeskLibrary {
     final DeskMain d; final String kind;
     String tab = "Início", groupColumn, groupValue, groupLabel, special, query = "";
     int period = WEEK;
+    /** Lista do ecrã aberto e faixa a encontrar quando ele se abrir. */
+    ListView<Object> shown; String wanted;
+    static int rowOf(List<Object> rows, String path) { for (int i = 0; i < rows.size(); i++) if (rows.get(i) instanceof Track && ((Track) rows.get(i)).path.equals(path)) return i; return -1; }
+    void locate(String path) {
+        if (shown != null && shown.getScene() != null && reveal(path)) return;
+        try { if (d.store.count("SELECT COUNT(*) FROM tracks WHERE kind=? AND path=?", kind, path) == 0) { d.status(video() ? "Este vídeo não está na biblioteca." : "Esta música não está na biblioteca."); return; } } catch (SQLException e) { return; }
+        tab = (video() ? VIDEO_TABS : AUDIO_TABS)[1]; groupColumn = groupValue = special = null; query = ""; wanted = path; reopen();
+    }
+    boolean reveal(String path) {
+        int at = rowOf(shown.getItems(), path); if (at < 0) return false;
+        shown.scrollTo(Math.max(0, at - 2)); return true;
+    }
     volatile boolean scanning;
     DeskLibrary(DeskMain d, String kind) { this.d = d; this.kind = kind; }
     boolean video() { return kind.equals(VIDEO); }
@@ -147,7 +159,7 @@ final class DeskLibrary {
     // ================================================================ ecrã
     Node view() {
         VBox page = new VBox(12); page.setPadding(new Insets(20, 28, 14, 28)); page.getStyleClass().add("page");
-        TextField search = new TextField(query); search.setPromptText(video() ? "Pesquisar vídeos ou pastas" : "Pesquisar músicas, artistas ou álbuns"); search.setPrefWidth(300);
+        TextField search = new DeskSearch(query); search.setPromptText(video() ? "Pesquisar vídeos ou pastas" : "Pesquisar músicas, artistas ou álbuns"); search.setPrefWidth(300);
         MenuButton more = new MenuButton("Mais");
         MenuItem files = new MenuItem(video() ? "Adicionar vídeos…" : "Adicionar músicas…"); files.setOnAction(e -> addFiles());
         MenuItem managed = new MenuItem("Pastas adicionadas…"); managed.setOnAction(e -> manageFolders());
@@ -195,7 +207,8 @@ final class DeskLibrary {
         if (video() && d.media.isVideo()) page.getChildren().add(d.media.videoCard());
         page.getChildren().addAll(info, selection, list);
         page.getChildren().add(d.media.bar());
-        fill.run();
+        shown = list; fill.run();
+        if (wanted != null) { String path = wanted; wanted = null; javafx.application.Platform.runLater(() -> reveal(path)); }
         if (folders().isEmpty() && !scanning) countEmpty(list);
         else rescan(false);
         return page;

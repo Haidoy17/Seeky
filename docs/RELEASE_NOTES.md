@@ -1,3 +1,8 @@
+## Seeky 5.92.0
+
+- Android e Windows: leitor de música e vídeo sem molduras nem a frase da reprodução em segundo plano, e pesquisa só com a lupa e um fio fino.
+- Os ⋮ de cada música voltam a abrir nas listas longas (Android), e um botão leva à faixa que está a tocar (Android e Windows).
+
 ## Seeky 5.91.0
 
 - Android: Livros com estante de vidro e cartão Continuar a ler, leitor com uma só barra, notificação com capa e nome legível, listas de ficheiros sem o caminho, notas em vidro, letra que acende verso a verso e vídeo deitado sem botões cortados.

@@ -1,5 +1,18 @@
 # Registo de alterações
 
+## 5.92.0 — 2026-12-26 (Android e Windows)
+
+- **Android: leitor de música e vídeo sem molduras.** Capa · Letra · Fila só com os nomes e um traço no escolhido;
+  comandos e opções directamente no fundo; reproduzir na cor do tema. Sai «Reprodução em segundo plano»: a linha só
+  aparece ao preparar ou quando há um erro. A biblioteca de música e o mini-leitor seguem o mesmo desenho.
+- **Android: ⋮ das músicas.** Nas listas longas a barra de deslocação rápida ficava com todos os toques à direita, e o
+  redesenho da lista a cada segundo cancelava os restantes. Agora tocar abre o menu e arrastar desloca (TrackList).
+- **Voltar à que está a tocar (Android e Windows).** Botão na biblioteca, que só aparece quando a faixa não está à
+  vista, e na Fila; no Windows, na barra do leitor. Funciona a partir de outro separador, grupo ou pesquisa.
+- **Android: pesquisa.** Sem cápsula: a lupa e um fio fino (SearchLine) em Início, Pesquisa, Explorar, Flash, Notas,
+  Marcações, Temas bíblicos, Música e pastas de aplicações.
+- **Windows.** O mesmo na barra do leitor e nos campos de pesquisa (DeskSearch).
+
 ## 5.91.0 — 2026-12-26 (Android e Windows)
 
 - **Android: Livros refeito.** Estante de vidro na cor do tema (as madeiras continuam em Ordenar e filtrar), com título,

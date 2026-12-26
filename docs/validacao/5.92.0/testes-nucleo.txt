@@ -1,0 +1,3 @@
+PASS both workspace databases retain SQLite integrity after restore and rollback
+PASS cloud restore clears only study-material journal/cut clips and rolls cleanup back on failure
+ALL CHECKS COMPLETED

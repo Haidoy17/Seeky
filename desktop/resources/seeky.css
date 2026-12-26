@@ -370,3 +370,13 @@
 .root-pane .list-view.lyrics-view { -fx-background-color: transparent; -fx-border-color: transparent; }
 .root-pane .list-view.lyrics-view .list-cell, .root-pane .list-view.lyrics-view .list-cell:filled:hover, .root-pane .list-view.lyrics-view .list-cell:filled:selected, .root-pane .list-view.lyrics-view .list-cell:filled:selected:hover { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: -seeky-ink; -fx-font-size: 17px; -fx-font-weight: bold; -fx-padding: 6 8; -fx-cursor: hand; }
 .root-pane .list-view.lyrics-view .list-cell.sung, .root-pane .list-view.lyrics-view .list-cell.sung:filled:hover, .root-pane .list-view.lyrics-view .list-cell.sung:filled:selected { -fx-font-size: 21px; }
+
+/* 5.92: leitor e pesquisa sem molduras. */
+.now-playing { -fx-background-color: transparent; -fx-border-color: -seeky-line transparent transparent transparent; -fx-border-radius: 0; -fx-background-radius: 0; -fx-effect: null; }
+.root-pane .now-playing .button.round { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane .now-playing .button.round:hover, .root-pane .now-playing .button.round:focused { -fx-background-color: -seeky-raised; }
+.root-pane .now-playing .bare-controls .button.round.lens-button { -fx-background-color: -seeky-accent; -fx-border-color: transparent; }
+.root-pane .now-playing .bare-controls .button.round.lens-button .icon { -fx-stroke: -seeky-on-accent; }
+.root-pane .text-field.search-line, .flash-field { -fx-background-color: transparent; -fx-background-radius: 0; -fx-border-color: transparent transparent -seeky-muted transparent; -fx-border-width: 0 0 1 0; -fx-border-radius: 0; -fx-effect: null; }
+.root-pane .text-field.search-line { -fx-padding: 6 8 6 34; }
+.root-pane .text-field.search-line:focused { -fx-border-color: transparent transparent -seeky-accent transparent; -fx-border-width: 0 0 2 0; }

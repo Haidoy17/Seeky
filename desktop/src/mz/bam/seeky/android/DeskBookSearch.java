@@ -22,7 +22,7 @@ final class DeskBookSearch {
     static final class Result { final int part, occurrence; final String before, match, after; Result(int part, int occurrence, String before, String match, String after) { this.part = part; this.occurrence = occurrence; this.before = before; this.match = match; this.after = after; } }
 
     final DeskMain d; final Source source; final Go go; final Runnable closed;
-    final VBox panel = new VBox(10); final TextField field = new TextField(); final Label info = DeskUi.muted("");
+    final VBox panel = new VBox(10); final TextField field = new DeskSearch(); final Label info = DeskUi.muted("");
     final ListView<Result> list = new ListView<>(); final AtomicInteger generation = new AtomicInteger();
     final Map<Integer, String> cache = new java.util.concurrent.ConcurrentHashMap<>();
     String query = ""; int current = -1;

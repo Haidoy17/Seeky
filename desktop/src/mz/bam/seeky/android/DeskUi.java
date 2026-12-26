@@ -28,6 +28,7 @@ final class DeskUi {
         ICONS.put("pause", "M7 4 V20 M17 4 V20");
         ICONS.put("speaker", "M4 9 H8 L13 5 V19 L8 15 H4 Z M16 9 Q18 12 16 15 M18.5 6.5 Q22.5 12 18.5 17.5");
         ICONS.put("sparkle", "M10 3 Q11 11 18 12.5 Q11 14 10 22 Q9 14 2 12.5 Q9 11 10 3 Z M19 2 V7 M16.5 4.5 H21.5");
+        ICONS.put("locate", "M12 5.5 A6.5 6.5 0 1 0 12 18.5 A6.5 6.5 0 1 0 12 5.5 Z M12 2.5 V5.5 M12 18.5 V21.5 M2.5 12 H5.5 M18.5 12 H21.5 M12 11 A1 1 0 1 0 12 13 A1 1 0 1 0 12 11 Z");
         ICONS.put("more", "M12 5 V5.02 M12 12 V12.02 M12 19 V19.02");
         ICONS.put("menu", "M4 7 H20 M4 12 H20 M4 17 H20");
         ICONS.put("chevron", "M9 5 L16 12 L9 19");

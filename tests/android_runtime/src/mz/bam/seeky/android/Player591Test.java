@@ -104,4 +104,58 @@ public class Player591Test {
         assertTrue("começa pela esquerda", halves[0] > halves[1] * 2); assertNull(v.getPaint().getShader());
         v.sing(.5f, 0); v.sing(.46f, 0); assertEquals("não recua", .5f, v.sung(), .001f); v.sing(.1f, 0); assertEquals("mas segue quem anda para trás na música", .1f, v.sung(), .001f);
     }
+
+    @Test public void thePlayerHasNoFramesAndNoBackgroundMessage() throws Exception {
+        MediaActivity a = player("Musica.mp3", "audio/mpeg"); View root = root(a);
+        assertTrue(((GlassNav) a.segments.getChildAt(0)).bare); assertNull(((View) a.play.getParent()).getBackground());
+        assertNull(((View) a.speedChip.getParent().getParent()).getBackground()); assertFalse(a.lyricOptions.getBackground() instanceof GlassDrawable);
+        MediaPlaybackService s = Robolectric.buildService(MediaPlaybackService.class).create().get(); a.service = s; s.ready = true; s.error = ""; a.tick.run();
+        assertEquals(View.INVISIBLE, a.status.getVisibility()); assertEquals("", a.status.getText().toString()); assertFalse(BooksToolsTest.labels(root).contains("segundo plano"));
+        s.error = "Não foi possível reproduzir."; a.tick.run(); assertEquals(View.VISIBLE, a.status.getVisibility()); a.service = null;
+        EditText e = new EditText(a); e.setHint("Pesquisar"); e.setBackground(new SearchLine(a, true)); e.setPadding(64, 24, 8, 24); shot(e, 600, 96, "pesquisa-fio");
+        Bitmap b = Bitmap.createBitmap(600, 96, Bitmap.Config.ARGB_8888); SearchLine l = new SearchLine(a, false); l.setBounds(0, 0, 600, 96); l.draw(new Canvas(b)); assertEquals("sem moldura", 0, Color.alpha(b.getPixel(0, 40))); assertEquals(0, Color.alpha(b.getPixel(300, 0))); assertTrue(Color.alpha(b.getPixel(300, 95)) > 40);
+    }
+
+    /** Toque real (baixar e levantar o dedo) no centro da vista, com uma actualização do leitor pelo meio. */
+    static void tap(Activity a, View v, Runnable between) {
+        int[] at = new int[2], base = new int[2]; View decor = a.getWindow().getDecorView(); v.getLocationInWindow(at); decor.getLocationInWindow(base);
+        float x = at[0] - base[0] + v.getWidth() / 2f, y = at[1] - base[1] + v.getHeight() / 2f; long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0); decor.dispatchTouchEvent(down); idle(130);
+        if (between != null) { between.run(); idle(20); }
+        MotionEvent up = MotionEvent.obtain(now, now + 150, MotionEvent.ACTION_UP, x, y, 0); decor.dispatchTouchEvent(up); idle(50);
+    }
+    static View described(View v, String text) {
+        if (v.isShown() && text.contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { View f = described(((ViewGroup) v).getChildAt(i), text); if (f != null) return f; }
+        return null;
+    }
+    static void opens(Activity a, String button, Runnable between) { View b = described(a.getWindow().getDecorView(), button); assertNotNull(button, b); tap(a, b, between); boolean ok = UiPanel.open.containsKey(a); UiPanel.dismissAll(a); assertTrue(button + " não abriu", ok); }
+
+    @Test public void theThreeDotsOpenWithARealTouchWhilePlaying() throws Exception {
+        MediaActivity a = player("Musica.mp3", "audio/mpeg"); MediaPlaybackService s = Robolectric.buildService(MediaPlaybackService.class).create().get(); s.ready = true; s.playing = true; a.service = s;
+        StringBuilder bad = new StringBuilder();
+        for (int page : new int[]{MediaActivity.COVER, MediaActivity.LYRICS, MediaActivity.QUEUE}) { a.showPage(page); idle(300); for (String b : page == MediaActivity.LYRICS ? new String[]{"Mais opções", "Opções da letra"} : new String[]{"Mais opções"}) try { opens(a, b, () -> a.tick.run()); } catch (Throwable e) { bad.append(page).append(b).append(e).append('\n'); } }
+        a.service = null; assertEquals("", bad.toString());
+    }
+
+    @Test public void theThreeDotsOfEverySongOpenWhilePlaying() throws Exception {
+        MediaLibrary db = new MediaLibrary(app); List<MediaQueue.Item> q = new ArrayList<>();
+        for (int i = 0; i < 60; i++) { android.content.ContentValues v = new android.content.ContentValues(); String u = "content://seeky.none/m" + i; v.put("uri", u); v.put("kind", "audio"); v.put("title", String.format("Faixa %02d", i)); v.put("artist", "Coro"); db.getWritableDatabase().insertOrThrow("tracks", null, v); q.add(new MediaQueue.Item(u, "Faixa " + i, "Coro", "", 1000)); }
+        db.close(); app.getSharedPreferences("media_library", 0).edit().putBoolean("auto_audio", false).commit(); MediaQueue.set(app, q, 40);
+        ActivityController<LibraryActivity> lc = Robolectric.buildActivity(LibraryActivity.class, new Intent(app, LibraryActivity.class).putExtra("kind", "audio")); LibraryActivity a = lc.setup().get();
+        a.tab = "Faixas"; a.load(); for (int i = 0; i < 200 && a.rows.size() < 60; i++) { Thread.sleep(20); idle(20); } assertEquals(60, a.rows.size()); idle(100);
+        MediaPlaybackService s = Robolectric.buildService(MediaPlaybackService.class).create().get(); s.uri = Uri.parse("content://seeky.none/m40"); s.title = "Faixa 40"; s.playing = true; a.service = s; a.refreshMini(); a.work.submit(() -> {}).get(); idle(100);
+        for (Runnable r : new Runnable[]{null, a::refreshMini}) { opens(a, "Mais opções", r); opens(a, "Opções", r); }
+        assertTrue("deslocação rápida mantém-se", a.list.isFastScrollEnabled());
+        assertEquals("fora de vista: aparece o botão", View.VISIBLE, a.locate.getVisibility());
+        View content = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0); Bitmap b = Bitmap.createBitmap(content.getWidth(), content.getHeight(), Bitmap.Config.ARGB_8888); content.draw(new Canvas(b)); Books591Test.save(b, "592-ir-antes");
+        tap(a, a.locate, null); idle(100); int first = a.list.getFirstVisiblePosition(); assertTrue("" + first, first > 20 && first <= 40 && a.list.getLastVisiblePosition() >= 40); assertEquals(View.GONE, a.locate.getVisibility());
+        b = Bitmap.createBitmap(content.getWidth(), content.getHeight(), Bitmap.Config.ARGB_8888); content.draw(new Canvas(b)); Books591Test.save(b, "592-ir-depois");
+        /* noutro separador e com uma pesquisa aberta */
+        a.tab = "Artistas"; a.search.setVisibility(View.VISIBLE); a.search.setText("nada"); idle(400); for (int i = 0; i < 100 && !a.rows.isEmpty(); i++) { Thread.sleep(20); idle(20); }
+        a.locate(); for (int i = 0; i < 200 && a.rows.size() < 60; i++) { Thread.sleep(20); idle(20); } idle(200);
+        assertEquals("Faixas", a.tab); assertEquals("", a.query); first = a.list.getFirstVisiblePosition(); assertTrue("" + first, first <= 40 && a.list.getLastVisiblePosition() >= 40);
+        a.list.setSelection(0); idle(100); assertEquals(View.VISIBLE, a.locate.getVisibility()); s.uri = Uri.parse("content://seeky.none/fora"); a.refreshMini(); a.work.submit(() -> {}).get(); idle(100); assertEquals("fora da biblioteca não se procura", View.GONE, a.locate.getVisibility());
+        a.service = null; lc.pause().stop().destroy();
+    }
 }

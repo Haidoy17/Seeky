@@ -111,6 +111,7 @@ final class Icons extends View {
             case "queue":line(canvas,4,6,16,6);line(canvas,4,11,16,11);line(canvas,4,16,10,16);p.setStyle(Paint.Style.FILL);{android.graphics.Path t=new android.graphics.Path();t.moveTo(14,14);t.lineTo(20.5f,17.5f);t.lineTo(14,21);t.close();canvas.drawPath(t,p);}break;
             case "timer":canvas.drawCircle(12,13.5f,7.5f,p);line(canvas,12,13.5f,12,9.5f);line(canvas,9.5f,3,14.5f,3);line(canvas,18.5f,6.5f,19.8f,5.2f);break;
             case "screenrotate":canvas.drawRoundRect(7,3,17,21,2.5f,2.5f,p);line(canvas,10.5f,18,13.5f,18);canvas.drawArc(1.5f,6,8.5f,14,110,140,false,p);line(canvas,2.2f,8.8f,2.6f,11.2f,5,10.6f);break;
+            case "locate":canvas.drawCircle(12,12,6.5f,p);line(canvas,12,2.5f,12,5.5f);line(canvas,12,18.5f,12,21.5f);line(canvas,2.5f,12,5.5f,12);line(canvas,18.5f,12,21.5f,12);p.setStyle(Paint.Style.FILL);canvas.drawCircle(12,12,2.2f,p);break;
             case "aspect":canvas.drawRoundRect(3,5,21,19,2.5f,2.5f,p);line(canvas,6.5f,10,6.5f,8.5f,9,8.5f);line(canvas,17.5f,14,17.5f,15.5f,15,15.5f);break;
             case "paste":canvas.drawRoundRect(5,5,19,21,2.5f,2.5f,p);canvas.drawRoundRect(9,3,15,7,1.5f,1.5f,p);line(canvas,8.5f,11,15.5f,11);line(canvas,8.5f,15,13.5f,15);break;
             case "wifi":canvas.drawArc(2,5,22,25,225,90,false,p);canvas.drawArc(6,9,18,21,225,90,false,p);canvas.drawArc(10,13,14,17,225,90,false,p);canvas.drawCircle(12,19,0.6f,p);break;

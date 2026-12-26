@@ -29,7 +29,7 @@ public final class HighlightsActivity extends Activity {
         LinearLayout root=s.column();root.setBackgroundColor(s.p.bg);root.setPadding(s.dp(16),s.dp(10),s.dp(16),0);
         root.addView(s.header(only==null?"As minhas marcações":"Marcações deste livro",null,this::finish));
 
-        LinearLayout searchBox=s.row();searchBox.setBackground(s.round(s.p.surface,16));searchBox.setPadding(s.dp(14),0,s.dp(6),0);
+        LinearLayout searchBox=s.row();searchBox.setBackground(new SearchLine(this,false));searchBox.setPadding(s.dp(4),0,0,0);
         searchBox.addView(new Icons(this,"search",s.p.muted),new LinearLayout.LayoutParams(s.dp(20),s.dp(20)));
         search=new EditText(this);search.setHint(AppLanguage.text(this,"Procurar texto, nota ou livro"));search.setSingleLine(true);search.setTextSize(15);search.setTextColor(s.p.ink);search.setHintTextColor(s.p.muted);search.setBackground(null);search.setPadding(s.dp(10),0,s.dp(4),0);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence a,int b,int c,int d){}public void onTextChanged(CharSequence a,int b,int c,int d){}public void afterTextChanged(Editable e){query=e.toString();clear.setVisibility(query.isEmpty()?View.GONE:View.VISIBLE);refresh();}});

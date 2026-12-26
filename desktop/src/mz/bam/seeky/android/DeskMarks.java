@@ -85,7 +85,7 @@ final class DeskMarks {
     static Node view(DeskMain d) {
         VBox page = DeskUi.page();
         page.getChildren().add(DeskUi.row(DeskUi.iconButton("back", "Voltar aos livros", () -> d.open("reader")), DeskUi.title("As minhas marcações")));
-        TextField search = new TextField(); search.setPromptText("Procurar nas marcações e notas"); HBox.setHgrow(search, Priority.ALWAYS);
+        TextField search = new DeskSearch(); search.setPromptText("Procurar nas marcações e notas"); HBox.setHgrow(search, Priority.ALWAYS);
         int[] filter = {-1};
         VBox list = new VBox(10);
         Runnable[] draw = {null};

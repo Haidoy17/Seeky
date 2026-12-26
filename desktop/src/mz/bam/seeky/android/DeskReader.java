@@ -65,7 +65,7 @@ final class DeskReader {
         add.getItems().addAll(files, folder, one, new SeparatorMenuItem(), missing);
         HBox modes = new HBox(4); ToggleGroup group = new ToggleGroup();
         for (int m = 0; m < MODES.length; m++) { final int mm = m; ToggleButton b = new ToggleButton(MODES[m]); b.setToggleGroup(group); b.getStyleClass().add("chip"); b.setSelected(m == mode); b.setOnAction(e -> { d.store.put("books_mode", mm + ""); page = 0; d.open("reader"); }); modes.getChildren().add(b); }
-        TextField search = new TextField(filter); search.setPromptText("Procurar livros"); search.setPrefWidth(220);
+        TextField search = new DeskSearch(filter); search.setPromptText("Procurar livros"); search.setPrefWidth(220);
         VBox page0 = DeskUi.page(DeskUi.row(DeskUi.title("Livros"), DeskUi.grow(), search, DeskUi.button("Marcações" + (marks > 0 ? " · " + marks : ""), false, () -> d.show(DeskMarks.view(d))), add));
         long all = 0; try { all = d.store.count("SELECT COUNT(*) FROM books"); } catch (SQLException ignored) {}
         Label count = DeskUi.muted(""); count.getStyleClass().add("caps");

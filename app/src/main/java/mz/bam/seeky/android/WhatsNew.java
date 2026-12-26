@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.91", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.92", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("audio", "Leitor sem molduras", "Capa, Letra e Fila, os comandos e as opções assentam directamente no fundo; saiu a frase da reprodução em segundo plano", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.action("search", "Pesquisa mais limpa", "Só a lupa e um fio fino que mostra onde tocar, em todos os ecrãs", false, () -> a.goSearch("", "Tudo"));
+        panel.action("locate", "Voltar à que está a tocar", "Um botão leva-o à música que toca, mesmo noutro separador ou pesquisa; e os ⋮ de cada faixa abrem sempre", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.section("Da 5.91");
         panel.action("lyrics", "A letra acompanha a música", "Sem cartão: o verso cantado acende e o seguinte entra quando ele termina. Se a letra não traz tempos, toque no verso que está a ouvir para acertar o ritmo. Procurar, transcrever e colar estão no botão ⋮", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
         panel.action("video", "Vídeo deitado sem cortes", "Os botões ajustam-se ao espaço que existe, o de reproduzir é mais pequeno e as sombras quadradas saíram", false, () -> LibraryActivity.open(a, MediaLibrary.VIDEO));
         panel.action("book", "Livros com desenho novo", "Estante de vidro na cor do tema, com o título e o progresso por baixo de cada livro, e o cartão Continuar a ler no topo. Estante, Grelha e Lista mudam num toque", false, () -> a.navigate("Livros"));

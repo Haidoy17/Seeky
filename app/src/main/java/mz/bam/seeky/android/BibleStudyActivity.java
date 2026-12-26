@@ -122,7 +122,7 @@ public final class BibleStudyActivity extends Activity {
     void topics(){
         mode="topics";LinearLayout content=s.page();
         content.addView(s.header("Temas bíblicos",BibleTopics.all().size()+" "+AppLanguage.text(this,"temas"),this::home));
-        LinearLayout field=s.row();field.setPadding(s.dp(14),0,s.dp(8),0);field.setBackground(s.round(s.p.surface,24));
+        LinearLayout field=s.row();field.setPadding(s.dp(4),0,s.dp(4),0);field.setBackground(new SearchLine(this,false));
         field.addView(new Icons(this,"search",s.p.muted),new LinearLayout.LayoutParams(s.dp(20),s.dp(20)));
         EditText query=new EditText(this);query.setHint(AppLanguage.text(this,"Procurar tema (ex.: perdão, ansiedade)"));query.setText(topicQuery);query.setSingleLine(true);query.setBackground(null);query.setTextSize(15);query.setTextColor(s.p.ink);query.setHintTextColor(s.p.muted);query.setPadding(s.dp(10),0,0,0);
         query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
