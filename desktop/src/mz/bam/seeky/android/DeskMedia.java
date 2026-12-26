@@ -35,7 +35,7 @@ final class DeskMedia {
     final Label now = DeskUi.heading("Nada a tocar"), who = DeskUi.muted(""), time = DeskUi.muted("0:00 / 0:00");
     final Slider seek = new Slider(0, 1, 0), volume = new Slider(0, 1, 0.8);
     final ListView<String> list = new ListView<>(); final ListView<String> lyricsView = new ListView<>();
-    final List<long[]> lyricTimes = new ArrayList<>(); final Button play = DeskUi.iconButton("play", "Tocar / pausa", this::toggle);
+    final List<long[]> lyricTimes = new ArrayList<>(); final javafx.beans.property.SimpleIntegerProperty lyricLine = new javafx.beans.property.SimpleIntegerProperty(-1); LyricFlow flow; long flowLength; final Button play = DeskUi.iconButton("play", "Tocar / pausa", this::toggle);
     boolean seeking, counted, lyricsOpen;
     // 5.55: aleatório, repetir (desligado / tudo / esta faixa) e saltos de 10, 15 ou 30 s escolhidos nas Definições.
     boolean shuffle; int repeat; final List<Integer> history = new ArrayList<>(); final Random random = new Random();
@@ -64,6 +64,17 @@ final class DeskMedia {
         try { volume.setValue(Double.parseDouble(d.store.get("volume", "0.8"))); } catch (Exception ignored) {}
         list.setOnMouseClicked(e -> { if (e.getClickCount() == 2 && list.getSelectionModel().getSelectedIndex() >= 0) start(list.getSelectionModel().getSelectedIndex()); });
         shuffle = "1".equals(d.store.get("media_shuffle", "0")); try { repeat = Math.max(0, Math.min(2, Integer.parseInt(d.store.get("media_repeat", "0")))); } catch (NumberFormatException e) { repeat = 0; }
+        /* 5.91: versos sem caixas; o que está a ser cantado acende e os outros esbatem-se com a distância */
+        lyricsView.getStyleClass().add("lyrics-view"); lyricsView.setFocusTraversable(false);
+        lyricsView.setCellFactory(v -> new ListCell<String>() {
+            { setWrapText(true); prefWidthProperty().bind(lyricsView.widthProperty().subtract(30)); setOnMouseClicked(e -> { if (!isEmpty()) verse(getIndex()); }); lyricLine.addListener((o, a, b) -> light(true)); }
+            @Override protected void updateItem(String s, boolean empty) { super.updateItem(s, empty); setText(empty ? null : s); light(false); }
+            void light(boolean smooth) {
+                if (isEmpty()) { setOpacity(1); return; } int at = lyricLine.get(), far = Math.abs(getIndex() - at); double to = at < 0 && !lyricsTimed() ? .85 : getIndex() == at ? 1 : far == 1 ? .5 : far == 2 ? .34 : .22;
+                getStyleClass().remove("sung"); if (getIndex() == at) getStyleClass().add("sung");
+                if (!smooth) { setOpacity(to); return; } javafx.animation.FadeTransition f = new javafx.animation.FadeTransition(Duration.millis(420), this); f.setToValue(to); f.play();
+            }
+        });
         lyricsView.setPlaceholder(DeskUi.muted("Sem letra. Toque em Procurar letra."));
         now.setWrapText(false); now.setMinWidth(60);
     }
@@ -97,8 +108,10 @@ final class DeskMedia {
         if (isVideo()) row.getChildren().add(DeskUi.iconButton("expand", "Ecrã inteiro", this::fullScreen)); row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         HBox.setHgrow(row.getChildren().get(2), Priority.ALWAYS);
         barBox.getChildren().setAll(row);
-        if (lyricsOpen) { lyricsView.setPrefHeight(220); barBox.getChildren().add(0, new VBox(6, DeskUi.row(DeskUi.heading("Letra"), DeskUi.grow(), DeskUi.button("Procurar letra", false, this::findLyrics), DeskUi.button("Editar letra", false, this::editLyrics)), lyricsView)); }
+        if (lyricsOpen) { lyricsView.setPrefHeight(220); barBox.getChildren().add(0, new VBox(6, DeskUi.row(DeskUi.heading("Letra"), DeskUi.grow(), lyricsMenu()), lyricsView)); }
     }
+    /** Procurar e editar atrás de um só botão, para a letra ficar limpa. */
+    Button lyricsMenu() { ContextMenu m = new ContextMenu(); MenuItem find = new MenuItem("Procurar letra"), edit = new MenuItem("Editar letra"); find.setOnAction(e -> findLyrics()); edit.setOnAction(e -> editLyrics()); m.getItems().addAll(find, edit); Button[] b = new Button[1]; b[0] = DeskUi.iconButton("more", "Opções da letra", () -> m.show(b[0], javafx.geometry.Side.BOTTOM, 0, 4)); return b[0]; }
     /** The video, above the list in Vídeos. */
     Node videoCard() {
         video.fitWidthProperty().unbind();
@@ -216,9 +229,19 @@ final class DeskMedia {
         if (!counted && t.toSeconds() >= 30) count();
         time.setText(clock(t) + " / " + clock(total)); if (!seeking && total != null && total.toMillis() > 0) seek.setValue(t.toMillis() / total.toMillis());
         if (full != null) { fullTime.setText(time.getText()); if (!seeking && total != null && total.toMillis() > 0) fullSeek.setValue(t.toMillis() / total.toMillis()); }
+        if (total != null && !total.isUnknown()) pace((long) total.toMillis());
         long ms = (long) t.toMillis(); int line = -1; for (int i = 0; i < lyricTimes.size(); i++) if (lyricTimes.get(i)[0] <= ms) line = i;
-        if (line >= 0 && line != lyricsView.getSelectionModel().getSelectedIndex()) { lyricsView.getSelectionModel().select(line); lyricsView.scrollTo(Math.max(0, line - 3)); }
+        if (line >= 0 && line != lyricLine.get()) { lyricLine.set(line); lyricsView.scrollTo(Math.max(0, line - 2)); }
     }
+    boolean lyricsTimed() { return !lyricTimes.isEmpty(); }
+    /** Um toque num verso: com tempos vai para esse ponto; sem tempos acerta o ritmo por ele. */
+    void verse(int i) {
+        if (player == null || i >= lyricTimes.size()) return;
+        if (flow == null) { player.seek(Duration.millis(lyricTimes.get(i)[0])); return; }
+        flow.anchor(i, (long) player.getCurrentTime().toMillis()); flowLength = 0; d.status("Ritmo acertado por este verso.");
+    }
+    /** Letra sem tempos: o ritmo é calculado pela duração da música (LyricFlow, igual ao telemóvel). */
+    void pace(long length) { if (flow == null || length <= 0 || length == flowLength) return; flowLength = length; lyricTimes.clear(); for (long at : flow.times(length)) lyricTimes.add(new long[]{at}); }
     // ---- lyrics ----
     static File saved(File song) { return new File(DeskStore.folder("letras"), Integer.toHexString(song.getAbsolutePath().hashCode()) + ".lrc"); }
     void loadLyrics(File f) {
@@ -235,6 +258,8 @@ final class DeskMedia {
             if (m.matches()) { long ms = Long.parseLong(m.group(1)) * 60000 + Long.parseLong(m.group(2)) * 1000 + (m.group(3) == null ? 0 : Long.parseLong((m.group(3) + "00").substring(0, 3))); lyricTimes.add(new long[]{ms}); lines.add(m.group(4).trim()); synced = true; }
             else if (!l.trim().isEmpty() && !l.trim().matches("^\\[[a-z]+:.*\\]$")) { if (!synced) lines.add(l.trim()); }
         }
+        flow = null; flowLength = 0; lyricLine.set(-1);
+        if (!synced && !lines.isEmpty()) { DeskLibrary.Track tr = index >= 0 && index < queue.size() ? queue.get(index) : null; LyricFlow f = new LyricFlow(lrc, tr == null ? "" : tr.title, tr == null ? "" : tr.artist); if (f.lines.size() > 1) { flow = f; lines = f.lines; } }
         lyricsView.setItems(FXCollections.observableArrayList(lines));
     }
     /** 5.55: correct a wrong lyric by hand (plain text, or "[mm:ss.cc] verso" lines to keep it in time). */

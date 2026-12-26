@@ -155,7 +155,8 @@ public class Lyrics537Test {
         a.speechTrack = true; a.transcription = null;
         a.showLyricsResult(new Lyrics.Result());
         String labels = BooksToolsTest.labels(a.lyricsPanel);
-        for (String s : new String[]{"Este áudio parece uma pregação, aula ou conversa.", "Transcrever com IA", "Procurar no Google e copiar", "Colar letra copiada"}) assertTrue(s + " em " + labels, labels.contains(s));
+        for (String s : new String[]{"Este áudio parece uma pregação, aula ou conversa.", "Procurar ou transcrever"}) assertTrue(s + " em " + labels, labels.contains(s));
+        assertFalse("as ferramentas ficam no botão", labels.contains("Colar letra copiada"));
         View root = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
         capture(root, "letra-transcrever");
         a.transcription = new String[]{"id", "running", "A transcrever 0:00–6:00 · parte 1 de 3", "0", "3"};

@@ -361,9 +361,9 @@ public class Media5260Test {
         a.toggleLyrics();
         a.showLyricsResult(Lyrics.result("[00:01.00]Graça infinita\n[00:04.00]Que me salvou\n[00:08.00]Perdido estava", "LRCLIB"));
         a.syncLyrics(5000);
-        TextView current = (TextView) a.lyricLines.getChildAt(1);
-        assertEquals(a.palette.accent, current.getCurrentTextColor());
-        assertTrue(BooksToolsTest.labels(root).contains("sincronizada"));
+        assertTrue(a.lyricViews.get(1).current);
+        assertFalse(a.lyricViews.get(0).current || a.lyricViews.get(2).current);
+        assertTrue(a.lyricSource.contains("sincronizada"));
         capture(root, "letra");
         a.queuePanel();
         shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS);

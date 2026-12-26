@@ -88,7 +88,7 @@ public final class ReadAloudService extends Service {
                 if(request.selection!=null && request.selection.length()>20000)throw new IllegalArgumentException("Seleccione até 20000 caracteres para ouvir.");
                 token=UUID.randomUUID().toString();part=Math.max(0,intent.getIntExtra("part",0));total=0;digest="";resumePosition=intent.getBooleanExtra("resume",false);
                 message="A preparar leitura por voz…";ensureForeground();publish();
-                media.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,request.name).build());
+                media.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,shownTitle()).putString(MediaMetadata.METADATA_KEY_ARTIST,AppLanguage.text(this,"Leitura em voz alta")).putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,cover()).build());
                 initEngine();loadPart();
             } else if(STOP.equals(action))stopReading("Leitura por voz terminada");
             else if(PAUSE.equals(action))pause("Pausado");
@@ -325,18 +325,22 @@ public final class ReadAloudService extends Service {
         Intent intent=new Intent(this,ReadAloudService.class).setAction(action).setData(Uri.parse("seeky-speech://control/"+token)).putExtra("token",token);
         return PendingIntent.getService(this,id,intent,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
     }
+    /** 5.91: título do livro (ou nome sem extensão) e a capa desenhada, como nas notificações de música. */
+    String shownTitle(){return request==null?"Seeky":request.studyTitle!=null&&!request.studyTitle.trim().isEmpty()?request.studyTitle.trim():MediaNotice.title(this,request.name);}
+    android.graphics.Bitmap coverArt;String coverOf="";
+    android.graphics.Bitmap cover(){String t=shownTitle();if(coverArt==null||!coverOf.equals(t)){coverArt=MediaNotice.book(this,t);coverOf=t;}return coverArt;}
     Notification notification() {
         Intent screen=new Intent(this,ReaderActivity.class);
         if(request!=null)screen.setDataAndType(request.uri,request.mime).putExtra("name",request.name).putExtra("study_segment",part).putExtra("open_speech",true).putExtra("study_material",request.studyMaterial).putExtra("study_title",request.studyTitle).putExtra("study_path",request.studyPath);
         PendingIntent open=PendingIntent.getActivity(this,101,screen,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         String subtitle=AppLanguage.text(this,message)+(request!=null?" · "+AppLanguage.text(this,request.online?"Voz de rede":"Voz offline"):"")+(total>1?" · "+(part+1)+" / "+total:"");
-        return new Notification.Builder(this,"seeky_speech").setSmallIcon(R.drawable.ic_seeky_notification).setContentTitle(request==null?"Seeky TTS":request.name).setContentText(subtitle).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!cursor.paused).setVisibility(Notification.VISIBILITY_PRIVATE)
+        return new Notification.Builder(this,"seeky_speech").setSmallIcon(R.drawable.ic_seeky_notification).setLargeIcon(cover()).setColor(AppPalette.of(this).accent).setShowWhen(false).setCategory(Notification.CATEGORY_TRANSPORT).setContentTitle(shownTitle()).setContentText(subtitle).setContentIntent(open).setOnlyAlertOnce(true).setOngoing(!cursor.paused).setVisibility(Notification.VISIBILITY_PRIVATE)
             .setDeleteIntent(action(STOP,104))
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_rew,AppLanguage.text(this,"Recuar")+" "+seekStep()+" s",action(REWIND,105)).build())
-            .addAction(new Notification.Action.Builder(cursor.paused?android.R.drawable.ic_media_play:android.R.drawable.ic_media_pause,AppLanguage.text(this,cursor.paused?"Continuar":"Pausar"),action(cursor.paused?PLAY:PAUSE,102)).build())
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_ff,AppLanguage.text(this,"Avançar")+" "+seekStep()+" s",action(FORWARD,106)).build())
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_next,AppLanguage.text(this,"Seguinte"),action(NEXT,103)).build())
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,AppLanguage.text(this,"Parar"),action(STOP,104)).build())
+            .addAction(new Notification.Action.Builder(R.drawable.ic_n_back,AppLanguage.text(this,"Recuar")+" "+seekStep()+" s",action(REWIND,105)).build())
+            .addAction(new Notification.Action.Builder(cursor.paused?R.drawable.ic_n_play:R.drawable.ic_n_pause,AppLanguage.text(this,cursor.paused?"Continuar":"Pausar"),action(cursor.paused?PLAY:PAUSE,102)).build())
+            .addAction(new Notification.Action.Builder(R.drawable.ic_n_forward,AppLanguage.text(this,"Avançar")+" "+seekStep()+" s",action(FORWARD,106)).build())
+            .addAction(new Notification.Action.Builder(R.drawable.ic_n_next,AppLanguage.text(this,"Seguinte"),action(NEXT,103)).build())
+            .addAction(new Notification.Action.Builder(R.drawable.ic_n_close,AppLanguage.text(this,"Parar"),action(STOP,104)).build())
             .setStyle(new Notification.MediaStyle().setMediaSession(media.getSessionToken()).setShowActionsInCompactView(0,1,2)).build();
     }
     void failure(Throwable e) { AppDiagnostics.record(this,"read-aloud",e);pause(e.getMessage()==null?"Não foi possível iniciar a leitura por voz.":e.getMessage());if(!foreground){android.widget.Toast.makeText(this,AppLanguage.text(this,message),android.widget.Toast.LENGTH_LONG).show();stopReading(message);} }

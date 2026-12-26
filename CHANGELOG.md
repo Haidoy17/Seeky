@@ -1,5 +1,26 @@
 # Registo de alterações
 
+## 5.91.0 — 2026-12-26 (Android e Windows)
+
+- **Android: Livros refeito.** Estante de vidro na cor do tema (as madeiras continuam em Ordenar e filtrar), com título,
+  progresso e ⋮ por baixo de cada livro; cartão «Continuar a ler» no topo em vez do botão sobre as capas; troca directa
+  entre Estante, Grelha e Lista; grelha e lista em cartões de vidro, com a capa livre de botões e percentagens.
+- **Android: leitor com uma só barra.** Índice, Pesquisar, Ouvir, Texto, Notas e Mais numa cápsula de vidro; as outras
+  ferramentas abrem em Mais. Barra do título na cor do fundo, com a página por baixo do nome; saem os dois botões
+  redondos que tapavam a página e as passagens bíblicas.
+- **Android: notificação de música, vídeo e leitura em voz alta.** Capa, fotograma do vídeo ou arte do tema; nomes da
+  câmara e do WhatsApp escritos de forma legível; ícones próprios; no Android 13+ recuar/avançar quando não há fila.
+- **Android: listas de ficheiros.** O caminho só aparece em Detalhes; a Lista mostra o nome e o tamanho; as caixas por
+  marcar ficam discretas.
+- **Android: notas.** Cartões, grelha e lista em vidro, tingido pela cor escolhida para a nota.
+- **Android: letra que acompanha a música.** Sem cartão: o verso cantado acende da esquerda para a direita e o seguinte
+  entra quando ele termina. As letras sem tempos seguem um ritmo calculado pela duração da faixa (LyricFlow), que se
+  acerta tocando no verso que se está a ouvir. Origem, transcrição, pesquisa, colar e tamanho passam para o botão ⋮.
+- **Android: leitor de música e vídeo.** Os comandos do vídeo medem o espaço real da janela e encolhem em vez de serem
+  cortados; botão de reproduzir mais pequeno; sombras da capa e das lentes de vidro sem cantos quadrados.
+- **Windows: letra.** Versos sem caixas, com o mesmo ritmo e o mesmo acerto por toque; opções num só botão.
+- **Windows: estante.** Prateleiras finas na cor do tema, com o título e o progresso por baixo de cada livro.
+
 ## 5.90.0 — 2026-12-26 (Android e Windows)
 
 - **Android: nada por baixo da hora, da rede ou dos botões.** `SystemBars` reserva num só sítio o espaço das barras do

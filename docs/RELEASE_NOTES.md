@@ -1,3 +1,8 @@
+## Seeky 5.91.0
+
+- Android: Livros com estante de vidro e cartão Continuar a ler, leitor com uma só barra, notificação com capa e nome legível, listas de ficheiros sem o caminho, notas em vidro, letra que acende verso a verso e vídeo deitado sem botões cortados.
+- Windows: estante na cor do tema, com título e progresso por baixo de cada livro, e letra que acompanha a música.
+
 ## Seeky 5.90.0
 
 - Android: a hora e a rede nunca ficam tapadas, vídeo e música bem arrumados com o telemóvel deitado, tabelas a sério nas notas, cabeçalho e Início mais limpos, ícones mais suaves e sem sombras quadradas.
