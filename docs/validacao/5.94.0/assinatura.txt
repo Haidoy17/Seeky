@@ -1,0 +1,7 @@
+Signer #1 certificate DN: CN=Haidoy Carlos Mautempo, O=Seeky, C=MZ
+Signer #1 certificate SHA-256 digest: 6a5f4caa658809842c028af11ba19c88fdf57f2f34f440855e957aed9efb6cef
+Signer #1 certificate SHA-1 digest: f57acc2c9bc789efff4fb105036c3345dc674b45
+Signer #1 certificate MD5 digest: d9f5d5bbd62bd69ab43a6509eedb33a5
+zipalign 16 KB: OK
+package: name='mz.bam.seeky.v51' versionCode='5012100' versionName='5.94.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+347e2f374a09bfd3bab574611d46ee3711a54f5d3ac127db13e21a78897a208d  entrega/Seeky_5.94.0.apk

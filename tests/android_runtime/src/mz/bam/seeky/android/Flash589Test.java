@@ -54,7 +54,8 @@ public class Flash589Test {
     static View find(View v, String d) { return PageTurnTest.findDescription(v, d); }
 
     @Test public void thePanelIsSmallerAndShowsMoreResults() throws Exception {
-        panel(files()); save("flash"); FlashPanelView p = s.panelView; float d = a.getResources().getDisplayMetrics().density;
+        panel(files()); save("flash"); FlashPanelView p = s.panelView;
+        assertEquals("a sombra via-se através do vidro", 0f, p.getElevation(), 0f); assertEquals("linha sem caixa", 0, row(0).background.getColor().getDefaultColor()); assertEquals("linhas seguidas", row(0).getBottom(), row(1).getTop()); float d = a.getResources().getDisplayMetrics().density;
         assertTrue("mais baixo: " + s.params.height / d, s.params.height / d <= 530);
         assertTrue("linha fina: " + row(0).getHeight() / d, row(0).getHeight() / d <= 50);
         assertTrue("lugar para os resultados: " + p.stage.getHeight() / d, p.stage.getHeight() / d >= 260);

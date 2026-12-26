@@ -400,3 +400,8 @@
 .root-pane .table-view .table-row-cell:filled:hover { -fx-background-color: -seeky-raised; }
 .root-pane .table-view .table-row-cell:filled:selected { -fx-background-color: -seeky-accent; }
 .root-pane .table-view .column-header, .root-pane .table-view .column-header-background, .root-pane .table-view .filler { -fx-background-color: transparent; -fx-border-color: transparent transparent -seeky-line transparent; -fx-border-width: 0 0 1 0; }
+
+/* 5.94: Flash sem caixas nos resultados */
+.flash-panel { -fx-border-color: -seeky-line; }
+.flash-panel .track-cell .badge, .root-pane.flash-panel .track-cell .button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane.flash-panel .track-cell .button:hover, .root-pane.flash-panel .track-cell .button:focused { -fx-background-color: -seeky-line; }

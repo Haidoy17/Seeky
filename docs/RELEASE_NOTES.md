@@ -1,3 +1,7 @@
+## Seeky 5.94.0
+
+- Android e Windows: Seeky Flash sem rectângulos à volta dos resultados.
+
 ## Seeky 5.93.0
 
 - Android: tocar numa música da lista volta a reproduzi-la (falhava na 5.92), e menus, livros, pastas, ficheiros e Estudos deixam de ter rectângulos à volta.
