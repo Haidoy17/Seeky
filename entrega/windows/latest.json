@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012000,
-  "versionName": "5.93.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.93.0-app.zip",
-  "sha256": "511363b276ef775b30d24e513db966d915a4dadc2b12f7a50a4c8c6908a084a0",
-  "bytes": 9576184,
+  "versionCode": 5012200,
+  "versionName": "5.95.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.95.0-app.zip",
+  "sha256": "e4224d1986489fd1582fc1a69d15b1a52ced6a2805d07e60f4e389b3d2345108",
+  "bytes": 9576741,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.45.0-x64.exe",
   "installerSha256": "0038732f097fd086d1997a2dad0376d909b16d791a3bd548497cc8edc56367fe",
-  "notes": "Cartões, botões e listas em vidro, sem contornos à volta."
+  "notes": "Mesma versão do telemóvel. O Flash do Windows já deixava de fora as pastas ocultas."
 }

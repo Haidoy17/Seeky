@@ -23,8 +23,12 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.93", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.95", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("flash", "Recentes sem ficheiros ocultos", "O Flash já não mostra nos Recentes o que está em pastas ocultas, como .Shared e .Statuses; ao pesquisar pelo nome continuam a aparecer", false, () -> FlashSettings.open(a));
+        panel.section("Da 5.94");
+        panel.action("flash", "Flash sem rectângulos", "Os resultados assentam directamente no vidro e saiu a moldura ténue que se via por dentro do painel", false, () -> FlashSettings.open(a));
+        panel.section("Da 5.93");
         panel.action("audio", "As músicas voltam a tocar", "Tocar numa música da lista volta a reproduzi-la; na 5.92 o botão ⋮ ficava com o toque da linha inteira", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
         panel.action("grid", "Sem rectângulos", "Menus, livros, pastas, ficheiros e Estudos assentam directamente no fundo; os botões são cápsulas de vidro sem contorno", false, () -> a.navigate("Explorar"));
         panel.action("folder", "Listas alinhadas", "Pastas e ficheiros começam no mesmo sítio e o visto, agora redondo, passou para o fim da linha", false, () -> a.navigate("Explorar"));

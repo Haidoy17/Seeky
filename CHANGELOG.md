@@ -1,5 +1,17 @@
 # Registo de alterações
 
+## 5.95.0 — 2026-12-26 (Android e Windows)
+
+- **Android: Recentes do Flash sem ficheiros ocultos.** Ficam de fora os que estão em pastas começadas por ponto (como
+  `.Shared` e `.Statuses`), também dentro de cada categoria. A pesquisa pelo nome continua a encontrá-los.
+- **Windows:** mesma versão; o índice do Flash já deixava de fora as pastas ocultas.
+
+## 5.94.0 — 2026-12-26 (Android e Windows)
+
+- **Android: Seeky Flash sem rectângulos.** Resultados em linhas soltas sobre o vidro, com o efeito do toque; «Passagem»
+  sem fundo de cor. Sai a elevação do painel: num fundo translúcido, a sombra aparecia como um segundo rectângulo.
+- **Windows: Flash.** Ícones e ⋮ dos resultados sem caixa e janela sem a moldura da cor do tema.
+
 ## 5.93.0 — 2026-12-26 (Android e Windows)
 
 - **Android: tocar numa música volta a reproduzi-la.** Regressão da 5.92: o ⋮ passou a ser focável e uma linha com um

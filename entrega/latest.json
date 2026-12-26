@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012000,
-  "versionName": "5.93.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.93.0.apk",
-  "sha256": "46c503029e069c77fac94a8ac8fde1dfebbb0f42b1dd0969ac8d52c8d726f782",
-  "bytes": 14171780,
-  "notes": "Tocar numa música volta a reproduzi-la; menus, livros, pastas, ficheiros e Estudos sem rectângulos, em vidro."
+  "versionCode": 5012200,
+  "versionName": "5.95.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.95.0.apk",
+  "sha256": "db2b1a78c140ef8ca7699802162eec59c5319404fa85d563780d7642040a86ae",
+  "bytes": 14172146,
+  "notes": "Os Recentes do Flash deixam de mostrar ficheiros de pastas ocultas."
 }

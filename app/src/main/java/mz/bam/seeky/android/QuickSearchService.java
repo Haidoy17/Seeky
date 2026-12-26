@@ -139,7 +139,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
             public void file(Catalog.Entry e,String what){collapse(()->{if(what.equals(FlashFiles.OPEN))launchApp(e);else FlashFiles.start(QuickSearchService.this,what,e);});}
             public void passage(){String q=input.getText().toString().trim();String typed=BibleReferences.lookup(q)!=null||BibleFinder.looksLikeWords(q)?q:"";collapse(()->{try{startActivity(PassageActivity.lookup(QuickSearchService.this,typed));}catch(Exception e){AppDiagnostics.record(QuickSearchService.this,"flash-lookup",e);}});}
         });
-        panelView=card;card.setElevation(dp(6));card.setCategory(quickCategory);card.setMode(prefs.getBoolean("flash_mode",true),false);input=card.input;status=card.status;results=card.results;
+        panelView=card;/* 5.94: sem elevação: a sombra via-se através do vidro como um segundo rectângulo */card.setCategory(quickCategory);card.setMode(prefs.getBoolean("flash_mode",true),false);input=card.input;status=card.status;results=card.results;
         int width=getResources().getDisplayMetrics().widthPixels,height=getResources().getDisplayMetrics().heightPixels;
         int available=Math.max(dp(120),height-dp(72));int panelHeight=Math.min(dp(500),(int)(available*.72f));card.compact(panelHeight<dp(PANEL_TIGHT));
         params=new WindowManager.LayoutParams(Math.min(width-dp(28),dp(400)),panelHeight,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL|WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,PixelFormat.TRANSLUCENT);
@@ -160,8 +160,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
         searches.submit(job->{
             LinkedHashMap<String,Catalog.Entry> matches=new LinkedHashMap<>();
             try {
-                List<Catalog.Entry> found=q.trim().isEmpty()?db.recent():flash?db.flash(q,category,token):db.query(q,category,false,false,0,30,0,0,"",token);
-                if(q.trim().isEmpty()&&(found.isEmpty()||!category.equals("Tudo")))found=db.query("",category,false,false,0,20,0,0,"",token);
+                List<Catalog.Entry> found=q.trim().isEmpty()?db.flashRecent(category,token):flash?db.flash(q,category,token):db.query(q,category,false,false,0,30,0,0,"",token);
                 for(Catalog.Entry e:found)if(category.equals("Tudo")||category.equals(e.category))matches.put(e.uri,e);
                 publish(request,matches,(flash?"Flash":"Catálogo")+" · "+matches.size()+" · "+(SystemClock.elapsedRealtime()-began)+" ms");
                 if(!flash&&!q.trim().isEmpty()&&StorageAccess.all(this)&&matches.size()<30){
@@ -193,7 +192,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
             if(copy.isEmpty()){if(results.getChildCount()==1&&results.getChildAt(0) instanceof TextView)return;results.removeAllViews();TextView empty=text(StorageAccess.all(this)?"Sem resultados. Experimente a pesquisa completa.":"Active o acesso geral no Seeky para pesquisar no armazenamento partilhado.",14,sub);empty.setPadding(0,dp(16),0,dp(12));results.addView(empty);return;}
             for(int i=0;i<copy.size();i++){
                 FileRowView row=results.getChildCount()>i&&results.getChildAt(i) instanceof FileRowView?(FileRowView)results.getChildAt(i):null;
-                if(row==null){if(results.getChildCount()>i)results.removeViewAt(i);row=new FileRowView(this,(entry,target)->{});row.dense=true;LinearLayout.LayoutParams item=new LinearLayout.LayoutParams(-1,-2);item.bottomMargin=dp(4);results.addView(row,i,item);}
+                if(row==null){if(results.getChildCount()>i)results.removeViewAt(i);row=new FileRowView(this,(entry,target)->{});row.dense=true;panelView.ripple(row);LinearLayout.LayoutParams item=new LinearLayout.LayoutParams(-1,-2);results.addView(row,i,item);}
                 row.bind(copy.get(i),fieldSurface,ink,sub,purple,true,input.getText().toString());final FileRowView target=row;panelView.row(row,()->collapse(()->launchApp(target.entry)));
                 if(changed&&i<4)Motion.enter(row,i*18);
             }

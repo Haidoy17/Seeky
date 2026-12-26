@@ -1,3 +1,12 @@
+## Seeky 5.95.0
+
+- Android: os Recentes do Seeky Flash deixam de mostrar ficheiros de pastas ocultas.
+- Windows: mesma versão, sem alterações no Flash.
+
+## Seeky 5.94.0
+
+- Android e Windows: Seeky Flash sem rectângulos à volta dos resultados.
+
 ## Seeky 5.93.0
 
 - Android: tocar numa música da lista volta a reproduzi-la (falhava na 5.92), e menus, livros, pastas, ficheiros e Estudos deixam de ter rectângulos à volta.
