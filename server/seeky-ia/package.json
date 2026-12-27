@@ -1,0 +1,8 @@
+{
+  "name": "seeky-ia",
+  "private": true,
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": { "bindings": { "PAINEL_SENHA": { "description": "Palavra-passe do painel onde vai colar as chaves. Invente uma com pelo menos 12 caracteres e guarde-a." } } }
+}
