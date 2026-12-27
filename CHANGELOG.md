@@ -1,5 +1,12 @@
 # Registo de alterações
 
+## Serviço Seeky IA — 2026-12-27 (servidor, sem nova versão das aplicações)
+
+- **Painel com 9 espaços para chaves do Gemini** em `/painel`, com palavra-passe. Cada chave é testada antes de ser guardada.
+- Os pedidos são repartidos pelas chaves; uma chave sem quota descansa e a seguinte responde.
+- Publicação por botão no Cloudflare. As contagens passam do KV (1000 gravações por dia no plano gratuito, três por
+  pedido) para um Durable Object, com uma gravação por pedido.
+
 ## 5.95.0 — 2026-12-26 (Android e Windows)
 
 - **Android: Recentes do Flash sem ficheiros ocultos.** Ficam de fora os que estão em pastas começadas por ponto (como

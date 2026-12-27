@@ -3,3 +3,10 @@ Windows · pull_request · completed · success · https://github.com/Haidoy17/S
 Android · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51929082936
 Windows · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51929082914
 commit 2187f6a2b7ab4ae83949df9e2daeba2b9fe6ca12
+
+Com o instalador 5.95.0:
+Android · pull_request · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51949077122
+Windows · pull_request · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51949077093
+Windows · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51949065348
+Android · push · completed · success · https://github.com/Haidoy17/Seeky/actions/runs/51949065310
+commit 839f274337598579b8e49e2a9523ca59ed69aba7
