@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012800,
-  "versionName": "5.101.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.101.0.apk",
-  "sha256": "17c06bb2ecc53a4e750ee1b2adda9ce129f60165dc1032feb037de165b13484b",
+  "versionCode": 5012900,
+  "versionName": "5.102.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.102.0.apk",
+  "sha256": "79134dd24adbd3f90cc08a5357c137d2a7bd4db760f5a1cdb881243afe3b8456",
   "bytes": 14214742,
-  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
+  "notes": "Nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico, e o texto do versículo fica direito, para se distinguirem melhor."
 }
