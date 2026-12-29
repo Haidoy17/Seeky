@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012700,
-  "versionName": "5.100.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.100.0.apk",
-  "sha256": "9c0551c1531e77a1579002406c287094bc4fe0b32e71f2fd6d3c60e1c7fb793e",
-  "bytes": 14202454,
-  "notes": "Encontre versículos por qualquer trecho, curto ou comprido, mesmo com erros; e o menu das passagens ficou alinhado e mais claro."
+  "versionCode": 5012800,
+  "versionName": "5.101.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.101.0.apk",
+  "sha256": "17c06bb2ecc53a4e750ee1b2adda9ce129f60165dc1032feb037de165b13484b",
+  "bytes": 14214742,
+  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
 }

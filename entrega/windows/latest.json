@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012700,
-  "versionName": "5.100.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.100.0-app.zip",
-  "sha256": "6d8fab6f0b70ae737fdcb9a09508d00a41b45fdc9e92396d0ab1e8035cbad17e",
-  "bytes": 9611944,
+  "versionCode": 5012800,
+  "versionName": "5.101.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.101.0-app.zip",
+  "sha256": "b8648edb0da04431eed12f76250b514749fb9094cf4aed345216a445c1a6015b",
+  "bytes": 9613390,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Encontre versículos por qualquer trecho, curto ou comprido, mesmo com erros; e o menu das passagens ficou alinhado e mais claro."
+  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
 }
