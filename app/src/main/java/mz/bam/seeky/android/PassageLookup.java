@@ -164,11 +164,12 @@ final class PassageLookup {
         dialog.refit();
     }
     /** The part of the text around the first words found, with all of them in bold. */
-    CharSequence marked(String text, String typed) {
+    CharSequence marked(String text, String typed) { return marked(text, typed, p, 220); }
+    static CharSequence marked(String text, String typed, AppPalette p, int room) {
         List<int[]> marks = BibleFinder.marks(text, typed); int from = 0, to = text.length();
-        if (text.length() > 220) {
-            int first = marks.isEmpty() ? 0 : marks.get(0)[0]; if (first > 90) { from = text.indexOf(' ', first - 50) + 1; if (from > first) from = first; }
-            to = Math.min(text.length(), from + 210); if (to < text.length()) { int space = text.lastIndexOf(' ', to); if (space > from + 100) to = space; }
+        if (text.length() > room) {
+            int first = marks.isEmpty() ? 0 : marks.get(0)[0]; if (first > room * 2 / 5) { from = text.indexOf(' ', first - 50) + 1; if (from > first) from = first; }
+            to = Math.min(text.length(), from + room - 10); if (to < text.length()) { int space = text.lastIndexOf(' ', to); if (space > from + room / 2) to = space; }
         }
         SpannableStringBuilder s = new SpannableStringBuilder(from > 0 ? "…" : ""); int shift = s.length() - from; s.append(text, from, to); if (to < text.length()) s.append('…');
         int covered = 0; for (int[] m : marks) covered += m[1] - m[0]; if (covered > 0.75 * text.length()) return s; // it is all there: marking everything marks nothing

@@ -5,7 +5,7 @@ import android.app.*;import android.content.*;import android.content.pm.ServiceI
 public final class MediaPlaybackService extends Service {
  static final String OPEN="seeky.media.OPEN",PLAY="seeky.media.PLAY",PAUSE="seeky.media.PAUSE",STOP="seeky.media.STOP",BACK="seeky.media.BACK",NEXT="seeky.media.NEXT",TRACK_NEXT="seeky.media.TRACK_NEXT",TRACK_PREV="seeky.media.TRACK_PREV",QUEUE="seeky.media.QUEUE";
  static final int ID=93;final Binder binder=new LocalBinder();final Handler main=new Handler(Looper.getMainLooper());
- MediaPlayer player;MediaSession session;AudioManager audio;AudioFocusRequest focus;Uri uri;String title="Seeky",error="";boolean ready,playing,foreground,repeat,completed;float speed=1;Surface surface;boolean resumeAfterFocus;volatile int serial;String artist="";
+ MediaPlayer player;MediaSession session;AudioManager audio;AudioFocusRequest focus;Uri uri;String title="Seeky",error="";boolean ready,playing,foreground,repeat,completed;float speed=1;Surface surface;boolean resumeAfterFocus;volatile int serial;int sound;String artist="";
  public final class LocalBinder extends Binder {MediaPlaybackService service(){return MediaPlaybackService.this;}}
  public IBinder onBind(Intent i){return binder;}
  final BroadcastReceiver noisy=new BroadcastReceiver(){public void onReceive(Context c,Intent i){pause();}};
@@ -16,6 +16,8 @@ public final class MediaPlaybackService extends Service {
   if(!"file".equals(value.getScheme())&&!"content".equals(value.getScheme()))throw new IllegalArgumentException("Localização inválida.");
   if("file".equals(value.getScheme())&&!StorageAccess.allowed(this,new File(value.getPath())))throw new SecurityException("Ficheiro sem acesso autorizado.");
   releasePlayer();uri=value;title=name==null?"Seeky":name;error="";speed=1;serial++;player=new MediaPlayer();MediaPlayer p=player;
+  /* 5.101: a mesma sessão de áudio em todas as faixas: o equalizador fica ligado e não há corte ao mudar de música */
+  if(sound==0)sound=audio.generateAudioSessionId();if(sound>0)p.setAudioSessionId(sound);
   p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());p.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);p.setDataSource(this,uri);if(surface!=null&&surface.isValid())p.setSurface(surface);
   p.setOnPreparedListener(v->{if(player!=v)return;ready=true;completed=false;try{AudioEffects.attach(this,v.getAudioSessionId());}catch(Throwable e){AppDiagnostics.record(this,"audio-effects",e);}MediaLibrary.played(this,uri.toString());metadata();seek(getSharedPreferences("seeky",0).getInt("reader_audio_"+uri,0));play();main.removeCallbacks(save);main.postDelayed(save,1000);});
   p.setOnCompletionListener(v->{if(player!=v)return;if(uri!=null&&SleepTimer.boundary(this,uri.toString(),0)){playing=false;return;}if(repeat||MediaQueue.repeat==MediaQueue.REPEAT_ONE){seek(0);play();}else{MediaQueue.load(this);MediaQueue.Item n=MediaQueue.size()>1||MediaQueue.repeat==MediaQueue.REPEAT_ALL?MediaQueue.next(this,false):null;if(n!=null){completed=true;persist(true);openItem(n);}else{playing=false;completed=true;persist(true);audio.abandonAudioFocusRequest(focus);publish();}}});
@@ -55,7 +57,8 @@ public final class MediaPlaybackService extends Service {
  void failure(Exception e){AppDiagnostics.record(this,"media-playback",e);error=e.getMessage()==null?"Não foi possível reproduzir.":e.getMessage();releasePlayer();if(audio!=null)audio.abandonAudioFocusRequest(focus);publish();}
  final Runnable sleepStop=()->{if(uri==null||!ready||!playing)return;long end=SleepTimer.prefs(this).getLong("media_end",0);if(SleepTimer.prefs(this).getInt("mode",0)==2&&SleepTimer.prefs(this).getString("uri","").equals(uri.toString())&&end>0){if(position()>=end-20)SleepTimer.fire(this);else scheduleSleep();}};
  void scheduleSleep(){main.removeCallbacks(sleepStop);if(!ready||!playing||uri==null)return;android.content.SharedPreferences p=SleepTimer.prefs(this);long end=p.getLong("media_end",0);if(p.getInt("mode",0)==2&&p.getString("uri","").equals(uri.toString())&&end>0)main.postDelayed(sleepStop,Math.max(1,(long)((end-position())/Math.max(.5f,speed))));}
- void releasePlayer(){main.removeCallbacks(sleepStop);try{AudioEffects.release();}catch(Throwable ignored){}persist(false);main.removeCallbacks(save);ready=false;playing=false;if(player!=null){try{player.setSurface(null);player.release();}catch(Exception ignored){}player=null;}}
- void stopPlayback(){releasePlayer();audio.abandonAudioFocusRequest(focus);stopForeground(STOP_FOREGROUND_REMOVE);foreground=false;stopSelf();}
- public void onDestroy(){SleepTimer.unwatch(this);releasePlayer();try{unregisterReceiver(noisy);}catch(Exception ignored){}audio.abandonAudioFocusRequest(focus);if(session!=null){session.setActive(false);session.release();}super.onDestroy();}
+ void releasePlayer(){main.removeCallbacks(sleepStop);if(sound<=0)silence();persist(false);main.removeCallbacks(save);ready=false;playing=false;if(player!=null){try{player.setSurface(null);player.release();}catch(Exception ignored){}player=null;}}
+ void silence(){try{AudioEffects.release();}catch(Throwable ignored){}}
+ void stopPlayback(){releasePlayer();silence();audio.abandonAudioFocusRequest(focus);stopForeground(STOP_FOREGROUND_REMOVE);foreground=false;stopSelf();}
+ public void onDestroy(){SleepTimer.unwatch(this);releasePlayer();silence();try{unregisterReceiver(noisy);}catch(Exception ignored){}audio.abandonAudioFocusRequest(focus);if(session!=null){session.setActive(false);session.release();}super.onDestroy();}
 }

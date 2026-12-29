@@ -137,7 +137,7 @@ AppLock.touch();transitioning=true;Motion.leave(window,()->{if(dead)return;trans
             public void mode(boolean flash){chooseMode(flash);}public void category(String category){chooseCategory(category);}
             public void folders(){directMode=true;panelView.setMode(false,true);search(input.getText().toString());}
             public void file(Catalog.Entry e,String what){collapse(()->{if(what.equals(FlashFiles.OPEN))launchApp(e);else FlashFiles.start(QuickSearchService.this,what,e);});}
-            public void passage(){String q=input.getText().toString().trim();String typed=BibleReferences.lookup(q)!=null||BibleFinder.looksLikeWords(q)?q:"";collapse(()->{try{startActivity(PassageActivity.lookup(QuickSearchService.this,typed));}catch(Exception e){AppDiagnostics.record(QuickSearchService.this,"flash-lookup",e);}});}
+            public void passage(){String typed=FlashPassages.typed(input.getText().toString());collapse(()->{try{startActivity(PassageActivity.lookup(QuickSearchService.this,typed));}catch(Exception e){AppDiagnostics.record(QuickSearchService.this,"flash-lookup",e);}});}
         });
         panelView=card;/* 5.94: sem elevação: a sombra via-se através do vidro como um segundo rectângulo */card.setCategory(quickCategory);card.setMode(prefs.getBoolean("flash_mode",true),false);input=card.input;status=card.status;results=card.results;
         int width=getResources().getDisplayMetrics().widthPixels,height=getResources().getDisplayMetrics().heightPixels;

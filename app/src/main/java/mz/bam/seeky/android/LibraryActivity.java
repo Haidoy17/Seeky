@@ -59,7 +59,9 @@ public final class LibraryActivity extends Activity {
     List<MediaLibrary.Track> visible = new ArrayList<>();
     LinearLayout tabs, mini;
     TextView title, summary, miniTitle, miniSub;
-    Icons miniPlay;
+    Icons miniPlay, miniIcon;
+    ImageView miniArt;
+    ProgressBar miniLine;
     EditText search;
     TrackList list;
     View locate;
@@ -234,12 +236,29 @@ public final class LibraryActivity extends Activity {
         stage.addView(busy, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        miniLine = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        miniLine.setMax(1000);
+        miniLine.setProgressDrawable(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{new android.graphics.drawable.ColorDrawable(p.line), new android.graphics.drawable.ClipDrawable(new android.graphics.drawable.ColorDrawable(p.accent), Gravity.START, android.graphics.drawable.ClipDrawable.HORIZONTAL)}) {{ setId(1, android.R.id.progress); }});
+        miniLine.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        miniLine.setVisibility(View.GONE);
+        root.addView(miniLine, new LinearLayout.LayoutParams(-1, dp(2)));
         mini = new LinearLayout(this);
         mini.setGravity(Gravity.CENTER_VERTICAL);
         mini.setPadding(dp(14), dp(8), dp(8), dp(8));
         mini.setBackgroundColor(p.bg);
+        /* 5.101: a capa do que está a tocar */
+        FrameLayout cover = new FrameLayout(this);
+        cover.setBackground(round(p.tint, 10));
+        cover.setClipToOutline(true);
+        miniIcon = new Icons(this, video() ? "video" : "audio", p.accent);
+        cover.addView(miniIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        miniArt = new ImageView(this);
+        miniArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.addView(miniArt, new FrameLayout.LayoutParams(-1, -1));
+        mini.addView(cover, new LinearLayout.LayoutParams(dp(44), dp(44)));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(11), 0, dp(6), 0);
         miniTitle = label("", 14, p.ink, true);
         miniTitle.setSingleLine();
         miniTitle.setEllipsize(TextUtils.TruncateAt.END);
@@ -387,7 +406,7 @@ public final class LibraryActivity extends Activity {
                 counted.clear();
                 counted.addAll(plays);
                 visible = shown;
-                summary.setText(text);
+                summary.setText(twoLines(text));
                 title.setText(title2 != null ? AppLanguage.text(this, title2) : groupValue != null ? groupName(groupColumn, groupValue) : AppLanguage.text(this, video() ? "Vídeos" : "Música"));
                 adapter.notifyDataSetChanged();
                 if (!shownUri.equals(inLibrary)) findPlaying();
@@ -400,6 +419,17 @@ public final class LibraryActivity extends Activity {
                 if (shown.isEmpty() && sp == null && gv == null && (t.equals("Início") || t.equals(tabNames()[1]))) showEmpty();
             });
         });
+    }
+
+    /** 5.101: «95 faixas» e a duração por baixo; numa só linha, a duração partia-se a meio. */
+    CharSequence twoLines(String text) {
+        int cut = text == null ? -1 : text.indexOf(" · ");
+        if (cut < 0) return text;
+        android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder(text.substring(0, cut));
+        s.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, cut, 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(p.ink), 0, cut, 0);
+        s.setSpan(new android.text.style.RelativeSizeSpan(1.12f), 0, cut, 0);
+        return s.append('\n').append(text.substring(cut + 3).replace(' ', '\u00a0'));
     }
 
     void section(List<Object> out, Map<Object, List<MediaLibrary.Track>> owners, String title, List<MediaLibrary.Track> list, Runnable all, String empty) {
@@ -657,8 +687,12 @@ public final class LibraryActivity extends Activity {
 
     void refreshMini() {
         MediaPlaybackService s = service;
-        if (s == null || s.uri == null) { mini.setVisibility(View.GONE); return; }
+        if (s == null || s.uri == null) { mini.setVisibility(View.GONE); miniLine.setVisibility(View.GONE); return; }
         mini.setVisibility(View.VISIBLE);
+        miniLine.setVisibility(View.VISIBLE);
+        int length = s.duration();
+        miniLine.setProgress(length <= 0 ? 0 : (int) (1000L * s.position() / length));
+        if (!s.uri.toString().equals(miniArt.getTag())) loadArt(miniArt, miniIcon, s.uri.toString(), MediaNotice.video(s.title, null) ? "video" : "audio");
         miniTitle.setText(MediaActivity.clean(s.title));
         miniSub.setText(s.artist.isEmpty() ? AppLanguage.text(this, s.playing ? "A reproduzir" : "Pausado") : s.artist);
         miniPlay.setSymbol(s.playing ? "pausefill" : "playfill", p.onAccent);
@@ -670,8 +704,8 @@ public final class LibraryActivity extends Activity {
     // ---- ir para a que está a tocar ----
 
     /** Botão redondo que flutua ao centro, longe das capas e dos ⋮. */
-    static View locateButton(Context c, Runnable run) {
-        AppPalette look = AppPalette.of(c);
+    static View locateButton(Context c, Runnable run) { return locateButton(c, AppPalette.of(c), run); }
+    static View locateButton(Context c, AppPalette look, Runnable run) {
         float d = c.getResources().getDisplayMetrics().density;
         FrameLayout b = new FrameLayout(c);
         GradientDrawable g = new GradientDrawable();
@@ -800,16 +834,20 @@ public final class LibraryActivity extends Activity {
         return row;
     }
 
+    /** Nomes que cabem inteiros nos quatro botões. */
+    static final String[] SHORT = {"Hoje", "Semana", "Mês", "Sempre"};
+
     View periods() {
         LinearLayout row = new LinearLayout(this);
         row.setPadding(dp(14), dp(2), dp(14), dp(6));
         for (int i = 0; i < MediaLibrary.PERIODS.length; i++) {
             final int k = i;
             boolean on = i == period;
-            TextView t = label(MediaLibrary.PERIODS[i], 12, on ? p.onAccent : p.ink, true);
+            TextView t = label(SHORT[i], 12, on ? p.onAccent : p.ink, true);
             t.setGravity(Gravity.CENTER);
             t.setPadding(dp(4), dp(7), dp(4), dp(7));
             t.setMaxLines(1);
+            t.setContentDescription(AppLanguage.text(this, MediaLibrary.PERIODS[i]));
             t.setBackground(round(on ? p.accent : p.tint, 14));
             t.setOnClickListener(v -> { period = k; load(); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);

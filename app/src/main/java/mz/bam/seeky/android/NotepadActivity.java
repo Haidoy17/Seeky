@@ -321,6 +321,9 @@ public final class NotepadActivity extends Activity {
         // polish: lines joined with " · " and the task boxes left out (they showed as ☐ ☑ in the list)
         String p = NotepadText.plain(n.body.replaceAll("!\\[[^\\]]*\\]\\(note-img:[^)]*\\)", "")).replaceAll("(?m)^[☐☑]\\s*", "").replaceAll("\\s*\\n+\\s*", " · ").replaceAll("\\s+", " ").trim();
         String t = n.shownTitle(); if (n.title.trim().isEmpty() && p.startsWith(t)) p = p.substring(t.length()).replaceFirst("^\\s*·\\s*", "").trim();
+        int[] table = p.isEmpty() ? NotepadText.tableSize(n.body) : null;
+        /* 5.101: uma tabela ainda por preencher diz o que é, em vez de mostrar barras */
+        if (table != null) return tr("Tabela") + " · " + UiRows.count(this, table[0], "linha", "linhas") + " × " + UiRows.count(this, table[1], "coluna", "colunas");
         return p;
     }
     /** Small icons for what a note holds: tasks done/total, passages, pictures, recordings, reminder, lock. */

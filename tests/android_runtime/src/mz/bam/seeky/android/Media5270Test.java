@@ -175,7 +175,7 @@ public class Media5270Test {
         a.list.layout(0, 0, 360, 1400);
         View root = ((ViewGroup) a.findViewById(android.R.id.content)).getChildAt(0);
         String labels = BooksToolsTest.labels(root);
-        for (String s : new String[]{"Adicionadas recentemente", "Mais ouvidas", "Hoje", "Esta semana", "Este mês", "Sempre", "Ouvidas recentemente"}) assertTrue(s, labels.contains(s));
+        for (String s : new String[]{"Adicionadas recentemente", "Mais ouvidas", "Hoje", "Semana", "Mês", "Sempre", "Ouvidas recentemente"}) assertTrue(s, labels.contains(s));
         capture(root, "inicio-musica");
         a.period = MediaLibrary.MONTH;
         a.special = "top";

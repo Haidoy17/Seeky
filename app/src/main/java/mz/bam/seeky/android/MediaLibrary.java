@@ -55,7 +55,7 @@ final class MediaLibrary extends SQLiteOpenHelper {
 
         String subtitle() {
             String a = artist.isEmpty() ? "" : artist, b = album.isEmpty() ? "" : album;
-            return a.isEmpty() ? b : b.isEmpty() ? a : a + " · " + b;
+            return a.isEmpty() ? b : b.isEmpty() || b.equalsIgnoreCase(a) ? a : a + " · " + b;
         }
 
         MediaQueue.Item item() { return new MediaQueue.Item(uri, title, artist, album, duration); }

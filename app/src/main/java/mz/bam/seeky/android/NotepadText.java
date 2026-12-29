@@ -11,7 +11,7 @@ final class NotepadText {
     /** Title shown in lists: the title field, or the first non-empty line. */
     static String title(String title, String body) {
         if (title != null && !title.trim().isEmpty()) return title.trim();
-        if (body != null) for (String line : body.split("\n")) { String t = strip(line).trim(); if (!t.isEmpty()) return t.length() > 80 ? t.substring(0, 80).trim() + "…" : t; }
+        if (body != null) for (String line : body.split("\n")) { String t = (tableRow(line) ? rowText(line) : strip(line)).trim(); if (!t.isEmpty()) return t.length() > 80 ? t.substring(0, 80).trim() + "…" : t; }
         return "Nota sem título";
     }
     /** A line without its marks ("# ", "- ", "[x] ", "**"…). */
@@ -22,6 +22,8 @@ final class NotepadText {
         if (body == null) return "";
         StringBuilder b = new StringBuilder();
         for (String line : body.split("\n", -1)) {
+            /* 5.101: uma tabela lê-se pelo que está escrito nas células, sem barras nem traços */
+            if (tableRow(line)) { if (!tableRule(line)) b.append(rowText(line)).append('\n'); continue; }
             String t = line.trim(), prefix = t.matches("^\\[[xX]\\]\\s.*") ? "☑ " : t.matches("^\\[ \\]\\s.*") ? "☐ " : t.matches("^[-•*]\\s.*") ? "• " : "";
             b.append(prefix).append(strip(line).trim()).append('\n');
         }
@@ -128,6 +130,22 @@ final class NotepadText {
     /** 5.90 · Tabelas: linha "| a | b |". */
     static boolean tableRow(String line) { String t = line.trim(); return t.length() > 1 && t.startsWith("|") && t.endsWith("|"); }
     static boolean tableRule(String line) { String t = line.trim(); return tableRow(t) && t.contains("-") && t.replaceAll("[|\\-:\\s]", "").isEmpty(); }
+    /** 5.101: as células escritas de uma linha de tabela, separadas por um ponto; vazio se não há nada escrito. */
+    static String rowText(String line) {
+        if (tableRule(line)) return "";
+        StringBuilder b = new StringBuilder();
+        for (String c : cells(line)) { String v = strip(c).trim(); if (v.isEmpty()) continue; if (b.length() > 0) b.append(" · "); b.append(v); }
+        return b.toString();
+    }
+    /** 5.101: {linhas, colunas} da primeira tabela do texto, ou null. */
+    static int[] tableSize(String body) {
+        int at = 0;
+        if (body != null) for (String line : body.split("\n", -1)) {
+            if (tableRow(line) && !tableRule(line)) { java.util.List<java.util.List<String>> rows = cells(body, tableAt(body, at)); int cols = 0; for (java.util.List<String> r : rows) cols = Math.max(cols, r.size()); return new int[]{rows.size(), cols}; }
+            at += line.length() + 1;
+        }
+        return null;
+    }
     /** {início, fim} da tabela que contém esta posição do texto, ou null. */
     static int[] tableAt(String body, int offset) {
         int start = lineStart(body, offset), end = body.indexOf('\n', start); if (end < 0) end = body.length();
