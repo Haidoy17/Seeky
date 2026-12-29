@@ -42,8 +42,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.99", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.100", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("search", "Encontrar versículos por qualquer trecho", "Uma palavra, um bocado do versículo ou vários versículos seguidos, mesmo com erros ou por outra tradução; as palavras encontradas ficam marcadas", false, () -> PassageLookup.show(a, "", null));
+        panel.action("book", "Menu das passagens arrumado", "Letras alinhadas, trechos compridos visíveis enquanto escreve e um toque para voltar aos resultados", false, () -> PassageLookup.show(a, "", null));
+        panel.section("Da 5.99");
         panel.action("note", "Bloco de notas em vidro líquido", "Pastas e filtros à vista por cima das notas, fotografia ao lado do texto e barra do que falta nas tarefas", false, () -> NotepadActivity.open(a));
         panel.action("contents", "Índice da nota", "Numa nota com títulos, toque em Índice para ir directamente a cada um", false, () -> NotepadActivity.open(a));
         panel.action("calendar", "Estudo bíblico em vidro líquido", "Cartões, botões e temas em vidro sobre a cor do tema", false, () -> BibleStudyActivity.open(a));

@@ -1,3 +1,8 @@
+## Seeky 5.100.0
+
+- Android e Windows: encontrar versículos por qualquer trecho, curto ou comprido, mesmo com erros ou por outra tradução.
+- Android: menu das passagens alinhado, com as palavras encontradas marcadas e um toque para voltar aos resultados.
+
 ## Seeky 5.99.0
 
 - Android: bloco de notas e estudo bíblico em vidro líquido, com pastas à vista, fotografia ao lado do texto e índice da nota.

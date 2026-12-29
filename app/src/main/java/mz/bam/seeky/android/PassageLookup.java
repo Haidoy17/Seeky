@@ -21,19 +21,24 @@ import org.json.JSONArray;
  * 5.82 · Consultar passagem, for the service: type "Jo 3:16", "Sl 23" or a few words and the passage shows at once,
  * from the Bible imported on the phone (no internet). From the Seeky, the Flash bubble or a note. When a note is
  * being written it can go straight into it ("Guardar na nota «…»"); closing without saving asks first.
+ * 5.100: qualquer trecho serve, de uma palavra a vários versículos; os resultados mostram as palavras encontradas, e
+ * voltar de uma passagem para a lista é um toque.
  * Everything else is one touch away: copy, share, whole chapter, versions, listen, memorise, keep, new note.
  */
 final class PassageLookup {
     static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "seeky-consulta"); t.setDaemon(true); return t; });
+    /** The words of the whole Bible are indexed here, so that a typed reference never waits for them. */
+    static final ExecutorService SEARCH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "seeky-trechos"); t.setDaemon(true); return t; });
+    static final int FIRST = 6, MOST = 30;
     static final String RECENT = "lookup_recent";
 
     final Activity a; final AppPalette p; final Runnable onClosed;
     /** Set when the lookup belongs to an open note (its "Passagem" button): the passage goes in at the cursor. */
     final NotepadActivity host;
-    UiDialog dialog; EditText input; TextView noteLine, title, meta, body, empty; LinearLayout recents, hits, versions, actions, result; Button toNote;
+    UiDialog dialog; EditText input; TextView title, meta, body, empty; View back; LinearLayout noteLine, recents, hits, versions, actions, result; Button toNote;
     NotepadActivity.InUse note;
     BibleReferences.Reference ref; String text = "", version = ""; long source; List<StudyStore.Row> sources = new ArrayList<>();
-    boolean savedToNote, closing; int serial;
+    boolean savedToNote, closing; volatile int serial;
 
     PassageLookup(Activity a, NotepadActivity host, Runnable onClosed) { this.a = a; this.host = host; this.onClosed = onClosed; p = AppPalette.of(a); source = a.getSharedPreferences(BibleLinks.PREFS, 0).getLong("bible_quick_source", -1); }
     static void show(Activity a, String typed, Runnable onClosed) { new PassageLookup(a, null, onClosed).open(typed); }
@@ -47,30 +52,36 @@ final class PassageLookup {
         note = host != null && host.note != null ? new NotepadActivity.InUse(host.note.id, host.currentTitle()) : NotepadActivity.inUse(a);
         LinearLayout root = new LinearLayout(a); root.setOrientation(LinearLayout.VERTICAL);
         // the note the passage can go into
-        noteLine = label("", 13, p.accent, true); noteLine.setCompoundDrawablePadding(dp(6)); noteLine.setPadding(dp(16), dp(9), dp(16), dp(9)); noteLine.setBackground(round((p.accent & 0xffffff) | 0x1f000000, 12));
-        if (note != null) { noteLine.setText(tr("Nota em uso") + ": " + (note.title.isEmpty() ? tr("Sem título") : note.title)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = dp(10); root.addView(noteLine, lp); }
+        if (note != null) {
+            noteLine = new LinearLayout(a); noteLine.setGravity(Gravity.CENTER_VERTICAL); noteLine.setPadding(dp(12), 0, dp(14), 0); noteLine.setBackground(round((p.accent & 0xffffff) | 0x1f000000, 17));
+            noteLine.addView(new Icons(a, "note", p.accent), new LinearLayout.LayoutParams(dp(17), dp(17)));
+            TextView name = label(tr("Nota em uso") + ": " + (note.title.isEmpty() ? tr("Sem título") : note.title), 13.5f, p.accent, true); name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END); name.setPadding(dp(8), 0, 0, 0); noteLine.addView(name);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(34)); lp.bottomMargin = dp(12); root.addView(noteLine, lp);
+        }
         // the field
-        LinearLayout field = new LinearLayout(a); field.setGravity(Gravity.CENTER_VERTICAL); field.setBackground(round(p.tint, 16)); field.setPadding(dp(12), 0, dp(4), 0);
+        LinearLayout field = new LinearLayout(a); field.setGravity(Gravity.CENTER_VERTICAL); field.setBackground(new GlassDrawable(a, false, false, 24).well(a)); field.setPadding(dp(16), 0, dp(4), 0); field.setMinimumHeight(dp(54));
         field.addView(new Icons(a, "search", p.accent), new LinearLayout.LayoutParams(dp(20), dp(20)));
-        input = new EditText(a); input.setHint(tr("Jo 3:16 · Sl 23 · Rm 8:28-39 · ou um trecho")); input.setSingleLine(true); input.setTextSize(17); input.setTextColor(p.ink); input.setHintTextColor(p.muted); input.setBackground(null); input.setPadding(dp(10), 0, dp(4), 0);
+        input = new EditText(a); input.setHint(tr("Jo 3:16 ou um trecho")); input.setTextSize(17); input.setTextColor(p.ink); input.setHintTextColor(p.muted); input.setBackground(null); input.setPadding(dp(10), 0, dp(4), 0);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH); input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        field.addView(input, new LinearLayout.LayoutParams(0, dp(54), 1));
+        input.setHorizontallyScrolling(false); input.setMaxLines(4); // a long snippet wraps instead of running out of sight; the key stays "search"
+        field.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         FrameLayout clear = new FrameLayout(a); clear.addView(new Icons(a, "close", p.muted), new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)); clear.setContentDescription(tr("Limpar")); clear.setOnClickListener(v -> input.setText("")); Motion.touch(clear);
         field.addView(clear, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        root.addView(field, new LinearLayout.LayoutParams(-1, dp(54)));
+        root.addView(field, new LinearLayout.LayoutParams(-1, -2));
         // recent lookups and saved passages (while nothing is typed)
         recents = new LinearLayout(a); recents.setGravity(Gravity.CENTER_VERTICAL);
         HorizontalScrollView rs = PlusUi.fade(new HorizontalScrollView(a)); rs.addView(recents); LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.topMargin = dp(10); root.addView(rs, rp);
-        empty = label(tr("Escreva o livro, o capítulo e os versículos (Jo 3:16, Salmo 23, 1 Co 13:4-7) ou umas palavras do versículo. Funciona sem internet, com a Bíblia importada."), 13.5f, p.muted, false); empty.setPadding(dp(2), dp(12), dp(2), dp(4)); root.addView(empty);
+        empty = label(tr("Escreva a passagem (Jo 3:16, Salmo 23, 1 Co 13:4-7) ou o que se lembra dela: uma palavra, um bocado do versículo ou vários versículos seguidos. Não faz mal se faltarem acentos ou houver um erro."), 14, p.muted, false); empty.setLineSpacing(dp(2), 1.05f); empty.setPadding(dp(4), dp(14), dp(4), dp(2)); root.addView(empty);
         hits = new LinearLayout(a); hits.setOrientation(LinearLayout.VERTICAL); root.addView(hits, new LinearLayout.LayoutParams(-1, -2));
         // the passage
         result = new LinearLayout(a); result.setOrientation(LinearLayout.VERTICAL); result.setVisibility(View.GONE);
+        LinearLayout top = new LinearLayout(a); back = chip(top, "back", "Voltar aos resultados", false, this::toHits); LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(-2, -2); kp.topMargin = dp(12); result.addView(top, kp);
         title = label("", 20, p.ink, true); ThemeStyle.title(title, 20); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2); tp.topMargin = dp(14); result.addView(title, tp);
-        meta = label("", 13, p.muted, false); result.addView(meta);
+        meta = label("", 13.5f, p.muted, false); result.addView(meta);
         versions = new LinearLayout(a); versions.setGravity(Gravity.CENTER_VERTICAL); HorizontalScrollView vs = PlusUi.fade(new HorizontalScrollView(a)); vs.addView(versions); LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(-1, -2); vp.topMargin = dp(8); result.addView(vs, vp);
-        body = label("", a.getSharedPreferences(BibleLinks.PREFS, 0).getFloat("bible_quick_size", 17), p.ink, false); body.setLineSpacing(dp(4), 1.12f); body.setTextIsSelectable(true); body.setPadding(dp(14), dp(12), dp(14), dp(12)); body.setBackground(round(p.tint, 16));
+        body = label("", a.getSharedPreferences(BibleLinks.PREFS, 0).getFloat("bible_quick_size", 17), p.ink, false); body.setLineSpacing(dp(4), 1.12f); body.setTextIsSelectable(true); body.setPadding(dp(16), dp(14), dp(16), dp(14)); body.setBackground(new GlassDrawable(a, false, false, 20));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.topMargin = dp(10); result.addView(body, bp);
-        toNote = new Button(a); toNote.setAllCaps(false); toNote.setTextSize(15); toNote.setTypeface(ThemeStyle.BOLD); toNote.setTextColor(p.onAccent); toNote.setBackground(round(p.accent, 16)); toNote.setMinHeight(dp(50));
+        toNote = new Button(a); toNote.setAllCaps(false); toNote.setTextSize(15); toNote.setTypeface(ThemeStyle.BOLD); toNote.setTextColor(p.onAccent); toNote.setStateListAnimator(null); toNote.setBackground(GlassDrawable.tinted(a, p.accent, -1)); toNote.setMinHeight(dp(50));
         toNote.setOnClickListener(v -> saveToNote(null)); Motion.touch(toNote);
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2); np.topMargin = dp(12); result.addView(toNote, np);
         actions = new LinearLayout(a); actions.setGravity(Gravity.CENTER_VERTICAL); HorizontalScrollView as = PlusUi.fade(new HorizontalScrollView(a)); as.addView(actions); LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2); ap.topMargin = dp(10); result.addView(as, ap);
@@ -85,16 +96,18 @@ final class PassageLookup {
         });
         input.setOnEditorActionListener((v, id, e) -> { PlusUi.MAIN.removeCallbacks(later); lookup(); hideKeyboard(); return true; });
         clear.setVisibility(View.INVISIBLE);
+        Context app = a.getApplicationContext(); SEARCH.execute(() -> { try { BibleFind.finder(app); } catch (Exception ignored) {} }); // ready by the time the first words are typed
         dialog.show();
         // the dialog gives every text box its own frame; this one already sits in the rounded field
-        input.setBackground(null); input.setMinHeight(0); input.setTextSize(17); input.setPadding(dp(10), 0, dp(4), 0); input.setOnFocusChangeListener(null);
+        input.setBackground(null); input.setMinHeight(0); input.setTextSize(17); input.setPadding(dp(12), dp(14), dp(4), dp(14)); input.setOnFocusChangeListener(null);
         if (typed != null && !typed.trim().isEmpty()) { input.setText(typed.trim()); input.setSelection(input.length()); }
+        Button shut = dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE); if (shut != null) shut.setBackground(new GlassDrawable(a, false, false, -1).well(a));
         input.requestFocus(); input.postDelayed(() -> { InputMethodManager im = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE); if (im != null) im.showSoftInput(input, 0); }, 150);
     }
     void hideKeyboard() { InputMethodManager im = (InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE); if (im != null) im.hideSoftInputFromWindow(input.getWindowToken(), 0); }
 
     View chip(LinearLayout row, String icon, String text, boolean on, Runnable click) {
-        LinearLayout c = new LinearLayout(a); c.setGravity(Gravity.CENTER_VERTICAL); c.setPadding(dp(icon == null ? 14 : 11), 0, dp(14), 0); c.setBackground(round(on ? p.accent : p.tint, 19));
+        LinearLayout c = new LinearLayout(a); c.setGravity(Gravity.CENTER_VERTICAL); c.setPadding(dp(icon == null ? 14 : 11), 0, dp(14), 0); c.setBackground(on ? GlassDrawable.tinted(a, p.accent, -1) : new GlassDrawable(a, false, false, -1).well(a));
         if (icon != null) c.addView(new Icons(a, icon, on ? p.onAccent : p.accent), new LinearLayout.LayoutParams(dp(18), dp(18)));
         TextView t = label(tr(text), 14, on ? p.onAccent : p.ink, true); t.setSingleLine(true); t.setPadding(icon == null ? 0 : dp(7), 0, 0, 0); c.addView(t);
         c.setContentDescription(tr(text)); c.setOnClickListener(v -> click.run()); Motion.touch(c);
@@ -116,35 +129,54 @@ final class PassageLookup {
         c.getSharedPreferences(BibleLinks.PREFS, 0).edit().putString(RECENT, out.toString()).apply();
     }
 
-    /** What is typed: a reference shows its verses; words show the verses they come from (both from the phone). */
+    /** What is typed: a reference shows its verses; words show the passages they come from (both from the phone). */
     void lookup() {
         if (dialog == null || !dialog.isShowing()) return;
-        String q = input.getText().toString().trim(); int token = ++serial;
+        String q = input.getText().toString().trim(), typed = input.getText().toString(); int token = ++serial;
         BibleReferences.Reference r = q.isEmpty() ? null : BibleReferences.lookup(q);
-        hits.removeAllViews();
-        if (q.isEmpty()) { result.setVisibility(View.GONE); empty.setVisibility(View.VISIBLE); ((View) recents.getParent()).setVisibility(recents.getChildCount() == 0 ? View.GONE : View.VISIBLE); ref = null; dialog.refit(); return; }
+        if (q.isEmpty()) { hits.removeAllViews(); result.setVisibility(View.GONE); empty.setVisibility(View.VISIBLE); ((View) recents.getParent()).setVisibility(recents.getChildCount() == 0 ? View.GONE : View.VISIBLE); ref = null; dialog.refit(); return; }
         ((View) recents.getParent()).setVisibility(View.GONE); empty.setVisibility(View.GONE);
-        if (r != null) { load(r, token); return; }
-        result.setVisibility(View.GONE); ref = null;
-        if (!BibleFinder.looksLikeWords(q)) { TextView t = label(tr("Continue a escrever: livro, capítulo e versículo (ex.: Jo 3:16)."), 13.5f, p.muted, false); t.setPadding(dp(2), dp(12), 0, 0); hits.addView(t); dialog.refit(); return; }
-        TextView wait = label(tr("A procurar o trecho…"), 13.5f, p.muted, false); wait.setPadding(dp(2), dp(12), 0, 0); hits.addView(wait);
+        if (r != null) { hits.removeAllViews(); back.setVisibility(View.GONE); load(r, token); return; }
+        result.setVisibility(View.GONE); hits.setVisibility(View.VISIBLE); ref = null;
+        if (!BibleFinder.searchable(q)) { say("Continue a escrever: a passagem (Jo 3:16) ou um bocado do versículo."); return; }
+        if (hits.getChildCount() < 2) say("A procurar o trecho…"); // while typing, the last results stay until the new ones come
         Context app = a.getApplicationContext();
-        WORK.execute(() -> {
-            List<BibleFinder.Hit> found = BibleFind.local(app, q, 5);
-            PlusUi.post(a, () -> {
-                if (token != serial) return; hits.removeAllViews();
-                if (found.isEmpty()) { TextView t = label(tr("Nenhum versículo com essas palavras na Bíblia importada."), 13.5f, p.muted, false); t.setPadding(dp(2), dp(12), 0, 0); hits.addView(t); }
-                for (BibleFinder.Hit h : found) {
-                    SpannableStringBuilder s = new SpannableStringBuilder(h.title()); s.setSpan(new StyleSpan(Typeface.BOLD), 0, s.length(), 0); s.setSpan(new ForegroundColorSpan(p.accent), 0, s.length(), 0);
-                    int at = s.length(); s.append('\n').append(h.text.length() > 140 ? h.text.substring(0, 140) + "…" : h.text); s.setSpan(new ForegroundColorSpan(p.ink), at, s.length(), 0);
-                    TextView row = label("", 14.5f, p.ink, false); row.setText(s); row.setPadding(dp(12), dp(10), dp(12), dp(10)); row.setBackground(round(p.surface, 14));
-                    row.setOnClickListener(v -> { input.setText(h.title()); input.setSelection(input.length()); }); Motion.touch(row);
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); hits.addView(row, lp);
-                }
-                dialog.refit();
-            });
+        SEARCH.execute(() -> {
+            if (token != serial) return;
+            List<BibleFinder.Hit> found = BibleFind.local(app, typed.replaceAll("^\\s+", ""), MOST); boolean none = found.isEmpty() && BibleFind.source(app) <= 0;
+            PlusUi.post(a, () -> { if (token != serial) return; if (none) say("Importe uma Bíblia uma vez (Estudo bíblico → Descarregar uma Bíblia) para ver aqui as palavras, sem internet."); else if (found.isEmpty()) say("Não há nada parecido nesta Bíblia. Experimente outras palavras do versículo."); else list(found, typed, FIRST); });
         });
     }
+    void say(String words) { hits.removeAllViews(); TextView t = label(tr(words), 14, p.muted, false); t.setPadding(dp(4), dp(14), dp(4), 0); hits.addView(t); dialog.refit(); }
+    /** The passages found, with the words of the snippet marked; the rest of them wait behind "Mostrar mais". */
+    void list(List<BibleFinder.Hit> found, String typed, int many) {
+        hits.removeAllViews(); boolean sure = BibleFinder.confident(found); int shown = Math.min(many, found.size());
+        for (int i = 0; i < shown; i++) {
+            BibleFinder.Hit h = found.get(i);
+            if (i == 0 || i == 1 && sure) { TextView t = label(tr(i == 0 && sure ? "Passagem encontrada" : "Passagens parecidas"), 13.5f, p.muted, true); t.setPadding(dp(4), dp(i == 0 ? 16 : 18), dp(4), 0); hits.addView(t); }
+            LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(dp(16), dp(12), dp(16), dp(13)); row.setBackground(new GlassDrawable(a, false, false, 20));
+            row.addView(label(h.title(), 15, p.accent, true));
+            TextView words = label("", 15, p.ink, false); words.setText(marked(h.text, typed)); words.setLineSpacing(dp(2), 1.05f); words.setPadding(0, dp(3), 0, 0); row.addView(words);
+            row.setContentDescription(h.title() + ". " + h.text); row.setOnClickListener(v -> pick(h)); Motion.touch(row);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(8); hits.addView(row, lp);
+        }
+        if (shown < found.size()) { LinearLayout more = new LinearLayout(a); chip(more, "add", "Mostrar mais", false, () -> list(found, typed, found.size())); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.topMargin = dp(12); hits.addView(more, lp); }
+        dialog.refit();
+    }
+    /** The part of the text around the first words found, with all of them in bold. */
+    CharSequence marked(String text, String typed) {
+        List<int[]> marks = BibleFinder.marks(text, typed); int from = 0, to = text.length();
+        if (text.length() > 220) {
+            int first = marks.isEmpty() ? 0 : marks.get(0)[0]; if (first > 90) { from = text.indexOf(' ', first - 50) + 1; if (from > first) from = first; }
+            to = Math.min(text.length(), from + 210); if (to < text.length()) { int space = text.lastIndexOf(' ', to); if (space > from + 100) to = space; }
+        }
+        SpannableStringBuilder s = new SpannableStringBuilder(from > 0 ? "…" : ""); int shift = s.length() - from; s.append(text, from, to); if (to < text.length()) s.append('…');
+        int covered = 0; for (int[] m : marks) covered += m[1] - m[0]; if (covered > 0.75 * text.length()) return s; // it is all there: marking everything marks nothing
+        for (int[] m : marks) { int x = Math.max(from, m[0]), y = Math.min(to, m[1]); if (x >= y) continue; s.setSpan(new StyleSpan(Typeface.BOLD), x + shift, y + shift, 0); s.setSpan(new BackgroundColorSpan((p.accent & 0xffffff) | 0x2b000000), x + shift, y + shift, 0); }
+        return s;
+    }
+    void pick(BibleFinder.Hit h) { BibleReferences.Reference r = h.reference(); if (r == null) return; hideKeyboard(); hits.setVisibility(View.GONE); back.setVisibility(View.VISIBLE); load(r, ++serial); }
+    void toHits() { serial++; ref = null; result.setVisibility(View.GONE); hits.setVisibility(View.VISIBLE); dialog.refit(); }
     void load(BibleReferences.Reference r, int token) {
         final long wanted = source;
         WORK.execute(() -> {

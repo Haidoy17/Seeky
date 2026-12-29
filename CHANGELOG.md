@@ -1,5 +1,15 @@
 # Registo de alterações
 
+## 5.100.0 — 2026-12-29 (Android e Windows)
+
+- **Encontrar versículos por qualquer trecho.** Serve uma palavra ou o começo dela, uma expressão de palavras pequenas
+  («eu sou»), um bocado do versículo ou um texto comprido que apanha vários versículos (dá, por exemplo, João 3:14-16).
+  Tolera falta de acentos, erros de escrita e palavras de outra tradução, e dá prioridade a quem tem as palavras pela
+  mesma ordem. No Windows e no Flash o motor é o mesmo.
+- **Menu Inserir/Consultar passagem (Android).** Etiqueta da nota, campo e textos alinhados; o trecho comprido vê-se em
+  várias linhas; as palavras encontradas ficam marcadas; «Mostrar mais» e «Voltar aos resultados».
+- **Correcção (Android).** As etiquetas pequenas com fundo próprio perdiam as margens dentro dos diálogos.
+
 ## 5.99.0 — 2026-12-29 (Android; Windows com a mesma versão)
 
 - **Bloco de notas em vidro líquido.** Fundo com duas luzes ténues da cor do tema, pesquisa e modelos numa doca de vidro
