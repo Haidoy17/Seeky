@@ -1,5 +1,18 @@
 # Registo de alterações
 
+## 5.99.0 — 2026-12-29 (Android; Windows com a mesma versão)
+
+- **Bloco de notas em vidro líquido.** Fundo com duas luzes ténues da cor do tema, pesquisa e modelos numa doca de vidro
+  solta, painel Formatar, etiquetas e botões em vidro.
+- **Notas mais bem organizadas.** Pastas e filtros numa faixa por cima das notas, com quantas há em cada um; a primeira
+  fotografia ao lado do texto; barra do que falta nas tarefas; e o menu da nota dividido em Esta nota, Organizar, e
+  Exportar e partilhar.
+- **Índice da nota (novo).** Com dois ou mais títulos aparece «Índice» por cima da nota; um toque leva ao título.
+- **Estudo bíblico em vidro líquido.** Cartões, cápsulas, temas e a secção Mais juntos em vidro sobre a cor do tema.
+- **Fotografias.** Ficam inteiras entre barras de vidro, com cantos redondos e sobre a própria cor desfocada; deslizar passa
+  para as outras da mesma pasta; um toque esconde as barras; a informação mostra data, câmara e exposição.
+- **Documentos.** Folha de cantos redondos com sombra macia sobre a mesa e barras de vidro soltas, em PDF, livros e texto.
+
 ## 5.98.0 — 2026-12-29 (Android; Windows com a mesma versão)
 
 - **Digitalizador em vidro líquido.** Barras, botões, efeitos e painel de exportar em vidro, com a cor do tema.

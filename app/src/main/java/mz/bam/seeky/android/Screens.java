@@ -22,14 +22,14 @@ final class Screens {
     LinearLayout row(){LinearLayout l=new LinearLayout(a);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     /** Scrolling page with the app background; content is returned for adding sections. */
     LinearLayout page(){
-        ScrollView scroll=new ScrollView(a);scroll.setBackgroundColor(p.bg);scroll.setFillViewport(true);
+        ScrollView scroll=new ScrollView(a);scroll.setBackground(GlassBackdrop.of(a));scroll.setFillViewport(true);
         LinearLayout content=column();content.setPadding(dp(16),dp(10),dp(16),dp(28));scroll.addView(content);
         a.setContentView(scroll);SystemBars.paint(a,p.bg,p.bg);
         return content;
     }
     View header(String title,String subtitle,Runnable back){
         LinearLayout top=row();top.setPadding(0,dp(4),0,dp(12));
-        FrameLayout b=new FrameLayout(a);b.setBackground(round(p.tint,22));
+        FrameLayout b=new FrameLayout(a);b.setBackground(new GlassDrawable(a,false,false,-1));
         b.addView(new Icons(a,"back",p.ink),new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER));
         b.setContentDescription(AppLanguage.text(a,"Voltar"));b.setOnClickListener(v->back.run());Motion.touch(b);
         top.addView(b,new LinearLayout.LayoutParams(dp(44),dp(44)));
@@ -45,14 +45,16 @@ final class Screens {
     /** Wide button; primary uses the accent. */
     TextView button(String label,boolean primary,Runnable action){
         TextView b=text(label,15,primary?p.onAccent:p.ink,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(50));b.setPadding(dp(14),dp(10),dp(14),dp(10));
-        b.setBackground(round(primary?p.accent:p.tint,16));b.setContentDescription(AppLanguage.text(a,label));b.setOnClickListener(v->action.run());Motion.touch(b);return b;
+        b.setBackground(glass(primary));b.setContentDescription(AppLanguage.text(a,label));b.setOnClickListener(v->action.run());Motion.touch(b);return b;
     }
     LinearLayout chip(String icon,String label,boolean selected,Runnable action){
-        LinearLayout c=row();c.setPadding(dp(icon==null?14:11),0,dp(14),0);c.setBackground(round(selected?p.accent:p.tint,19));
+        LinearLayout c=row();c.setPadding(dp(icon==null?14:11),0,dp(14),0);c.setBackground(glass(selected));
         if(icon!=null)c.addView(new Icons(a,icon,selected?p.onAccent:p.accent),new LinearLayout.LayoutParams(dp(18),dp(18)));
         TextView t=text(label,14,selected?p.onAccent:p.ink,true);t.setSingleLine(true);t.setPadding(icon==null?0:dp(7),0,0,0);c.addView(t,new LinearLayout.LayoutParams(-2,-2));
         c.setContentDescription(AppLanguage.text(a,label));c.setOnClickListener(v->action.run());Motion.touch(c);return c;
     }
+    /** 5.99: cápsula de vidro; a principal leva a cor do tema. */
+    android.graphics.drawable.Drawable glass(boolean primary){return primary?GlassDrawable.tinted(a,p.accent,-1):ThemeStyle.pill(a);}
     LinearLayout chips(){return row();}
     HorizontalScrollView scroller(LinearLayout row){HorizontalScrollView h=PlusUi.fade(new HorizontalScrollView(a));h.setHorizontalScrollBarEnabled(false);h.addView(row);return h;}
     void addChip(LinearLayout row,View chip){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.rightMargin=dp(8);row.addView(chip,lp);}

@@ -1,3 +1,9 @@
+## Seeky 5.99.0
+
+- Android: bloco de notas e estudo bíblico em vidro líquido, com pastas à vista, fotografia ao lado do texto e índice da nota.
+- Android: fotografias sobre a própria cor, a deslizar para as outras da pasta, e documentos com folha de cantos redondos e barras de vidro.
+- Windows: mesma versão, sem alterações.
+
 ## Seeky 5.98.0
 
 - Android: digitalizador em vidro líquido, com as páginas inteiras dentro da moldura e o painel de exportar renovado.

@@ -12,8 +12,14 @@ class ZoomImageView extends ImageView {
  int imageWidth(Drawable d){return turns%2==0?d.getIntrinsicWidth():d.getIntrinsicHeight();}
  int imageHeight(Drawable d){return turns%2==0?d.getIntrinsicHeight():d.getIntrinsicWidth();}
  void rotate(){turns=(turns+1)%4;fit();}
- void fit(){Drawable d=getDrawable();if(d==null||getWidth()==0)return;base=Math.min((float)getWidth()/Math.max(1,imageWidth(d)),(float)getHeight()/Math.max(1,imageHeight(d)));scale=base;tx=(getWidth()-imageWidth(d)*scale)/2;ty=(getHeight()-imageHeight(d)*scale)/2;apply();}
- void apply(){Drawable d=getDrawable();if(d==null)return;float w=imageWidth(d)*scale,h=imageHeight(d)*scale;tx=w<=getWidth()?(getWidth()-w)/2:Math.max(getWidth()-w,Math.min(0,tx));ty=h<=getHeight()?(getHeight()-h)/2:Math.max(getHeight()-h,Math.min(0,ty));matrix.reset();matrix.postTranslate(-d.getIntrinsicWidth()/2f,-d.getIntrinsicHeight()/2f);matrix.postRotate(turns*90);matrix.postTranslate(imageWidth(d)/2f,imageHeight(d)/2f);matrix.postScale(scale,scale);matrix.postTranslate(tx,ty);setImageMatrix(matrix);}
+ /** 5.99: espaço reservado a toda a volta (barras de vidro por cima da fotografia); as páginas usam a vista inteira. */
+ final android.graphics.Rect room=new android.graphics.Rect();
+ float roomWidth(){return Math.max(1,getWidth()-room.left-room.right);}
+ float roomHeight(){return Math.max(1,getHeight()-room.top-room.bottom);}
+ void fit(){Drawable d=getDrawable();if(d==null||getWidth()==0)return;base=Math.min(roomWidth()/Math.max(1,imageWidth(d)),roomHeight()/Math.max(1,imageHeight(d)));scale=base;apply();}
+ /** Mais pequena do que o espaço fica ao centro; maior, desliza até às margens. */
+ static float place(float at,float size,float from,float space){return size<=space?from+(space-size)/2:Math.max(from+space-size,Math.min(from,at));}
+ void apply(){Drawable d=getDrawable();if(d==null)return;float w=imageWidth(d)*scale,h=imageHeight(d)*scale;tx=place(tx,w,room.left,roomWidth());ty=place(ty,h,room.top,roomHeight());matrix.reset();matrix.postTranslate(-d.getIntrinsicWidth()/2f,-d.getIntrinsicHeight()/2f);matrix.postRotate(turns*90);matrix.postTranslate(imageWidth(d)/2f,imageHeight(d)/2f);matrix.postScale(scale,scale);matrix.postTranslate(tx,ty);setImageMatrix(matrix);}
  protected void onSizeChanged(int w,int h,int oldw,int oldh){super.onSizeChanged(w,h,oldw,oldh);fit();}
  public boolean onTouchEvent(MotionEvent e){pinch.onTouchEvent(e);taps.onTouchEvent(e);switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:lastX=e.getX();lastY=e.getY();break;case MotionEvent.ACTION_MOVE:if(e.getPointerCount()==1&&!pinch.isInProgress()){tx+=e.getX()-lastX;ty+=e.getY()-lastY;apply();}lastX=e.getX();lastY=e.getY();break;case MotionEvent.ACTION_UP:performClick();break;}return true;}
  public boolean performClick(){super.performClick();return true;}

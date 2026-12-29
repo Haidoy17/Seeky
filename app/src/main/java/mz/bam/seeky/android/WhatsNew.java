@@ -42,8 +42,14 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.98", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.99", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("note", "Bloco de notas em vidro líquido", "Pastas e filtros à vista por cima das notas, fotografia ao lado do texto e barra do que falta nas tarefas", false, () -> NotepadActivity.open(a));
+        panel.action("contents", "Índice da nota", "Numa nota com títulos, toque em Índice para ir directamente a cada um", false, () -> NotepadActivity.open(a));
+        panel.action("calendar", "Estudo bíblico em vidro líquido", "Cartões, botões e temas em vidro sobre a cor do tema", false, () -> BibleStudyActivity.open(a));
+        panel.action("image", "Fotografias mais bonitas", "A fotografia fica sobre a própria cor, com barras de vidro; deslize para ver as outras da mesma pasta", false, () -> a.navigate("Explorar"));
+        panel.action("document", "Documentos soltos na mesa", "Folha de cantos redondos e barras de vidro no leitor de PDF, livros e texto", false, () -> a.navigate("Livros"));
+        panel.section("Da 5.98");
         panel.action("scan", "Digitalizador em vidro líquido", "Barras, botões e painel de exportar em vidro; as páginas ficam inteiras dentro da moldura, com o número e o efeito por baixo", false, () -> ScanActivity.open(a));
         panel.section("Da 5.97");
         panel.action("dictionary", "Dicionários bíblicos", "Importe dicionários MyBible e procure uma palavra em todos ao mesmo tempo, sem internet", false, () -> ToolsActivity.open(a, "dictionaries"));

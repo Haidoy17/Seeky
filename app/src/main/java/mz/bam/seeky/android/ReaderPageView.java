@@ -7,7 +7,8 @@ import android.view.MotionEvent;
 /** PDF sheet with bounded bitmap, pinch zoom, page fitting and horizontal page turns. */
 final class ReaderPageView extends ZoomImageView {
     final ReaderActivity activity;
-    final Paint shadow=new Paint();
+    final Paint shadow=new Paint(Paint.ANTI_ALIAS_FLAG);final Path sheet=new Path();
+    float corner(float density){return base<=0?0:9*density*Math.max(0,1-(scale/base-1)*4);}
     float downX,downY;
     boolean multiple;int lastFit=-1;
     ReaderPageView(ReaderActivity activity) {
@@ -16,7 +17,7 @@ final class ReaderPageView extends ZoomImageView {
     }
     void appearance() {
         setColorFilter(new ColorMatrixColorFilter(ReaderAppearance.pdfMatrix(activity.readerTheme)));
-        setBackgroundColor(ReaderChrome.desk(activity.readerTheme));invalidate();
+        setBackground(null);invalidate();
     }
     @Override void fit() {
         Drawable drawable=getDrawable();if(drawable==null||getWidth()==0||getHeight()==0)return;
@@ -36,7 +37,8 @@ final class ReaderPageView extends ZoomImageView {
     void restorePlacement(){Drawable d=getDrawable();if(d==null||base<=0||getWidth()==0)return;android.content.SharedPreferences p=activity.getSharedPreferences("seeky",0);if(!p.contains(placementKey()+"_zoom"))return;float ratio=p.getFloat(placementKey()+"_zoom",1);if(!Float.isFinite(ratio))return;scale=base*Math.max(1,Math.min(8,ratio));float x=p.getFloat(placementKey()+"_x",.5f),y=p.getFloat(placementKey()+"_y",.5f);if(!Float.isFinite(x)||!Float.isFinite(y))return;tx=getWidth()/2f-Math.max(0,Math.min(1,x))*imageWidth(d)*scale;ty=getHeight()/2f-Math.max(0,Math.min(1,y))*imageHeight(d)*scale;apply();}
     @Override protected void onDraw(Canvas canvas) {
         Drawable drawable=getDrawable();
-        if(drawable!=null){RectF bounds=new RectF(0,0,drawable.getIntrinsicWidth(),drawable.getIntrinsicHeight());matrix.mapRect(bounds);for(int n=4;n>=1;n--){shadow.setColor((0x08000000*n));canvas.drawRect(bounds.left-n,bounds.top,bounds.right+n,bounds.bottom+n*2,shadow);}}
+        if(drawable!=null){RectF bounds=new RectF(0,0,drawable.getIntrinsicWidth(),drawable.getIntrinsicHeight());matrix.mapRect(bounds);/* 5.99: folha de cantos redondos, com uma sombra macia; ampliada volta a ser direita */float d=activity.getResources().getDisplayMetrics().density,r=corner(d);for(int n=5;n>=1;n--){float g=n*1.4f*d;shadow.setColor(0x07000000);canvas.drawRoundRect(bounds.left-g*.6f,bounds.top-g*.2f,bounds.right+g*.6f,bounds.bottom+g,r+g,r+g,shadow);}
+            canvas.save();if(r>0){sheet.reset();sheet.addRoundRect(bounds,r,r,Path.Direction.CW);canvas.clipPath(sheet);}super.onDraw(canvas);drawTextOverlays(canvas);canvas.restore();return;}
         super.onDraw(canvas);drawTextOverlays(canvas);
     }
     @Override public boolean onTouchEvent(MotionEvent event) {

@@ -31,6 +31,9 @@ final class GlassDrawable extends Drawable {
     static int wellColor(AppPalette p) { return ThemeColors.blend(p.surface, p.ink, p.light ? .07f : .05f); }
     GlassDrawable well(android.content.Context c) { base = wellColor(AppPalette.of(c)) | 0xff000000; return this; }
 
+    /** 5.99: vidro da cor escolhida (botão principal), com o brilho mais discreto para o texto se ler. */
+    static GlassDrawable tinted(android.content.Context c, int color, float radiusDp) { GlassDrawable g = new GlassDrawable(c, true, false, radiusDp); g.base = color | 0xff000000; return g; }
+
     /** 5.89: o Android consegue desfocar o que está por trás desta janela (12+, sem poupança de energia). */
     static boolean blurs(android.content.Context c) {
         if (android.os.Build.VERSION.SDK_INT < 31 || PerformanceMode.light(c)) return false;

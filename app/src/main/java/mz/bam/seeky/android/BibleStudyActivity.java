@@ -59,7 +59,7 @@ public final class BibleStudyActivity extends Activity {
     void render(LinearLayout content,Day d){
         // Today
         LinearLayout hero=s.column();hero.setPadding(s.dp(18),s.dp(16),s.dp(18),s.dp(18));
-        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(22));hero.setBackground(g);
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(26));GlassDrawable shine=new GlassDrawable(this,true,false,26);shine.base=0;hero.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{g,shine}));/* 5.99: brilho e rebordo de vidro sobre a cor do tema */
         int ink=AppPalette.contrast(0xffffffff,s.p.heroStart)>=3?0xffffffff:0xff141820;
         TextView streak=s.text(d.streak>0?d.streak+" "+AppLanguage.text(this,d.streak==1?"dia seguido":"dias seguidos"):AppLanguage.text(this,"Comece hoje a sua sequência"),22,ink,true);
         // polish: a drawn icon beside the streak instead of an emoji
@@ -109,12 +109,13 @@ public final class BibleStudyActivity extends Activity {
         memo.addView(s.scroller(memoRow),s.gap(10));
         content.addView(memo,new LinearLayout.LayoutParams(-1,-2));
 
-        content.addView(s.section("Mais"));
-        content.addView(s.entry("bookmark","Passagens guardadas",d.saved==0?"Guarde passagens na leitura rápida":d.saved+" "+AppLanguage.text(this,d.saved==1?"passagem":"passagens"),this::savedList),s.gap(0));
-        content.addView(s.entry("quiz","Jogo da Bíblia","4 níveis, do Fácil ao Lendário · 60 s por pergunta",()->BibleGameActivity.open(this)),s.gap(8));
-        content.addView(s.entry("note","Bloco de notas","Estudos, sermões e devocionais · as passagens escritas ficam tocáveis",()->NotepadActivity.open(this)),s.gap(8));
-        content.addView(s.entry("edit","As minhas marcações","Destaques, sublinhados e notas dos livros",()->HighlightsActivity.open(this,null)),s.gap(8));
-        content.addView(s.entry("search","Consultar passagem","Isaías 3.1-7, 12 · Jo 3:16 · Salmo 23",()->BibleLinks.query(this)),s.gap(8));
+        content.addView(s.section("Mais"));LinearLayout more=group();
+        more.addView(s.entry("bookmark","Passagens guardadas",d.saved==0?"Guarde passagens na leitura rápida":d.saved+" "+AppLanguage.text(this,d.saved==1?"passagem":"passagens"),this::savedList));
+        divider(more);more.addView(s.entry("quiz","Jogo da Bíblia","4 níveis, do Fácil ao Lendário · 60 s por pergunta",()->BibleGameActivity.open(this)));
+        divider(more);more.addView(s.entry("note","Bloco de notas","Estudos, sermões e devocionais · as passagens escritas ficam tocáveis",()->NotepadActivity.open(this)));
+        divider(more);more.addView(s.entry("edit","As minhas marcações","Destaques, sublinhados e notas dos livros",()->HighlightsActivity.open(this,null)));
+        divider(more);more.addView(s.entry("search","Consultar passagem","Isaías 3.1-7, 12 · Jo 3:16 · Salmo 23",()->BibleLinks.query(this)));
+        content.addView(more);
     }
     // Temas bíblicos (5.80) -------------------------------------------------------------------------
     String topicQuery="";boolean topicBibleOrder;
@@ -132,16 +133,20 @@ public final class BibleStudyActivity extends Activity {
         Runnable fill=()->{
             list.removeAllViews();List<BibleTopics.Topic> found=BibleTopics.search(topicQuery);boolean en=AppLanguage.english(this);
             if(found.isEmpty()){TextView none=s.text(AppLanguage.text(this,"Nenhum tema com")+" «"+topicQuery+"».",15,s.p.muted,false);none.setPadding(s.dp(4),s.dp(18),0,0);list.addView(none);return;}
-            String letter="";
+            String letter="";LinearLayout box=null;
             for(BibleTopics.Topic t:found){
                 String first=BibleTopics.fold(t.name).substring(0,1).toUpperCase(Locale.ROOT);
-                if(!first.equals(letter)&&topicQuery.isEmpty()){letter=first;TextView h=s.text(letter,13,s.p.accent,true);h.setPadding(s.dp(6),s.dp(14),0,s.dp(4));list.addView(h);}
-                list.addView(topicRow(t,en),new LinearLayout.LayoutParams(-1,-2));
+                if(!first.equals(letter)&&topicQuery.isEmpty()){letter=first;box=null;TextView h=s.text(letter,13,s.p.accent,true);h.setPadding(s.dp(6),s.dp(14),0,s.dp(4));list.addView(h);}
+                if(box==null){box=group();list.addView(box);}else divider(box);
+                box.addView(topicRow(t,en),new LinearLayout.LayoutParams(-1,-2));
             }
         };
         query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence c,int a,int b,int d){}public void onTextChanged(CharSequence c,int a,int b,int d){}public void afterTextChanged(Editable e){topicQuery=e.toString();fill.run();}});
         fill.run();
     }
+    /** 5.99: linhas juntas num cartão de vidro, separadas por um fio. */
+    LinearLayout group(){LinearLayout g=s.column();g.setBackground(ThemeStyle.soft(this,22));g.setPadding(s.dp(12),s.dp(4),s.dp(12),s.dp(4));return g;}
+    void divider(LinearLayout g){View line=new View(this);line.setBackgroundColor(s.p.line);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,Math.max(1,s.dp(.7f)));lp.leftMargin=s.dp(62);g.addView(line,lp);}
     View topicRow(BibleTopics.Topic t,boolean en){
         LinearLayout r=s.row();r.setPadding(s.dp(6),s.dp(9),s.dp(8),s.dp(9));r.setMinimumHeight(s.dp(60));
         TextView badge=s.text(t.initials(),15,s.p.accent,true);badge.setGravity(Gravity.CENTER);badge.setBackground(s.round(s.p.tint,23));

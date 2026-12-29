@@ -135,6 +135,13 @@ final class Catalog extends SQLiteOpenHelper {
  void put(Entry e,String body,long gen){ContentValues v=new ContentValues();v.put("uri",e.uri);v.put("root",e.root);v.put("name",e.name);v.put("path",e.path);v.put("mime",e.mime);v.put("category",e.category);v.put("size",e.size);v.put("modified",e.modified);v.put("norm",Rules.normalize(e.name));v.put("body",body);v.put("gen",gen);v.put("parent",e.uri.startsWith("file:")?new File(e.path).getParent():"");SQLiteDatabase d=getWritableDatabase();if(d.update("files",v,"uri=?",new String[]{e.uri})==0)d.insertOrThrow("files",null,v);}
  void opened(Entry e){try(Cursor check=getReadableDatabase().rawQuery("SELECT 1 FROM files WHERE uri=?",new String[]{e.uri})){if(!check.moveToFirst())put(e,"",System.currentTimeMillis());}ContentValues v=new ContentValues();v.put("uri",e.uri);v.put("opened",System.currentTimeMillis());getWritableDatabase().insertWithOnConflict("recent",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
  Entry byUri(String uri){try(Cursor c=getReadableDatabase().rawQuery("SELECT uri,root,name,path,mime,category,size,modified,EXISTS(SELECT 1 FROM favorites f WHERE f.uri=files.uri) FROM files WHERE uri=? AND ("+scope()+") LIMIT 1",new String[]{uri})){if(!c.moveToFirst())return null;Entry e=entry(c);decorate(Collections.singletonList(e));return e;}}
+ /** 5.99: as imagens da mesma pasta, da mais recente para a mais antiga. */
+ List<Entry> neighbours(String uri){
+  Entry me=byUri(uri);List<Entry> all=new ArrayList<>();if(me==null||me.path==null)return all;
+  int cut=me.path.lastIndexOf('/')+1;String folder=me.path.substring(0,cut);
+  try(Cursor c=getReadableDatabase().rawQuery("SELECT uri,root,name,path,mime,category,size,modified,0 FROM files WHERE "+scope()+" AND category='Imagens' AND root=? AND substr(path,1,?)=? AND instr(substr(path,?),'/')=0 ORDER BY modified DESC,name LIMIT 3000",new String[]{me.root,String.valueOf(cut),folder,String.valueOf(cut+1)})){while(c.moveToNext())all.add(entry(c));}
+  return all;
+ }
  List<Entry> recent(){return recent("");}
  private List<Entry> recent(String extra){List<Entry>a=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT uri,root,name,path,mime,category,size,modified,EXISTS(SELECT 1 FROM favorites f WHERE f.uri=files.uri) FROM files WHERE "+scope()+extra+" AND uri IN (SELECT uri FROM recent) ORDER BY (SELECT opened FROM recent WHERE recent.uri=files.uri) DESC LIMIT 12",null)){while(c.moveToNext())a.add(entry(c));}decorate(a);return a;}
  /** 5.95: fora das pastas ocultas (nome começado por ponto, como .Shared e .Statuses do WhatsApp). */
