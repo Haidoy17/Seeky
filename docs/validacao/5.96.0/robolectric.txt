@@ -1,0 +1,5 @@
+shard0 OK (172 tests) 29 classes
+shard1 OK (143 tests) 28 classes
+shard2 OK (259 tests) 33 classes
+total 574 classes 90
+BibleFree596Test, Bible5180Test e Presentation5190Test à parte: OK (40 tests)

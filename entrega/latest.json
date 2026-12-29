@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012200,
-  "versionName": "5.95.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.95.0.apk",
-  "sha256": "db2b1a78c140ef8ca7699802162eec59c5319404fa85d563780d7642040a86ae",
-  "bytes": 14172146,
-  "notes": "Os Recentes do Flash deixam de mostrar ficheiros de pastas ocultas."
+  "versionCode": 5012300,
+  "versionName": "5.96.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.96.0.apk",
+  "sha256": "38abfcc1ce8e25bc8d738d88c86d0b0e0941d8641bc969bb0fd48b4eb6007253",
+  "bytes": 14177628,
+  "notes": "Bíblias livres em português num toque e importação de várias Bíblias de uma vez."
 }
