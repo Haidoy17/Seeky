@@ -38,7 +38,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name != 'pull_request'
+    # Só em etiquetas: a chave não é usada em cada envio de código. Ver também publicar.yml.
+    if: startsWith(github.ref, 'refs/tags/v')
     permissions:
       contents: write
     env:
