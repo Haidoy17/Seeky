@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012600,
-  "versionName": "5.99.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.99.0-app.zip",
-  "sha256": "7962be3337c0f1e9f2bfdf6282009e19d0ad9bcb8e3008cb1f77e81f21c13836",
-  "bytes": 9605139,
+  "versionCode": 5012700,
+  "versionName": "5.100.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.100.0-app.zip",
+  "sha256": "6d8fab6f0b70ae737fdcb9a09508d00a41b45fdc9e92396d0ab1e8035cbad17e",
+  "bytes": 9611944,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Bloco de notas e estudo bíblico em vidro líquido, índice da nota, fotografias a deslizar pela pasta e documentos com barras de vidro."
+  "notes": "Encontre versículos por qualquer trecho, curto ou comprido, mesmo com erros; e o menu das passagens ficou alinhado e mais claro."
 }
