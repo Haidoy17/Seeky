@@ -14,8 +14,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * Bíblias para descarregar: o catálogo do eBible.org (mais de 1500 traduções em mais de 1200
@@ -28,8 +26,8 @@ import java.util.zip.ZipInputStream;
  */
 final class BibleCatalog {
     static final String CATALOG = "https://ebible.org/Scriptures/translations.csv";
-    static final String DOWNLOAD = "https://ebible.org/Scriptures/";
-    static final long MAX_ZIP = 80L * 1024 * 1024, MAX_BOOK = 16L * 1024 * 1024, CACHE_AGE = 7L * 86400000L;
+    static final String DOWNLOAD = BibleFree.EBIBLE;
+    static final long MAX_ZIP = BibleFree.MAX_ZIP, CACHE_AGE = 7L * 86400000L;
     static final ExecutorService net = Executors.newSingleThreadExecutor();
     static List<Version> cached;
 
@@ -160,45 +158,7 @@ final class BibleCatalog {
 
     // ---- USFM ----
 
-    /** Limpa uma linha USFM para a importação: tira notas, referências cruzadas e atributos de palavras. */
-    static String clean(String usfm) {
-        String t = usfm.replaceAll("(?s)\\\\f[e]? .*?\\\\f[e]?\\*", "")
-                .replaceAll("(?s)\\\\x .*?\\\\x\\*", "")
-                .replaceAll("(?s)\\\\rq .*?\\\\rq\\*", "")
-                .replaceAll("\\|[^\\\\|]*?(\\\\\\+?w\\*)", "$1");
-        return t.replaceAll("(?m)(?<!^)[ \\t]*(\\\\[cv] [0-9])", "\n$1");
-    }
-
-    /** Junta os livros USFM do ZIP (ordem do ficheiro, só livros reconhecidos); devolve o número de livros. */
-    static int combine(InputStream zip, Writer out) throws IOException {
-        TreeMap<String, String> books = new TreeMap<>();
-        long total = 0;
-        try (ZipInputStream z = new ZipInputStream(zip)) {
-            ZipEntry e;
-            int entries = 0;
-            while ((e = z.getNextEntry()) != null) {
-                if (++entries > 5000) throw new IOException("ZIP com demasiadas entradas.");
-                String name = e.getName();
-                if (e.isDirectory() || !name.toLowerCase(Locale.ROOT).endsWith(".usfm") || name.contains("..")) continue;
-                ByteArrayOutputStream b = new ByteArrayOutputStream();
-                byte[] buffer = new byte[65536];
-                for (int n; (n = z.read(buffer)) != -1; ) {
-                    b.write(buffer, 0, n);
-                    if (b.size() > MAX_BOOK) throw new IOException("Livro acima de 16 MB.");
-                }
-                total += b.size();
-                if (total > 4 * MAX_ZIP) throw new IOException("Bíblia demasiado grande.");
-                String text = b.toString("UTF-8");
-                if (text.startsWith("﻿")) text = text.substring(1);
-                String id = "";
-                for (String line : text.split("\n", 30)) if (line.startsWith("\\id ")) { id = line.substring(4).trim().split("\\s+")[0]; break; }
-                if (id.isEmpty() || BibleText.code(id).isEmpty()) continue;
-                books.put(name.substring(name.lastIndexOf('/') + 1), clean(text));
-            }
-        }
-        for (String text : books.values()) { out.write(text); if (!text.endsWith("\n")) out.write('\n'); }
-        return books.size();
-    }
+    static int combine(InputStream zip, Writer out) throws IOException { return BibleFree.combine(zip, out); }
 
     static File downloads(Context c) {
         File dir = new File(c.getFilesDir(), "bible-downloads");
@@ -230,6 +190,7 @@ final class BibleCatalog {
         UiPanel p = new UiPanel(a, "Bíblias", all.size() + " " + AppLanguage.text(a, "versões em") + " " + languages.size() + " " + AppLanguage.text(a, "línguas · eBible.org"), "book");
         p.quick(new String[]{"search", "globe", "import"}, new String[]{"Pesquisar", "Línguas", "Importar"},
                 new Runnable[]{() -> search(a, all, ""), () -> languagePicker(a, all), () -> imported(a)});
+        p.action("star", "Bíblias livres em destaque", "Em português, prontas num toque", false, () -> featured(a));
         p.section("Português");
         for (Version v : language(all, "por")) p.content.addView(card(a, p, v));
         p.section("Mais procuradas");
@@ -334,35 +295,96 @@ final class BibleCatalog {
                 .setNegativeButton("Cancelar", null).show();
     }
 
-    static void download(Activity a, Version v) {
-        PlusUi.toast(a, AppLanguage.text(a, "A descarregar") + " " + v.name() + "…");
+    static void download(Activity a, Version v) { download(a, new BibleFree.Item(v.id, v.name(), "", v.license(a), DOWNLOAD + v.id + "_usfm.zip", "")); }
+
+    static void download(Activity a, BibleFree.Item v) {
+        PlusUi.toast(a, AppLanguage.text(a, "A descarregar") + " " + v.title + "…");
         net.execute(() -> {
             File dir = downloads(a);
-            String name = v.id + ".usfm";
-            File target = new File(dir, name), part = new File(dir, name + ".parte");
+            String name = v.file();
+            File target = new File(dir, name), part = new File(dir, name + ".parte"), raw = new File(dir, name + ".origem");
             try {
                 File[] old = dir.listFiles();
                 if (old != null) for (File f : old) if (System.currentTimeMillis() - f.lastModified() > 86400000L) f.delete();
-                HttpURLConnection conn = OpenLibraries.open(DOWNLOAD + v.id + "_usfm.zip");
-                int books;
-                try (InputStream in = new OpenLibraries.Limited(new BufferedInputStream(conn.getInputStream()), MAX_ZIP);
-                     Writer out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(part), StandardCharsets.UTF_8))) {
-                    books = combine(in, out);
-                } finally { conn.disconnect(); }
-                if (books == 0) throw new IOException(AppLanguage.text(a, "Esta versão não tem livros bíblicos reconhecidos."));
+                HttpURLConnection conn = OpenLibraries.open(v.url);
+                try (InputStream in = new OpenLibraries.Limited(new BufferedInputStream(conn.getInputStream()), MAX_ZIP); OutputStream out = new FileOutputStream(raw)) { PdfTools.copy(in, out); }
+                finally { conn.disconnect(); }
+                if (!v.sha256.isEmpty() && !v.sha256.equals(BibleFree.sha256(raw))) throw new IOException(AppLanguage.text(a, "A descarga chegou incompleta ou alterada. Tente novamente."));
+                int books = 0;
+                if (v.module()) { if (!raw.renameTo(part)) throw new IOException(AppLanguage.text(a, "Não foi possível guardar a Bíblia.")); }
+                else {
+                    try (InputStream in = new BufferedInputStream(new FileInputStream(raw)); Writer out = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(part), StandardCharsets.UTF_8))) { books = combine(in, out); }
+                    if (books == 0) throw new IOException(AppLanguage.text(a, "Esta versão não tem livros bíblicos reconhecidos."));
+                }
                 if (target.exists()) target.delete();
                 if (!part.renameTo(target)) throw new IOException(AppLanguage.text(a, "Não foi possível guardar a Bíblia."));
                 final int count = books;
                 a.runOnUiThread(() -> {
-                    BibleWork.enqueue(a, uri(a, name), v.name(), 0);
-                    PlusUi.toast(a, count + " " + AppLanguage.text(a, "livros descarregados. A importar…"));
+                    BibleWork.enqueue(a, uri(a, name), v.title, 0);
+                    PlusUi.toast(a, count == 0 ? AppLanguage.text(a, "Bíblia descarregada. A importar…") : count + " " + AppLanguage.text(a, "livros descarregados. A importar…"));
                 });
             } catch (Exception e) {
                 part.delete();
-                a.runOnUiThread(() -> new UiDialog.Builder(a).setTitle("A descarga falhou")
-                        .setMessage(e.getMessage() == null ? AppLanguage.text(a, "Tente novamente.") : e.getMessage()).setPositiveButton("Fechar", null).show());
-            }
+                a.runOnUiThread(() -> { if (!a.isFinishing()) new UiDialog.Builder(a).setTitle("A descarga falhou")
+                        .setMessage(e.getMessage() == null ? AppLanguage.text(a, "Tente novamente.") : e.getMessage()).setPositiveButton("Fechar", null).show(); });
+            } finally { raw.delete(); }
         });
+    }
+
+    // ---- em destaque ----
+
+    /** Bíblias livres em português, num toque e sem esperar pelo catálogo; as autorizadas juntam-se quando chegam. */
+    static void featured(Activity a) {
+        UiPanel p = new UiPanel(a, "Escolha a sua Bíblia", "Toque para descarregar. Depois lê sem internet", "book");
+        p.section("Bíblias livres em português");
+        for (BibleFree.Item v : BibleFree.featured()) row(a, p, v);
+        LinearLayout extra = new LinearLayout(a);
+        extra.setOrientation(LinearLayout.VERTICAL);
+        p.content.addView(extra);
+        p.section("Outras");
+        p.action("globe", "Todas as versões e línguas", "Mais de 1500 versões (eBible.org)", false, () -> show(a));
+        p.action("add", "Tenho os ficheiros", "Importar uma ou várias Bíblias do telemóvel", false, () -> several(a));
+        p.show();
+        net.execute(() -> {
+            List<BibleFree.Item> more;
+            try {
+                HttpURLConnection conn = OpenLibraries.open(BibleFree.AUTHORIZED);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                try (InputStream in = new OpenLibraries.Limited(conn.getInputStream(), 262144)) { PdfTools.copy(in, out); } finally { conn.disconnect(); }
+                more = BibleFree.authorized(out.toString("UTF-8"));
+            } catch (Exception e) { return; } // sem internet ficam as de cima
+            if (more.isEmpty()) return;
+            a.runOnUiThread(() -> { if (!a.isFinishing()) for (BibleFree.Item v : more) extra.addView(freeCard(a, p, v)); });
+        });
+    }
+
+    private static void row(Activity a, UiPanel p, BibleFree.Item v) { p.content.addView(freeCard(a, p, v)); }
+
+    private static android.view.View freeCard(Activity a, UiPanel p, BibleFree.Item v) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(p.dp(14), p.dp(12), p.dp(14), p.dp(12));
+        box.setBackground(ThemeStyle.soft(a, 18));
+        TextView title = p.text("", 16, p.ink);
+        title.setText(v.title);
+        title.setTypeface(ThemeStyle.BOLD);
+        box.addView(title);
+        if (!v.detail.isEmpty()) box.addView(p.text(v.detail, 13, p.muted));
+        TextView license = p.text("", 11, p.muted);
+        license.setText(v.license);
+        license.setPadding(0, p.dp(3), 0, 0);
+        box.addView(license);
+        box.setOnClickListener(x -> { p.dialog.dismiss(); download(a, v); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = p.dp(8);
+        box.setLayoutParams(lp);
+        return box;
+    }
+
+    /** Abre a escolha de várias Bíblias ao mesmo tempo (nas Ferramentas, que recebem os ficheiros). */
+    static void several(Activity a) {
+        if (a instanceof ToolsActivity) { ((ToolsActivity) a).pickBibles(); return; }
+        try { a.startActivity(new Intent(a, ToolsActivity.class).putExtra("pick_bibles", true)); } catch (Exception e) { PlusUi.toast(a, "Não foi possível abrir as Bíblias importadas."); }
     }
 
     /** Bíblias já importadas e importação de ficheiros (ecrã existente das Ferramentas). */

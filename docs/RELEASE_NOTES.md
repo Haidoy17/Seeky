@@ -1,3 +1,8 @@
+## Seeky 5.96.0
+
+- Android e Windows: Bíblias livres em português, prontas a descarregar num toque e a ler sem internet.
+- Android e Windows: importar várias Bíblias de uma vez.
+
 ## Seeky 5.95.0
 
 - Android: os Recentes do Seeky Flash deixam de mostrar ficheiros de pastas ocultas.

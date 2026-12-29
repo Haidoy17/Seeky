@@ -5,26 +5,48 @@ import android.content.pm.PackageInfo;
 
 /** Painel "Novidades": aparece uma vez depois de cada actualização e fica em Mais. */
 final class WhatsNew {
-    static final String KEY = "whats_new_seen";
+    static final String KEY = "whats_new_seen", OFFER = "bible_offer";
 
     private WhatsNew() {}
 
     /** Mostra as novidades na primeira abertura após uma actualização (nunca numa instalação nova). */
     static void maybeShow(MainActivity a) {
         SharedPreferences p = a.prefs;
-        if (MainActivity.VERSION.equals(p.getString(KEY, ""))) return;
+        if (MainActivity.VERSION.equals(p.getString(KEY, ""))) { if (p.getBoolean(OFFER, false)) firstBible(a); return; }
         boolean updated = true;
         try {
             PackageInfo info = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
             updated = info.lastUpdateTime > info.firstInstallTime;
         } catch (Exception ignored) {}
         p.edit().putString(KEY, MainActivity.VERSION).apply();
-        if (updated) a.handler.postDelayed(() -> { if (!a.isFinishing() && !a.dead) show(a); }, 700);
+        if (!updated) { p.edit().putBoolean(OFFER, true).apply(); firstBible(a); return; }
+        a.handler.postDelayed(() -> { if (!a.isFinishing() && !a.dead) show(a); }, 700);
+    }
+
+    /**
+     * Instalação nova: oferece uma vez as Bíblias livres, se ainda não houver nenhuma. Nunca por cima de outra
+     * janela (autorizações, painéis): nesse caso fica para a abertura seguinte.
+     */
+    static void firstBible(MainActivity a) {
+        PlusUi.run(a, () -> {
+            boolean none;
+            try (PlusStore db = new PlusStore(a)) { none = db.rows("bible_sources", null, null, null, 1).isEmpty(); }
+            if (!none) { a.prefs.edit().remove(OFFER).apply(); return; }
+            a.handler.postDelayed(() -> {
+                java.util.Set<UiPanel> panels = UiPanel.open.get(a);
+                if (a.isFinishing() || a.dead || !a.hasWindowFocus() || (panels != null && !panels.isEmpty())) return;
+                a.prefs.edit().remove(OFFER).apply();
+                BibleCatalog.featured(a);
+            }, 700);
+        });
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.95", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.96", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("book", "Bíblias livres num toque", "Bíblias em português com licença livre, prontas a descarregar e a ler sem internet", false, () -> BibleCatalog.featured(a));
+        panel.action("add", "Importar várias Bíblias", "Escolha todos os seus ficheiros MyBible de uma vez; cada Bíblia fica com o nome do ficheiro", false, () -> BibleCatalog.several(a));
+        panel.section("Da 5.95");
         panel.action("flash", "Recentes sem ficheiros ocultos", "O Flash já não mostra nos Recentes o que está em pastas ocultas, como .Shared e .Statuses; ao pesquisar pelo nome continuam a aparecer", false, () -> FlashSettings.open(a));
         panel.section("Da 5.94");
         panel.action("flash", "Flash sem rectângulos", "Os resultados assentam directamente no vidro e saiu a moldura ténue que se via por dentro do painel", false, () -> FlashSettings.open(a));

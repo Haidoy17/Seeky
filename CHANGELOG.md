@@ -1,5 +1,17 @@
 # Registo de alterações
 
+## 5.96.0 — 2026-12-29 (Android e Windows)
+
+- **Bíblias livres em português num toque.** Bíblia Livre, Biblica® Open Nova Bíblia Viva 2007, Bíblia Portuguesa Mundial e
+  Bíblia Livre Para Todos (NT), do eBible.org, com a licença à vista. No Android aparecem uma vez numa instalação nova
+  sem Bíblias; no Windows, no ecrã da Bíblia enquanto não houver nenhuma. O Windows passa a descarregar Bíblias.
+- **Importar várias Bíblias de uma vez (Android e Windows).** O nome vem do ficheiro; comentários, dicionários e índices
+  do MyBible ficam de fora e, no Windows, um ficheiro com erro não pára os outros.
+- **Módulos MyBible da Septuaginta.** Canção dos Três Jovens, Suzana, Bel e o Dragão e Oração de Manassés, que o Seeky
+  não tem, ficam de fora e o resto da Bíblia é importado em vez de falhar.
+- **Versões autorizadas.** `entrega/biblias.json` junta à lista as traduções que uma editora autorizar por escrito,
+  descarregadas de `entrega/biblias/` e verificadas por SHA-256. Está vazia.
+
 ## Serviço Seeky IA — 2026-12-27 (servidor, sem nova versão das aplicações)
 
 - **Painel com 9 espaços para chaves do Gemini** em `/painel`, com palavra-passe. Cada chave é testada antes de ser guardada.

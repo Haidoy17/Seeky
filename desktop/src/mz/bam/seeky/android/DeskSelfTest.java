@@ -3,6 +3,7 @@ package mz.bam.seeky.android;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 
 /**
@@ -211,6 +212,22 @@ final class DeskSelfTest {
                 File bible = new File(home, "biblia.csv"); Files.write(bible.toPath(), "GEN,1,1,No princípio criou Deus os céus e a terra.\nGEN,1,2,\nJHN,3,16,Porque Deus amou o mundo de tal maneira.\n".getBytes(StandardCharsets.UTF_8));
                 int n = DeskBible.importFile(s, bible, "Teste", () -> false); check(n == 2, "importar Bíblia CSV (versículo vazio saltado)");
                 check(s.passage(s.bible(), BibleReferences.lookup("João 3:16")).contains("amou o mundo"), "ler passagem");
+                // 5.96: várias de uma vez (uma falha não pára as outras) e as Bíblias livres
+                { long keep = s.bible(); long before = s.count("SELECT COUNT(*) FROM bibles");
+                  File um = new File(home, "A21.csv"), dois = new File(home, "ACF_07.csv"), mau = new File(home, "Vazia.csv"), com = new File(home, "A21.commentaries.SQLite3");
+                  for (File f : new File[]{um, dois}) Files.copy(bible.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                  Files.write(mau.toPath(), "nada\n".getBytes(StandardCharsets.UTF_8)); Files.write(com.toPath(), new byte[]{1});
+                  String report = DeskBible.importAll(s, java.util.Arrays.asList(um, com, mau, dois), x -> {});
+                  check(s.count("SELECT COUNT(*) FROM bibles") == before + 2 && report.startsWith("2 Bíblias importadas.") && report.contains("1 ficheiro(s)") && report.contains("Vazia.csv") && s.count("SELECT COUNT(*) FROM bibles WHERE title='ACF 07'") == 1, "importar várias Bíblias de uma vez");
+                  s.put("bible", keep + "");
+                  File zip = new File(home, "livre.zip"), out = new File(home, "livre.usfm");
+                  try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(zip))) { z.putNextEntry(new java.util.zip.ZipEntry("73-JHNx.usfm")); z.write("\\id JHN\n\\c 3\n\\p\n\\v 16 Porque Deus amou\\f + \\ft nota\\f* o mundo.\n".getBytes(StandardCharsets.UTF_8)); z.closeEntry(); }
+                  BibleFree.Item livre = BibleFree.featured().get(0); DeskBible.prepare(livre, zip, out);
+                  DeskBible.importFile(s, out, livre.title, () -> false); check(s.passage(s.bible(), BibleReferences.lookup("João 3:16")).contains("Deus amou o mundo"), "Bíblia livre descarregada: preparar e importar");
+                  s.put("bible", keep + "");
+                  String good = BibleFree.sha256(zip), entry = "{\"id\":\"x1\",\"title\":\"T\",\"license\":\"Autorizada\",\"url\":\"%s\",\"sha256\":\"%s\"}", ours = BibleFree.FILES + "x1_usfm.zip";
+                  check(BibleFree.authorized("{\"versions\":[" + String.format(entry, ours, good) + "," + String.format(entry, "https://example.com/x_usfm.zip", good) + "," + String.format(entry, BibleFree.FILES + "../x_usfm.zip", good) + "," + String.format(entry, ours, "") + "]}").size() == 1, "lista autorizada: só do Seeky e com SHA-256");
+                  boolean refused = false; try { DeskBible.prepare(new BibleFree.Item("x1", "T", "", "A", ours, "00" + good.substring(2)), zip, out); } catch (IOException e) { refused = true; } check(refused || good.startsWith("00"), "descarga alterada recusada"); }
                 s.update("INSERT INTO notes(title,body,created,updated) VALUES(?,?,?,?)", "Nota", "Ver João 3:16", 1, 1); check(s.count("SELECT COUNT(*) FROM notes") == 1, "guardar nota");
                 // MyBible: títulos de secção (stories) e o módulo de comentários ao lado.
                 int verses = DeskBible.importFile(s, myBible(home), "Exemplo MyBible", () -> false); long mb = s.bible();

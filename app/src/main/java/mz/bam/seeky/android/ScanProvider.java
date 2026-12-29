@@ -35,7 +35,7 @@ public final class ScanProvider extends ContentProvider {
     /** Bíblia descarregada e já limpa, só de leitura: bible/&lt;id&gt;.usfm (para a importação existente). */
     File bible(Uri uri) throws FileNotFoundException {
         java.util.List<String> parts = uri.getPathSegments();
-        if (getContext() == null || parts.size() != 2 || !parts.get(0).equals("bible") || !parts.get(1).matches("[A-Za-z0-9_-]{2,40}\\.usfm")) throw new FileNotFoundException();
+        if (getContext() == null || parts.size() != 2 || !parts.get(0).equals("bible") || !parts.get(1).matches("[A-Za-z0-9_-]{2,40}\\.(usfm|SQLite3)")) throw new FileNotFoundException();
         File f = new File(BibleCatalog.downloads(getContext()), parts.get(1));
         if (!f.isFile()) throw new FileNotFoundException();
         return f;
