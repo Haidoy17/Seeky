@@ -1,0 +1,104 @@
+name: Publicar
+
+# Prepara uma versão completa (APK assinado + pacote do Windows) num ramo claude/publicar-v<versão>.
+# A chave vive só nos segredos do GitHub. Nada chega aos utilizadores antes da junção ao main.
+# Um ramo claude/testar-chave (ou "Run workflow") só confirma que a chave guardada é a certa.
+on:
+  push:
+    branches: ['claude/publicar-v*', 'claude/testar-chave*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-${{ github.ref }}
+
+jobs:
+  chave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirmar a chave do Seeky
+        env:
+          SEEKY_KEYSTORE_BASE64: ${{ secrets.SEEKY_KEYSTORE_BASE64 }}
+          SEEKY_SIGN_PASSWORD: ${{ secrets.SEEKY_SIGN_PASSWORD }}
+          SEEKY_SIGN_ALIAS: ${{ secrets.SEEKY_SIGN_ALIAS }}
+        run: python3 tools/sign_apk.py --check
+
+  # Compila e testa sem acesso à chave.
+  compilar:
+    needs: chave
+    if: startsWith(github.ref, 'refs/heads/claude/publicar-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir a versão
+        run: |
+          VERSION=$(sed -n "s/^ *versionName '\(.*\)'/\1/p" app/build.gradle)
+          CODE=$(sed -n "s/^ *versionCode \([0-9]*\)/\1/p" app/build.gradle)
+          test "$GITHUB_REF_NAME" = "claude/publicar-v$VERSION" || { echo "::error::O ramo não corresponde à versão $VERSION de app/build.gradle."; exit 1; }
+          git fetch -q --depth 1 origin main
+          OLD=$(git show FETCH_HEAD:entrega/latest.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["versionCode"])')
+          test "$CODE" -gt "$OLD" || { echo "::error::versionCode $CODE não é maior do que o publicado ($OLD)."; exit 1; }
+          test -s entrega/notas.txt || { echo "::error::Escreva as notas da versão em entrega/notas.txt."; exit 1; }
+          git show FETCH_HEAD:entrega/latest.json | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)["notes"].strip()==open("entrega/notas.txt",encoding="utf-8").read().strip())' || { echo "::error::entrega/notas.txt ainda tem as notas da versão anterior."; exit 1; }
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+      - name: Testes do núcleo
+        run: python3 tools/run_tests.py
+      - name: APK por assinar
+        run: |
+          JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon assembleRelease
+          mkdir -p pacote && cp app/build/outputs/apk/release/app-release-unsigned.apk pacote/seeky.apk
+      - name: Pacote do Windows
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq gcc-mingw-w64-x86-64 nsis python3-pil
+          /usr/bin/python3 tools/build_desktop.py --cache "$RUNNER_TEMP/desktop-cache" --package --notes "$(cat entrega/notas.txt)"
+          mkdir -p pacote/windows && cp entrega/windows/latest.json entrega/windows/Seeky-Desktop-*-app.zip pacote/windows/
+          cp build/desktop/Seeky-Setup-*-x64.exe "$RUNNER_TEMP/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: por-assinar
+          path: pacote/
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seeky-instalador-windows
+          path: ${{ runner.temp }}/Seeky-Setup-*-x64.exe
+          retention-days: 14
+
+  assinar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: por-assinar
+          path: ${{ runner.temp }}/pacote
+      - name: Assinar e verificar o APK
+        env:
+          SEEKY_KEYSTORE_BASE64: ${{ secrets.SEEKY_KEYSTORE_BASE64 }}
+          SEEKY_SIGN_PASSWORD: ${{ secrets.SEEKY_SIGN_PASSWORD }}
+          SEEKY_SIGN_ALIAS: ${{ secrets.SEEKY_SIGN_ALIAS }}
+        run: python3 tools/sign_apk.py "$RUNNER_TEMP/pacote/seeky.apk" "$RUNNER_TEMP/seeky-assinado.apk"
+      - name: Guardar a entrega no ramo
+        run: |
+          python3 tools/publish_update.py "$RUNNER_TEMP/seeky-assinado.apk" "$(cat entrega/notas.txt)"
+          rm -f entrega/windows/Seeky-Desktop-*-app.zip
+          cp "$RUNNER_TEMP"/pacote/windows/* entrega/windows/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A entrega
+          git commit -m "${GITHUB_REF_NAME#claude/publicar-v}: APK assinado e pacote do Windows"
+          git push origin "HEAD:$GITHUB_REF"

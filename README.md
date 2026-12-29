@@ -55,7 +55,18 @@ sem desinstalar é obrigatório assinar com o mesmo certificado da versão insta
 Sem a chave, a publicação falha de propósito: um APK sem a assinatura original não
 actualiza a instalação existente nem liga ao módulo de vozes naturais.
 
-### Publicar uma actualização para os telemóveis
+### Publicar (forma recomendada)
+
+A chave guarda-se uma única vez em **Settings → Secrets and variables → Actions**:
+`SEEKY_KEYSTORE_BASE64` e `SEEKY_SIGN_PASSWORD` (`SEEKY_SIGN_ALIAS` só se o ficheiro tiver várias chaves).
+Para confirmar: **Actions → Publicar → Run workflow**.
+
+1. Aumente a versão em `app/build.gradle` e escreva as notas em `entrega/notas.txt`.
+2. Envie o ramo `claude/publicar-v<versão>`. O workflow "Publicar" testa, compila, assina, confirma o
+   certificado e acrescenta ao ramo o APK, o pacote do Windows e os dois `latest.json`.
+3. Junte o ramo ao `main`. Só nesse momento a versão chega aos utilizadores.
+
+### Publicar uma actualização à mão
 
 O Seeky verifica `entrega/latest.json` no ramo `main` uma vez por dia (Mais → Actualizações).
 Para publicar uma versão nova:
