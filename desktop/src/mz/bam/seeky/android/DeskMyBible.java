@@ -46,6 +46,7 @@ final class DeskMyBible {
                     if (stop.getAsBoolean()) throw new InterruptedIOException("Importação cancelada.");
                     int number = r.getInt(1), chapter = r.getInt(2), verse = r.getInt(3); if (chapter == 0 || verse == 0) continue;
                     String book = names.getOrDefault(number, standard(number));
+                    if (book.isEmpty() && BibleFree.addition(number)) continue;
                     if (book.isEmpty()) throw new IOException("Livro MyBible desconhecido: " + number + ".");
                     Object text = r.getObject(4); if (text != null && !(text instanceof String)) throw new IOException("O módulo usa versículos comprimidos ou num formato não suportado.");
                     if (count >= 200000) throw new IOException("A Bíblia excede 200000 versículos.");

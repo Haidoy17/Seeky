@@ -37,11 +37,15 @@ final class DeskBible {
         versions.setOnAction(e -> { int i = versions.getSelectionModel().getSelectedIndex(); if (i >= 0) { d.store.put("bible", all.get(i)[0] + ""); d.open("bible"); } });
         if (!list.isEmpty()) top.getChildren().add(versions);
         if (!list.isEmpty()) top.getChildren().add(extrasMenu(bible));
-        top.getChildren().add(DeskUi.button("Importar Bíblia", list.isEmpty(), this::importBible));
+        if (!list.isEmpty()) top.getChildren().add(DeskUi.button("Descarregar", false, this::free));
+        top.getChildren().add(DeskUi.button("Importar Bíblias", false, this::importBible));
         if (!list.isEmpty()) top.getChildren().add(DeskUi.iconButton("trash", "Remover esta Bíblia", () -> remove(bible)));
         page.getChildren().add(top);
         if (bible == 0) {
-            page.getChildren().add(DeskUi.card(DeskUi.heading("Ainda não há Bíblias"), DeskUi.text("Importe uma Bíblia que tenha no computador: módulos MyBible (.SQLite3), USX, USFM, CSV/TSV, texto (.txt) ou EPUB. O Seeky não distribui traduções; use ficheiros que pode usar."), DeskUi.button("Importar Bíblia", true, this::importBible)));
+            VBox cards = freeCards(BibleFree.featured(), this::download);
+            page.getChildren().addAll(DeskUi.heading("Escolha a sua Bíblia"), DeskUi.text("Bíblias livres em português. Descarregue uma vez e leia sem internet."), cards);
+            authorized(more -> cards.getChildren().addAll(freeCards(more, this::download).getChildren()));
+            page.getChildren().add(DeskUi.card(DeskUi.heading("Já tem Bíblias no computador?"), DeskUi.text("Importe uma ou várias de uma vez: módulos MyBible (.SQLite3), USX, USFM, CSV/TSV, texto (.txt) ou EPUB. Ficam só neste computador."), DeskUi.button("Importar Bíblias", false, this::importBible)));
             return DeskUi.scroll(page);
         }
         // Passage and search
@@ -229,13 +233,86 @@ final class DeskBible {
         d.run("A remover…", () -> { d.store.update("DELETE FROM verses WHERE bible=?", bible); d.store.update("DELETE FROM titles WHERE bible=?", bible); d.store.update("DELETE FROM bibles WHERE id=?", bible); d.store.put("bible", "0"); return null; }, v -> d.open("bible"));
     }
 
+    /** Uma ou várias Bíblias de uma vez. Com uma só pergunta-se o nome; com várias o nome vem do ficheiro. */
     void importBible() {
-        FileChooser fc = new FileChooser(); fc.setTitle("Importar Bíblia");
+        FileChooser fc = new FileChooser(); fc.setTitle("Importar Bíblias (Ctrl ou Shift escolhe várias)");
         fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Bíblias", "*.SQLite3", "*.sqlite3", "*.sqlite", "*.db", "*.usx", "*.xml", "*.usfm", "*.sfm", "*.txt", "*.csv", "*.tsv", "*.epub", "*.zip"), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
-        File f = fc.showOpenDialog(d.stage); if (f == null) return;
+        List<File> files = fc.showOpenMultipleDialog(d.stage); if (files == null || files.isEmpty()) return;
+        if (files.size() > 1) {
+            List<File> chosen = new ArrayList<>(files);
+            d.run("A importar " + chosen.size() + " ficheiros…", () -> importAll(d.store, chosen, n -> d.status("A importar " + n + "…")), report -> { d.open("bible"); DeskUi.info("Importação terminada", report); });
+            return;
+        }
+        File f = files.get(0);
         String title = DeskUi.ask("Nome da tradução", "Como quer chamar esta Bíblia?", f.getName().replaceFirst("\\.[^.]+$", "")); if (title == null) return;
-        d.run("A importar " + f.getName() + "…", () -> importFile(d.store, f, title, () -> false), n -> { d.status(n + " versículos importados."); d.open("bible"); long b = d.store.bible(), heads = 0, jesus = 0; try { heads = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord>=0", b); jesus = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord<0", b); } catch (SQLException ignored) {}
+        importOne(f, title, false);
+    }
+    private void importOne(File f, String title, boolean temporary) {
+        d.run("A importar " + title + "…", () -> { try { return importFile(d.store, f, title, () -> false); } finally { if (temporary) f.delete(); } }, n -> { d.status(n + " versículos importados."); d.open("bible"); long b = d.store.bible(), heads = 0, jesus = 0; try { heads = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord>=0", b); jesus = d.store.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord<0", b); } catch (SQLException ignored) {}
             DeskUi.info("Bíblia importada", title + ": " + n + " versículos · " + heads + " títulos · " + (jesus > 0 ? jesus + " versículos com palavras de Jesus" : "esta tradução não marca as palavras de Jesus") + "."); });
+    }
+    /** Cada ficheiro é importado por inteiro ou não entra; um que falhe não pára os outros. Devolve o resumo. */
+    static String importAll(DeskStore store, List<File> files, java.util.function.Consumer<String> progress) {
+        int done = 0, skipped = 0; StringBuilder failed = new StringBuilder();
+        for (File f : files) {
+            String title = BibleFree.title(f.getName());
+            if (title.isEmpty()) { skipped++; continue; }
+            progress.accept(title);
+            try { importFile(store, f, title, () -> false); done++; }
+            catch (Exception e) { failed.append("\n• ").append(f.getName()).append(": ").append(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
+        }
+        return done + (done == 1 ? " Bíblia importada." : " Bíblias importadas.") + (skipped == 0 ? "" : "\n" + skipped + " ficheiro(s) sem texto bíblico ignorado(s) (comentários, dicionários ou índices).") + (failed.length() == 0 ? "" : "\n\nNão foi possível importar:" + failed);
+    }
+
+    // ---- 5.96: Bíblias livres em português, num clique ----
+
+    /** Janela com as Bíblias em destaque; as autorizadas pelas editoras juntam-se quando a lista chega. */
+    void free() {
+        Dialog<ButtonType> dlg = new Dialog<>(); dlg.setTitle("Seeky"); dlg.setHeaderText("Escolha a sua Bíblia"); DeskUi.style(dlg.getDialogPane());
+        VBox list = freeCards(BibleFree.featured(), v -> { dlg.setResult(ButtonType.CLOSE); dlg.close(); download(v); }); list.setPrefWidth(480);
+        dlg.getDialogPane().setContent(list); dlg.getDialogPane().getButtonTypes().add(new ButtonType("Fechar", ButtonBar.ButtonData.CANCEL_CLOSE));
+        authorized(more -> { list.getChildren().addAll(freeCards(more, v -> { dlg.setResult(ButtonType.CLOSE); dlg.close(); download(v); }).getChildren()); dlg.getDialogPane().getScene().getWindow().sizeToScene(); });
+        dlg.show();
+    }
+    private VBox freeCards(List<BibleFree.Item> items, java.util.function.Consumer<BibleFree.Item> pick) {
+        VBox box = new VBox(10);
+        for (BibleFree.Item v : items) {
+            VBox words = new VBox(3, DeskUi.heading(v.title)); if (!v.detail.isEmpty()) words.getChildren().add(DeskUi.text(v.detail)); words.getChildren().add(DeskUi.muted(v.license)); HBox.setHgrow(words, Priority.ALWAYS);
+            Button get = DeskUi.button("Descarregar", true, () -> pick.accept(v)); get.setMinWidth(Region.USE_PREF_SIZE); get.setAccessibleText("Descarregar " + v.title);
+            box.getChildren().add(DeskUi.card(DeskUi.row(words, get)));
+        }
+        return box;
+    }
+    private void authorized(java.util.function.Consumer<List<BibleFree.Item>> done) {
+        Thread t = new Thread(() -> {
+            try { List<BibleFree.Item> more = BibleFree.authorized(new String(DeskUpdates.get(BibleFree.AUTHORIZED, 262144), StandardCharsets.UTF_8)); if (!more.isEmpty()) javafx.application.Platform.runLater(() -> done.accept(more)); }
+            catch (Exception ignored) {} // sem internet ficam as Bíblias livres
+        }, "seeky-biblias"); t.setDaemon(true); t.start();
+    }
+    void download(BibleFree.Item v) {
+        d.run("A descarregar " + v.title + "…", () -> fetch(v), f -> importOne(f, v.title, true));
+    }
+    /** Descarrega e prepara o ficheiro de importação (USFM limpo ou o módulo MyBible autorizado). */
+    static File fetch(BibleFree.Item v) throws Exception {
+        if (!v.url.startsWith(BibleFree.EBIBLE) && !v.url.startsWith(BibleFree.FILES)) throw new IOException("Endereço não permitido.");
+        File raw = File.createTempFile("seeky-biblia", ".zip"), out = File.createTempFile("seeky-biblia", v.module() ? ".SQLite3" : ".usfm");
+        boolean ok = false;
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(v.url).openConnection();
+            c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(60000); c.setRequestProperty("User-Agent", "Seeky-Desktop");
+            try {
+                int code = c.getResponseCode(); if (code != 200) throw new IOException("A Bíblia não está disponível agora (" + code + "). Tente mais tarde.");
+                try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(raw)) { byte[] b = new byte[65536]; long total = 0; for (int n; (n = in.read(b)) != -1; ) { total += n; if (total > BibleFree.MAX_ZIP) throw new IOException("Ficheiro demasiado grande."); o.write(b, 0, n); } }
+            } finally { c.disconnect(); }
+            prepare(v, raw, out); ok = true; return out;
+        } catch (java.net.UnknownHostException e) { throw new IOException("Sem ligação à Internet."); }
+        finally { raw.delete(); if (!ok) out.delete(); }
+    }
+    static void prepare(BibleFree.Item v, File raw, File out) throws IOException {
+        if (!v.sha256.isEmpty() && !v.sha256.equals(BibleFree.sha256(raw))) throw new IOException("A descarga chegou incompleta ou alterada. Tente novamente.");
+        if (v.module()) { java.nio.file.Files.copy(raw.toPath(), out.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); return; }
+        int books; try (InputStream in = new BufferedInputStream(new FileInputStream(raw)); Writer w = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(out), StandardCharsets.UTF_8))) { books = BibleFree.combine(in, w); }
+        if (books == 0) throw new IOException("Esta versão não tem livros bíblicos reconhecidos.");
     }
     /** Imports a Bible file into the store; returns the number of verses. Nothing is kept when it fails. */
     static int importFile(DeskStore store, File f, String title, java.util.function.BooleanSupplier stop) throws Exception {

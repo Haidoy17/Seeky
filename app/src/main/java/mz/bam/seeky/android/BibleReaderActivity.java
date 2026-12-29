@@ -514,8 +514,8 @@ public final class BibleReaderActivity extends Activity {
         bookChip.setText(tr("Bíblia")); chapterChip.setText("–"); versionChip.setText(tr("Sem Bíblia"));
         Screens s = new Screens(this); LinearLayout box = s.column(); box.setPadding(dp(24), dp(40), dp(24), dp(24)); box.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView t = s.text("Ainda não há uma Bíblia no Seeky", 19, ink(), true); t.setGravity(Gravity.CENTER); box.addView(t);
-        TextView d = s.text("Descarregue uma das mais de 1500 versões (eBible.org) ou importe um ficheiro MyBible, USX, ZIP, TXT, EPUB ou PDF.", 14, soft(), false); d.setGravity(Gravity.CENTER); box.addView(d, s.gap(8));
-        LinearLayout acts = s.row(); s.addChip(acts, s.chip("globe", "Descarregar uma Bíblia", true, () -> BibleCatalog.show(this))); s.addChip(acts, s.chip("add", "Importar", false, () -> ToolsActivity.open(this, "bibles")));
+        TextView d = s.text("Escolha uma Bíblia livre em português e leia sem internet, ou importe os seus ficheiros MyBible, USX, ZIP, TXT, EPUB ou PDF.", 14, soft(), false); d.setGravity(Gravity.CENTER); box.addView(d, s.gap(8));
+        LinearLayout acts = s.row(); s.addChip(acts, s.chip("globe", "Descarregar uma Bíblia", true, () -> BibleCatalog.featured(this))); s.addChip(acts, s.chip("add", "Importar", false, () -> BibleCatalog.several(this)));
         box.addView(s.scroller(acts), s.gap(16)); pages.addView(box, new LinearLayout.LayoutParams(-1, -2));
     }
     @Override protected void onResume() { super.onResume(); if (sources.isEmpty() && serial > 0) load(); }
