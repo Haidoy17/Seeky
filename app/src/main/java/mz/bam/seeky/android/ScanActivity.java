@@ -79,7 +79,7 @@ public final class ScanActivity extends Activity {
     TextView title, subtitle, badge;
     FrameLayout stage;
     CropView crop;
-    ImageView previewView;
+    ScanImage previewView;
     ScrollView pagesView;
     LinearLayout tools, bottom;
     ProgressBar busy;
@@ -189,10 +189,15 @@ public final class ScanActivity extends Activity {
         return g;
     }
 
+    /** 5.98: vidro fumado (radius < 0: cápsula). */
+    GlassDrawable glass(float radius) { return new GlassDrawable(this, true, false, radius); }
+    /** Vidro com a cor do tema, para o botão principal. */
+    GlassDrawable tinted(float radius) { GlassDrawable g = glass(radius); g.base = accent | 0xff000000; return g; }
+
     void buildLayout() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff101010);
+        root.setBackground(new ScanImage.Backdrop(accent));
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(10), dp(12), dp(14), dp(8));
@@ -204,19 +209,20 @@ public final class ScanActivity extends Activity {
         title = label("", 17, Color.WHITE, true);
         subtitle = label("", 12, 0xffb5b5b5, false);
         subtitle.setMaxLines(2);
+        subtitle.setPadding(0, dp(1), dp(8), 0);
         heading.addView(title);
         heading.addView(subtitle);
         top.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
         badge = label("", 12, Color.WHITE, true);
         badge.setPadding(dp(12), dp(7), dp(12), dp(7));
-        badge.setBackground(round(0xff2c2c2c, 16));
+        badge.setBackground(glass(-1));
         badge.setOnClickListener(v -> { if (state != PAGES) { current = null; editing = -1; show(PAGES); } });
         top.addView(badge);
         root.addView(top);
 
         stage = new FrameLayout(this);
         crop = new CropView(this, accent);
-        previewView = new ImageView(this);
+        previewView = new ScanImage(this, 16);
         previewView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         previewView.setPadding(dp(16), dp(8), dp(16), dp(8));
         pagesView = new ScrollView(this);
@@ -233,15 +239,17 @@ public final class ScanActivity extends Activity {
         root.addView(tools, new LinearLayout.LayoutParams(-1, -2));
         bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
-        bottom.setPadding(dp(10), dp(8), dp(10), dp(14));
-        bottom.setBackgroundColor(0xff181818);
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        bottom.setPadding(dp(8), dp(6), dp(8), dp(6));
+        bottom.setBackground(glass(30));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.setMargins(dp(12), dp(6), dp(12), dp(12));
+        root.addView(bottom, bp);
         setContentView(root);
     }
 
     FrameLayout iconButton(String symbol, View.OnClickListener click) {
         FrameLayout f = new FrameLayout(this);
-        f.setBackground(round(0xff242424, 22));
+        f.setBackground(glass(-1));
         f.addView(new Icons(this, symbol, Color.WHITE), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         f.setOnClickListener(click);
         return f;
@@ -261,14 +269,16 @@ public final class ScanActivity extends Activity {
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(0, dp(4), 0, 0);
         b.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        b.setContentDescription(AppLanguage.text(this, text));
         b.setOnClickListener(click);
+        Motion.touch(b);
         return b;
     }
 
     TextView primary(String text, View.OnClickListener click) {
         TextView t = label(text, 15, onAccent, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(round(accent, 24));
+        t.setBackground(tinted(-1));
         t.setPadding(dp(18), 0, dp(18), 0);
         t.setMaxLines(1);
         t.setOnClickListener(click);
@@ -277,9 +287,17 @@ public final class ScanActivity extends Activity {
 
     void addTools(View... views) {
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(dp(8), dp(4), dp(8), dp(4));
+        toolRow(row);
         for (View v : views) row.addView(v, new LinearLayout.LayoutParams(0, -2, 1));
-        tools.addView(row);
+    }
+
+    /** As ferramentas de cada passo ficam juntas numa placa de vidro. */
+    void toolRow(LinearLayout row) {
+        row.setPadding(dp(6), dp(2), dp(6), dp(2));
+        row.setBackground(glass(24));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(dp(12), dp(4), dp(12), dp(4));
+        tools.addView(row, lp);
     }
 
     void setBottom(View... secondary) {
@@ -311,7 +329,7 @@ public final class ScanActivity extends Activity {
                     primary("Seguinte", v -> show(EDIT)));
         } else if (s == EDIT) {
             title.setText(AppLanguage.text(this, "Melhorar") + " · " + AppLanguage.text(this, "página") + " " + number);
-            subtitle.setText(AppLanguage.text(this, ScanFilters.NAMES[current.settings.filter]) + " · " + AppLanguage.text(this, "toque num efeito para o aplicar"));
+            subtitle.setText(AppLanguage.text(this, "Toque num efeito para o aplicar"));
             buildEditTools();
             setBottom(tool("edit", "Recortar", false, v -> show(CROP)),
                     tool("rotate", "Rodar", false, v -> { current.settings.rotation = (current.settings.rotation + 90) % 360; refreshPreview(); }),
@@ -343,12 +361,9 @@ public final class ScanActivity extends Activity {
             chip.setOrientation(LinearLayout.VERTICAL);
             chip.setGravity(Gravity.CENTER_HORIZONTAL);
             chip.setPadding(dp(4), dp(4), dp(4), dp(4));
-            ImageView thumb = new ImageView(this);
+            ScanImage thumb = new ScanImage(this, 11).ring(on ? accent : 0);
             thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            GradientDrawable frame = round(0xff2a2a2a, 10);
-            if (on) frame.setStroke(dp(2.5f), accent);
-            thumb.setBackground(frame);
-            thumb.setPadding(dp(3), dp(3), dp(3), dp(3));
+            thumb.setPadding(dp(5), dp(5), dp(5), dp(5));
             if (sample != null) {
                 ScanFilters.Settings s = current.settings.copy();
                 s.filter = f;
@@ -356,12 +371,15 @@ public final class ScanActivity extends Activity {
                 s.sharpness = 0;
                 thumb.setImageBitmap(ScanFilters.apply(sample, s));
             }
-            chip.addView(thumb, new LinearLayout.LayoutParams(dp(58), dp(74)));
+            chip.addView(thumb, new LinearLayout.LayoutParams(dp(64), dp(80)));
             TextView name = label(ScanFilters.NAMES[f], 10, on ? accent : 0xffdddddd, on);
             name.setPadding(0, dp(4), 0, 0);
             name.setGravity(Gravity.CENTER);
             name.setMaxLines(2);
             chip.addView(name, new LinearLayout.LayoutParams(dp(66), -2));
+            chip.setContentDescription(AppLanguage.text(this, ScanFilters.NAMES[f]));
+            chip.setSelected(on);
+            if (on) scroll.post(() -> scroll.scrollTo(chip.getLeft() - (scroll.getWidth() - chip.getWidth()) / 2, 0));
             chip.setOnClickListener(v -> {
                 current.settings.filter = filter;
                 getSharedPreferences("seeky", 0).edit().putInt("scan_filter", filter).apply();
@@ -372,7 +390,6 @@ public final class ScanActivity extends Activity {
         scroll.addView(strip);
         tools.addView(scroll);
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(dp(8), 0, dp(8), dp(2));
         boolean open = adjustments != null && adjustments.getVisibility() == View.VISIBLE;
         adjustments = new LinearLayout(this);
         adjustments.setOrientation(LinearLayout.VERTICAL);
@@ -385,7 +402,7 @@ public final class ScanActivity extends Activity {
         row.addView(tool("refresh", "Repor", false, v -> { int f = current.settings.filter; current.settings = new ScanFilters.Settings(); current.settings.filter = f; show(EDIT); }), new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(tool("star", "Automático", false, v -> { current.settings.filter = ScanFilters.DOCUMENT; current.settings.brightness = 0; current.settings.contrast = 10; current.settings.sharpness = 40; show(EDIT); }), new LinearLayout.LayoutParams(0, -2, 1));
         tools.addView(adjustments);
-        tools.addView(row);
+        toolRow(row);
     }
 
     interface IntSetter { void set(int v); }
@@ -480,25 +497,35 @@ public final class ScanActivity extends Activity {
             if (i % 2 == 0) { row = new LinearLayout(this); list.addView(row); }
             final int index = i;
             Page p = pages.get(i);
-            FrameLayout cell = new FrameLayout(this);
-            cell.setPadding(dp(6), dp(6), dp(6), dp(6));
-            ImageView img = new ImageView(this);
-            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            img.setBackground(round(0xff222222, 12));
-            img.setPadding(dp(6), dp(6), dp(6), dp(6));
-            cell.addView(img, new FrameLayout.LayoutParams(-1, dp(220)));
+            // 5.98: cartão de vidro com a página inteira lá dentro; o número e o efeito ficam por baixo, sem tapar nem sair
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setPadding(dp(8), dp(8), dp(8), dp(8));
+            cell.setBackground(glass(22));
+            ScanImage img = new ScanImage(this, 15).ambient();
+            cell.addView(img, new LinearLayout.LayoutParams(-1, dp(200)));
+            LinearLayout foot = new LinearLayout(this);
+            foot.setGravity(Gravity.CENTER_VERTICAL);
+            foot.setPadding(dp(2), dp(8), dp(2), 0);
             TextView number = label(String.valueOf(i + 1), 12, onAccent, true);
             number.setGravity(Gravity.CENTER);
-            number.setBackground(round(accent, 12));
-            cell.addView(number, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.TOP | Gravity.START));
-            TextView effect = label(ScanFilters.NAMES[p.settings.filter], 10, Color.WHITE, false);
-            effect.setPadding(dp(8), dp(3), dp(8), dp(3));
-            effect.setBackground(round(0xaa000000, 10));
-            FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
-            ep.setMargins(0, 0, dp(12), dp(12));
-            cell.addView(effect, ep);
+            number.setMinWidth(dp(24));
+            number.setPadding(dp(6), 0, dp(6), 0);
+            number.setBackground(tinted(-1));
+            foot.addView(number, new LinearLayout.LayoutParams(-2, dp(24)));
+            TextView effect = label(ScanFilters.NAMES[p.settings.filter], 12, 0xffe6e6e6, false);
+            effect.setMaxLines(1);
+            effect.setEllipsize(TextUtils.TruncateAt.END);
+            effect.setPadding(dp(8), 0, dp(4), 0);
+            foot.addView(effect, new LinearLayout.LayoutParams(0, -2, 1));
+            foot.addView(new Icons(this, "more", 0xffb5b5b5), new LinearLayout.LayoutParams(dp(18), dp(18)));
+            cell.addView(foot);
+            cell.setContentDescription(AppLanguage.text(this, "Página") + " " + (i + 1) + ". " + AppLanguage.text(this, ScanFilters.NAMES[p.settings.filter]));
             cell.setOnClickListener(v -> pageMenu(index));
-            row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+            Motion.touch(cell);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
+            cp.setMargins(dp(6), dp(6), dp(6), dp(6));
+            row.addView(cell, cp);
             if (p.thumb != null) img.setImageBitmap(p.thumb);
             else work.execute(() -> {
                 Bitmap src = PdfTools.decode(p.photo, 900);
@@ -509,7 +536,11 @@ public final class ScanActivity extends Activity {
                 main.post(() -> img.setImageBitmap(t));
             });
         }
-        if (pages.size() % 2 == 1 && row != null) row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        if (pages.size() % 2 == 1 && row != null) {
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, 1, 1);
+            gap.setMargins(dp(6), 0, dp(6), 0);
+            row.addView(new View(this), gap);
+        }
         pagesView.removeAllViews();
         pagesView.addView(list);
     }
@@ -672,44 +703,41 @@ public final class ScanActivity extends Activity {
         name.setSingleLine(true);
         name.setText("Digitalização " + new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(new Date()));
         name.setTextColor(p.ink);
-        p.content.addView(name);
+        name.setTextSize(15);
+        name.setSelection(name.length());
+        name.setPadding(dp(16), 0, dp(16), 0);
+        name.setBackground(new GlassDrawable(this, false, false, 16).well(this));
+        p.content.addView(name, new LinearLayout.LayoutParams(-1, dp(48)));
         p.section("Formato");
-        p.content.addView(choices(p, FORMATS, format, v -> format = v));
+        p.content.addView(GlassNav.choice(this, "scan-format", FORMATS, format, v -> format = v));
         p.section("Tamanho da página (PDF)");
-        p.content.addView(choices(p, PAGE_NAMES, pageSize, v -> pageSize = v));
+        p.content.addView(GlassNav.choice(this, "scan-page", PAGE_NAMES, pageSize, v -> pageSize = v));
         p.section("Qualidade");
-        p.content.addView(choices(p, QUALITY_NAMES, quality, v -> quality = v));
+        p.content.addView(GlassNav.choice(this, "scan-quality", QUALITY_NAMES, quality, v -> quality = v));
         p.note(StorageAccess.all(this) ? "Guardado em Download/Seeky/Digitalizações." : "Vai escolher onde guardar.");
-        p.action("check", "Guardar", "Com as opções escolhidas", false, () -> export(WifiTransfer.cleanName(name.getText().toString().trim().isEmpty() ? "Digitalização" : name.getText().toString().trim()), false));
-        p.action("share", "Guardar e partilhar", "WhatsApp, e-mail, Drive…", false, () -> export(WifiTransfer.cleanName(name.getText().toString().trim().isEmpty() ? "Digitalização" : name.getText().toString().trim()), true));
+        LinearLayout save = new LinearLayout(this);
+        save.setPadding(0, dp(2), 0, dp(8));
+        for (boolean share : new boolean[]{false, true}) {
+            int fill = share ? p.accent : GlassDrawable.wellColor(palette);
+            TextView b = label(share ? "Guardar e partilhar" : "Guardar", 14, share ? palette.onAccent : p.ink, true);
+            b.setGravity(Gravity.CENTER);
+            b.setMaxLines(1);
+            GlassDrawable g = new GlassDrawable(this, false, false, -1);
+            g.base = fill | 0xff000000;
+            b.setBackground(g);
+            b.setOnClickListener(v -> {
+                String typed = name.getText().toString().trim();
+                p.dialog.dismiss();
+                export(WifiTransfer.cleanName(typed.isEmpty() ? "Digitalização" : typed), share);
+            });
+            Motion.touch(b);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(50), share ? 1.7f : 1);
+            if (share) lp.leftMargin = dp(10);
+            save.addView(b, lp);
+        }
+        p.content.addView(save);
         p.action("type", "Extrair texto (OCR)", "Reconhece o texto das páginas para copiar ou partilhar", false, this::ocr);
         p.show();
-    }
-
-    LinearLayout choices(UiPanel p, String[] names, int selected, IntSetter setter) {
-        LinearLayout row = new LinearLayout(this);
-        row.setPadding(0, 0, 0, dp(4));
-        List<TextView> all = new ArrayList<>();
-        for (int i = 0; i < names.length; i++) {
-            final int index = i;
-            TextView t = label(names[i], 13, i == selected ? onAccent : p.ink, true);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(6), dp(10), dp(6), dp(10));
-            t.setMaxLines(1);
-            t.setBackground(round(i == selected ? accent : palette.tint, 12));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.rightMargin = i < names.length - 1 ? dp(6) : 0;
-            row.addView(t, lp);
-            all.add(t);
-            t.setOnClickListener(v -> {
-                setter.set(index);
-                for (int k = 0; k < all.size(); k++) {
-                    all.get(k).setTextColor(k == index ? onAccent : p.ink);
-                    all.get(k).setBackground(round(k == index ? accent : palette.tint, 12));
-                }
-            });
-        }
-        return row;
     }
 
     /** Desenha as páginas na qualidade escolhida e grava PDF ou JPG. */
@@ -933,7 +961,14 @@ public final class ScanActivity extends Activity {
             out[k * 2] = Math.min(w, (corners[k] % sw + .5f) / scale);
             out[k * 2 + 1] = Math.min(h, (corners[k] / sw + .5f) / scale);
         }
-        return out;
+        return trim(out);
+    }
+
+    /** 5.98: encolhe 1 % para dentro da folha, para não ficar uma lasca do fundo na borda. */
+    static float[] trim(float[] q) {
+        float cx = (q[0] + q[2] + q[4] + q[6]) / 4, cy = (q[1] + q[3] + q[5] + q[7]) / 4;
+        for (int i = 0; i < 4; i++) { q[i * 2] += (cx - q[i * 2]) * .012f; q[i * 2 + 1] += (cy - q[i * 2 + 1]) * .012f; }
+        return q;
     }
 
     /** Maior região ligada da máscara: {tl, tr, br, bl, área, píxeis na margem}. */
@@ -1053,7 +1088,10 @@ public final class ScanActivity extends Activity {
             for (int i = 1; i < 4; i++) quad.lineTo(v[i * 2], v[i * 2 + 1]);
             quad.close();
             Path outside = new Path();
-            outside.addRect(0, 0, getWidth(), getHeight(), Path.Direction.CW);
+            // só a fotografia escurece: a sombra não pinta um bloco por cima do fundo
+            RectF photo = new RectF(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            toView.mapRect(photo);
+            outside.addRect(photo, Path.Direction.CW);
             outside.op(quad, Path.Op.DIFFERENCE);
             canvas.drawPath(outside, shade);
             for (float f : new float[]{1 / 3f, 2 / 3f}) {

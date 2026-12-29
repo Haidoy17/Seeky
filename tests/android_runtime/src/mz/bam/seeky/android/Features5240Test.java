@@ -96,10 +96,35 @@ public class Features5240Test {
         for (int i = 0; i < 8; i++) assertEquals("canto " + i, expected[i], q[i], 14);
     }
 
+    @Test public void scanImagesStayInsideTheirRoundedFrame() {
+        for (int[] size : new int[][]{{400, 1000}, {1000, 400}, {300, 300}}) {
+            Bitmap page = Bitmap.createBitmap(size[0], size[1], Bitmap.Config.ARGB_8888); page.eraseColor(Color.WHITE);
+            for (android.widget.ImageView.ScaleType type : new android.widget.ImageView.ScaleType[]{android.widget.ImageView.ScaleType.FIT_CENTER, android.widget.ImageView.ScaleType.CENTER_CROP}) {
+                ScanImage v = new ScanImage(f.a, 20); v.setScaleType(type); v.setPadding(10, 10, 10, 10); v.setImageBitmap(page); v.layout(0, 0, 200, 260);
+                Bitmap out = Bitmap.createBitmap(200, 260, Bitmap.Config.ARGB_8888); v.draw(new Canvas(out));
+                RectF r = v.place();
+                assertTrue(r.left >= 10 && r.top >= 10 && r.right <= 190.01f && r.bottom <= 250.01f);
+                assertEquals("canto da imagem recortado", 0, Color.alpha(out.getPixel(Math.round(r.left) + 1, Math.round(r.top) + 1)));
+                assertEquals(255, Color.alpha(out.getPixel(100, 130)));
+                for (int x = 0; x < 200; x++) for (int y = 0; y < 9; y++) assertEquals("fora da borda", 0, Color.alpha(out.getPixel(x, y)));
+            }
+        }
+    }
+
     static File jpeg(File dir, String name, Bitmap b) throws IOException {
         File f = new File(dir, name);
         try (OutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 92, out); }
         return f;
+    }
+
+    @Test public void aPageAlmostAsWideAsItsFrameFollowsTheCurve() {
+        for (int w : new int[]{120, 160, 172, 178}) {
+            Bitmap page = Bitmap.createBitmap(w, 240, Bitmap.Config.ARGB_8888); page.eraseColor(Color.WHITE);
+            ScanImage v = new ScanImage(f.a, 20).ambient(); v.setImageBitmap(page); v.layout(0, 0, 180, 240);
+            Bitmap out = Bitmap.createBitmap(180, 240, Bitmap.Config.ARGB_8888); v.draw(new Canvas(out));
+            float r = v.corner;
+            for (int x = 0; x < r; x++) for (int y = 0; y < r; y++) if (Math.hypot(r - x - .5, r - y - .5) > r + 1.5) assertEquals(w + ": " + x + "," + y, 0, Color.alpha(out.getPixel(x, y)));
+        }
     }
 
     @Test public void scannerShowsCropEffectsPagesAndExportOptions() throws Exception {
