@@ -49,7 +49,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     SeekBar seek;
     TextureView video;
     Surface surface;
-    ImageView art;
+    CoverArt art;
+    CoverArt.Scene scene;
+    TextView hint;
     View coverFrame, overlay;
     FrameLayout lyricsPanel;
     LinearLayout lyricLines, segments;
@@ -121,15 +123,31 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(2), dp(6), dp(2), dp(6));
+        b.setPadding(0, dp(6), 0, dp(6));
         b.setBackground(ripple(Color.TRANSPARENT, 14));
         b.addView(new Icons(this, symbol, ink()), new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView t = text(label, 11, muted());
+        TextView t = new TextView(this) {
+            /** Num ecrã estreito ou com letra grande, o nome aperta-se em vez de perder a última letra. */
+            int fitted = -1;
+            @Override protected void onMeasure(int w, int h) {
+                int room = View.MeasureSpec.getSize(w);
+                if (room > 0 && room != fitted) {
+                    fitted = room;
+                    /* directamente no pincel: setTextScaleX pediria outra disposição a meio desta */
+                    getPaint().setTextScaleX(1);
+                    float need = getPaint().measureText(getText().toString()) + dp(2);
+                    if (need > room) getPaint().setTextScaleX(Math.max(.7f, room / need));
+                }
+                super.onMeasure(w, h);
+            }
+        };
+        t.setText(AppLanguage.text(this, label));
+        t.setTextColor(muted());
         t.setPadding(0, dp(4), 0, 0);
-        t.setTextSize(10.2f); // "Temporizador" inteiro em 360 dp
+        t.setTextSize(10.2f);
         t.setMaxLines(1);
         t.setGravity(Gravity.CENTER);
-        b.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        b.addView(t, new LinearLayout.LayoutParams(-1, -2));
         b.setContentDescription(AppLanguage.text(this, label));
         b.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); run.run(); poke(); });
         return b;
@@ -151,12 +169,13 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        palette = AppPalette.of(this);
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
         name = getIntent().getStringExtra("name");
         if (name == null) name = "Seeky";
         isVideo = MediaFormats.kind(name, getIntent().getType() == null ? "" : getIntent().getType()).equals("video");
+        /* 5.101: a música toca numa sala escura em qualquer tema, para a capa e a letra se destacarem */
+        palette = isVideo ? AppPalette.of(this) : CoverArt.night(this);
         MediaQueue.load(this);
         if (isVideo) buildVideo(); else buildAudio();
         if (!isVideo) loadArtwork();
@@ -172,11 +191,12 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     // ---- música ----
 
     void buildAudio() {
-        SystemBars.paint(this,palette.bg,palette.bg);
+        scene = new CoverArt.Scene(palette);
+        SystemBars.paint(this, scene.edge(true), scene.edge(false));
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(Build.VERSION.SDK_INT < 35);
-        root.setBackgroundColor(palette.bg);
+        root.setBackground(scene);
         insets(root);
 
         LinearLayout head = new LinearLayout(this);
@@ -192,6 +212,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         middle.addView(heading, new LinearLayout.LayoutParams(-2, -2));
         queueInfo = text("", 11, palette.muted);
         queueInfo.setGravity(Gravity.CENTER);
+        queueInfo.setVisibility(View.GONE);
         middle.addView(queueInfo, new LinearLayout.LayoutParams(-2, -2));
         /* 5.87: Capa · Letra · Fila em vidro líquido (a lente desliza entre eles); deitado vai para o cabeçalho, para sobrar altura */
         segments = new LinearLayout(this);
@@ -229,28 +250,17 @@ public final class MediaActivity extends Activity implements TextureView.Surface
             side.addView(segments, sp);
         }
 
-        art = new ImageView(this);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        art.setClipToOutline(true);
-        /* 5.91: sem elevação; a sombra da capa era cortada em quadrado nos cantos */
-        GradientDrawable artShape = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{palette.heroStart, palette.heroEnd});
-        artShape.setCornerRadius(dp(24));
-        art.setBackground(artShape);
-        art.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
-        FrameLayout placeholder = new FrameLayout(this);
-        placeholder.addView(new Icons(this, "audio", 0xffffffff), new FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER));
-        FrameLayout cover = new FrameLayout(this);
-        cover.addView(art, new FrameLayout.LayoutParams(-1, -1));
-        cover.addView(placeholder, new FrameLayout.LayoutParams(-1, -1));
-        cover.setTag(placeholder);
-        coverFrame = new SquareFrame(this, cover);
-        stage.setPadding(dp(28), dp(10), dp(28), dp(6));
-        stage.addView(coverFrame, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        /* 5.101: a capa inteira, a toda a largura, a desfazer-se no fundo (a própria capa desfocada) */
+        art = new CoverArt(this, palette);
+        art.next = () -> command(MediaPlaybackService.TRACK_NEXT);
+        art.previous = () -> command(MediaPlaybackService.TRACK_PREV);
+        coverFrame = art;
+        stage.addView(coverFrame, new FrameLayout.LayoutParams(-1, -1));
         buildLyricsPanel();
         stage.addView(lyricsPanel, new FrameLayout.LayoutParams(-1, -1));
         buildQueue();
         stage.addView(queueList, new FrameLayout.LayoutParams(-1, -1));
-        queueLocate = LibraryActivity.locateButton(this, () -> { queueList.smoothScrollBy(0, 0); queueList.setSelection(0); });
+        queueLocate = LibraryActivity.locateButton(this, palette, () -> { queueList.smoothScrollBy(0, 0); queueList.setSelection(0); });
         FrameLayout.LayoutParams where = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         where.bottomMargin = dp(8);
         stage.addView(queueLocate, where);
@@ -258,6 +268,15 @@ public final class MediaActivity extends Activity implements TextureView.Surface
             public void onScrollStateChanged(AbsListView v, int state) {}
             public void onScroll(AbsListView v, int first, int count, int total) { queueLocate.setVisibility(page == QUEUE && first > 0 ? View.VISIBLE : View.GONE); }
         });
+        hint = text("", 13, palette.ink);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(dp(16), dp(9), dp(16), dp(10));
+        hint.setBackground(round(CoverArt.panel(palette), 20));
+        hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        hint.setVisibility(View.GONE);
+        FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        hp.setMargins(dp(24), 0, dp(24), dp(10));
+        stage.addView(hint, hp);
         if (side == root) root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout info = new LinearLayout(this);
@@ -270,8 +289,11 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         ThemeStyle.title(titleView, 20);
         titleView.setSingleLine();
         titleView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        titleView.setMarqueeRepeatLimit(-1);
-        titleView.setSelected(true);
+        titleView.setMarqueeRepeatLimit(3);
+        titleView.setSelected(Motion.enabled(this));
+        /* o nome comprido desaparece aos poucos nas pontas em vez de ser cortado a meio de uma letra */
+        titleView.setHorizontalFadingEdgeEnabled(true);
+        titleView.setFadingEdgeLength(dp(22));
         texts.addView(titleView);
         subtitleView = text("", 14, palette.muted);
         subtitleView.setText(MediaFormats.ext(name).toUpperCase(Locale.ROOT));
@@ -279,6 +301,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         subtitleView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(subtitleView);
         info.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+        /* 5.101: as opções da letra ficam ao lado do nome, não por cima dos versos */
+        lyricOptions = iconButton("type", "Opções da letra", 22, this::lyricsMenu);
+        info.addView(lyricOptions, new LinearLayout.LayoutParams(dp(44), dp(48)));
         FrameLayout heart = iconButton("heart", "Favorita", 24, this::toggleFavorite);
         heartIcon = (Icons) heart.getChildAt(0);
         info.addView(heart, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -425,9 +450,11 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     void buildSeek(LinearLayout root, int track) {
         seek = new SeekBar(this);
         seek.setMax(1000);
-        seek.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
-        seek.setThumbTintList(android.content.res.ColorStateList.valueOf(palette.accent));
-        seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(track));
+        if (isVideo) {
+            seek.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+            seek.setThumbTintList(android.content.res.ColorStateList.valueOf(palette.accent));
+            seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(track));
+        } else CoverArt.slider(seek, palette);
         seek.setContentDescription(AppLanguage.text(this, "Posição da reprodução"));
         LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(-1, dp(34));
         seekParams.setMargins(dp(8), dp(6), dp(8), 0);
@@ -458,12 +485,21 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         coverFrame.setVisibility(target == COVER ? View.VISIBLE : View.INVISIBLE);
         lyricsPanel.setVisibility(target == LYRICS ? View.VISIBLE : View.GONE);
         queueList.setVisibility(target == QUEUE ? View.VISIBLE : View.GONE);
-        stage.setPadding(dp(target == COVER ? 28 : 12), dp(10), dp(target == COVER ? 28 : 12), dp(6));
+        stage.setPadding(target == COVER ? 0 : dp(12), dp(target == COVER ? 2 : 10), target == COVER ? 0 : dp(12), dp(target == COVER ? 0 : 6));
+        lyricOptions.setVisibility(target == LYRICS ? View.VISIBLE : View.GONE);
+        awake();
         segments.removeAllViews();
-        segments.addView(GlassNav.tabs(this, "player", new String[]{"Capa", "Letra", "Fila"}, target, true, this::showPage).bare(), new LinearLayout.LayoutParams(-1, -2));
+        segments.addView(GlassNav.tabs(this, "player", new String[]{"Capa", "Letra", "Fila"}, target, true, this::showPage).dress(palette).bare(), new LinearLayout.LayoutParams(-1, -2));
         if (target == LYRICS && !uri.toString().equals(lyricsFor)) loadLyrics();
         if (target == QUEUE) refreshQueue();
         queueLocate.setVisibility(target == QUEUE && queueList.getFirstVisiblePosition() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** Quem acompanha a letra não toca no ecrã: ele fica aceso enquanto a música toca. */
+    void awake() {
+        if (isVideo) return;
+        if (page == LYRICS && service != null && service.playing) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     /** Compatibilidade: alterna entre capa e letra. */
@@ -701,10 +737,22 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         if (queueInfo != null && !isVideo) {
             int size = MediaQueue.size(), pos = MediaQueue.position + 1;
             queueInfo.setText(size > 1 ? AppLanguage.text(this, "Faixa") + " " + pos + " " + AppLanguage.text(this, "de") + " " + size + (MediaQueue.shuffle ? " · " + AppLanguage.text(this, "aleatório") : "") : "");
+        queueInfo.setVisibility(queueInfo.length() == 0 ? View.GONE : View.VISIBLE); // sem fila, o título fica alinhado com a seta
         }
     }
 
-    void toast(String message) { Toast.makeText(this, AppLanguage.text(this, message), Toast.LENGTH_SHORT).show(); }
+    /** Avisos curtos: na música aparecem por cima da capa ou da letra, sem tapar os botões. */
+    void toast(String message) {
+        if (hint == null) { note(message); return; }
+        hint.setText(AppLanguage.text(this, message));
+        hint.animate().cancel();
+        hint.setAlpha(1);
+        hint.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(unhint);
+        handler.postDelayed(unhint, Math.max(2200, message.length() * 55L));
+    }
+    final Runnable unhint = () -> hint.animate().alpha(0).setDuration(Motion.enabled(this) ? 260 : 0).withEndAction(() -> hint.setVisibility(View.GONE)).start();
+    void note(String message) { Toast.makeText(this, AppLanguage.text(this, message), Toast.LENGTH_SHORT).show(); }
 
     // ---- menus ----
 
@@ -794,6 +842,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     void buildQueue() {
         queueList = new ListView(this);
         queueList.setDivider(null);
+        queueList.setVerticalScrollBarEnabled(false);
         queueList.setVisibility(View.GONE);
         queueList.setPadding(0, dp(6), 0, dp(6));
         queueList.setClipToPadding(false);
@@ -866,7 +915,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         name = service.title;
         titleView.setText(clean(name));
         subtitleView.setText(service.artist.isEmpty() ? MediaFormats.ext(name).toUpperCase(Locale.ROOT) : service.artist);
-        if (!isVideo) { art.setImageDrawable(null); View cover = (View) art.getParent(); Object ph = cover.getTag(); if (ph instanceof View) ((View) ph).setVisibility(View.VISIBLE); loadArtwork(); }
+        if (!isVideo) loadArtwork(); // a capa anterior fica até a nova chegar
         lyrics = null;
         lyricsFor = "";
         loadFavorite();
@@ -905,11 +954,6 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         lyricScroll.addView(lyricLines);
         lyricScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (b - t != ob - ot) handler.post(this::flowPadding); });
         lyricsPanel.addView(lyricScroll, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout more = iconButton("more", "Opções da letra", 18, this::lyricsMenu);
-        lyricOptions = more;
-        FrameLayout.LayoutParams mp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END);
-        mp.setMargins(0, 0, dp(6), dp(4));
-        lyricsPanel.addView(more, mp);
         clearLyricLines();
         lyricSize = getSharedPreferences("lyrics", 0).getInt("size", 20);
     }
@@ -1117,8 +1161,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     }
 
     void addVerse(String line, int index) {
-        LyricLine t = new LyricLine(this, line, lyricSize + 4, palette.ink);
-        t.setPadding(0, dp(9), 0, dp(9));
+        LyricLine t = new LyricLine(this, line, lyricSize + 5, palette.ink);
+        t.setPadding(0, dp(10), 0, dp(10));
         t.setOnClickListener(v -> verseTapped(index));
         t.setOnLongClickListener(v -> { copy(((TextView) v).getText().toString()); return true; });
         lyricViews.add(t);
@@ -1379,18 +1423,9 @@ public final class MediaActivity extends Activity implements TextureView.Surface
                 if (isFinishing() || isDestroyed() || !target.equals(uri)) return;
                 if (t != null && !t.trim().isEmpty()) titleView.setText(t.trim());
                 if (!sub.isEmpty()) subtitleView.setText(sub);
-                if (b != null) {
-                    art.setImageBitmap(b);
-                    View cover = (View) art.getParent();
-                    Object placeholder = cover.getTag();
-                    if (placeholder instanceof View) ((View) placeholder).setVisibility(View.GONE);
-                    int tone = averageColor(b);
-                    View root = (View) stage.getParent();
-                    GradientDrawable wash = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[]{ThemeColors.blend(palette.bg, tone, palette.light ? .22f : .35f), palette.bg});
-                    root.setBackground(wash);
-                    SystemBars.paint(MediaActivity.this, ThemeColors.blend(palette.bg, tone, palette.light ? .22f : .35f), palette.bg);
-                }
+                art.show(b);
+                scene.set(b);
+                SystemBars.paint(MediaActivity.this, scene.edge(true), scene.edge(false));
             });
         }, "seeky-media-art").start();
     }
@@ -1399,7 +1434,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
 
     static String join(String a, String b) {
         String x = a == null ? "" : a.trim(), y = b == null ? "" : b.trim();
-        return x.isEmpty() ? y : y.isEmpty() ? x : x + " · " + y;
+        return x.isEmpty() ? y : y.isEmpty() || y.equalsIgnoreCase(x) ? x : x + " · " + y;
     }
 
     /** Cor média de uma versão reduzida da capa; suficiente para um fundo discreto. */
@@ -1459,6 +1494,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
                     playIcon.setTag(Boolean.TRUE);
                     playIcon.setSymbol(service.playing ? "pausefill" : "playfill", lensInk());
                     play.setContentDescription(AppLanguage.text(MediaActivity.this, service.playing ? "Pausar" : "Reproduzir"));
+                    awake();
                     if (started) poke();
                 }
                 String told = !service.error.isEmpty() ? service.error : !service.ready ? "A preparar…" : "";
@@ -1512,14 +1548,4 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         return true;
     }
     public void onSurfaceTextureUpdated(SurfaceTexture texture) {}
-
-    /** Mantém a capa quadrada e centrada em qualquer orientação. */
-    static final class SquareFrame extends FrameLayout {
-        SquareFrame(Context c, View child) { super(c); addView(child, new FrameLayout.LayoutParams(-1, -1)); }
-        @Override protected void onMeasure(int w, int h) {
-            int side = Math.min(MeasureSpec.getSize(w), MeasureSpec.getSize(h));
-            int spec = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
-            super.onMeasure(spec, spec);
-        }
-    }
 }

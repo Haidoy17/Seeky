@@ -25,6 +25,10 @@ final class LyricLine extends TextView {
         setText(text);
         setTextSize(size);
         setTypeface(ThemeStyle.BOLD);
+        /* 5.101: um verso em duas linhas reparte-se a meio, sem deixar uma palavra sozinha */
+        setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
+        setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
+        setLineSpacing(0, 1.06f);
         setScaleX(REST);
         setScaleY(REST);
         float soft = 36 * getResources().getDisplayMetrics().density;
@@ -35,7 +39,7 @@ final class LyricLine extends TextView {
     void tint() { setTextColor(Math.round(255 * dim) << 24 | ink); }
 
     /** Distância ao verso cantado: 0 é o próprio, positivo ainda vem, negativo já passou. */
-    static float dimFor(int distance, boolean browsing) { if (browsing) return .7f; if (distance == 0) return .32f; if (distance < 0) return distance == -1 ? .24f : .1f; return distance == 1 ? .38f : distance == 2 ? .24f : .13f; }
+    static float dimFor(int distance, boolean browsing) { if (browsing) return .8f; if (distance == 0) return .46f; if (distance < 0) return distance == -1 ? .34f : .26f; return distance == 1 ? .5f : distance == 2 ? .4f : .32f; }
 
     void place(int distance, boolean browsing, boolean animate) {
         boolean now = distance == 0;

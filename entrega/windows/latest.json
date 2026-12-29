@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012600,
-  "versionName": "5.99.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.99.0-app.zip",
-  "sha256": "7962be3337c0f1e9f2bfdf6282009e19d0ad9bcb8e3008cb1f77e81f21c13836",
-  "bytes": 9605139,
+  "versionCode": 5012800,
+  "versionName": "5.101.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.101.0-app.zip",
+  "sha256": "b8648edb0da04431eed12f76250b514749fb9094cf4aed345216a445c1a6015b",
+  "bytes": 9613390,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Bloco de notas e estudo bíblico em vidro líquido, índice da nota, fotografias a deslizar pela pasta e documentos com barras de vidro."
+  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
 }

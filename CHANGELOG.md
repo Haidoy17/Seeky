@@ -1,5 +1,37 @@
 # Registo de alterações
 
+## 5.101.0 — 2026-12-29 (Android; Windows com a correcção das notas)
+
+- **Leitor de música.** A capa deixa de estar num quadrado: aparece inteira, a toda a largura, e as bordas desfazem-se no
+  fundo, que é a própria capa desfocada. O véu escuro mede-se por cada capa para o texto se ler sempre. Um áudio sem capa
+  mostra um disco. Deslizar a capa muda de faixa; a barra de posição mostra o caminho por andar; um nome comprido
+  desaparece aos poucos nas pontas; e o artista já não aparece duas vezes.
+- **Letra.** Versos claros e mais legíveis, repartidos a meio quando ocupam duas linhas; opções ao lado do nome da música,
+  avisos dentro da zona da letra (tapavam os botões) e ecrã aceso enquanto a música toca.
+- **Equalizador.** A linha passa pelos pontos que se arrastam (antes ficava deslocada pela pré-amplificação); mexer em
+  qualquer comando liga-o; cada predefinição mostra a sua forma; duas novas (Marrabenta e Amapiano); as suas apagam-se com
+  um toque longo. Botões rotativos com o valor livre do ponteiro.
+- **Som do equalizador.** A curva vai para o Android em 20 faixas em vez de 10 degraus, com janelas maiores para os graves;
+  ao reforçar, o nível desce um pouco («Volume equilibrado») e o limitador larga mais devagar, para a batida não ficar
+  esmagada; ouve-se a mudança enquanto se arrasta; e a sessão de áudio é a mesma em todas as faixas.
+- **Barras ao ritmo da música (opcional).** Precisam da autorização do microfone, que o Android exige; nada é gravado.
+- **Biblioteca de música.** Número de faixas e duração em duas linhas, períodos com o nome inteiro, e capa e progresso na
+  barra do que está a tocar.
+- **Flash.** A pesquisa de versículos aceita uma só palavra ou um bocado do versículo, marca o que encontrou e tem
+  «Passagens parecidas»; o botão Passagem leva o que já estava escrito.
+- **Notas (Android e Windows).** Uma tabela na lista de notas, nos lembretes e no texto exportado lê-se pelas células, sem
+  barras nem traços.
+
+## 5.100.0 — 2026-12-29 (Android e Windows)
+
+- **Encontrar versículos por qualquer trecho.** Serve uma palavra ou o começo dela, uma expressão de palavras pequenas
+  («eu sou»), um bocado do versículo ou um texto comprido que apanha vários versículos (dá, por exemplo, João 3:14-16).
+  Tolera falta de acentos, erros de escrita e palavras de outra tradução, e dá prioridade a quem tem as palavras pela
+  mesma ordem. No Windows e no Flash o motor é o mesmo.
+- **Menu Inserir/Consultar passagem (Android).** Etiqueta da nota, campo e textos alinhados; o trecho comprido vê-se em
+  várias linhas; as palavras encontradas ficam marcadas; «Mostrar mais» e «Voltar aos resultados».
+- **Correcção (Android).** As etiquetas pequenas com fundo próprio perdiam as margens dentro dos diálogos.
+
 ## 5.99.0 — 2026-12-29 (Android; Windows com a mesma versão)
 
 - **Bloco de notas em vidro líquido.** Fundo com duas luzes ténues da cor do tema, pesquisa e modelos numa doca de vidro

@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012600,
-  "versionName": "5.99.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.99.0.apk",
-  "sha256": "4118381e47d6240110a1097dcf2694a14625a88aabd0a359a2d5137637497e95",
-  "bytes": 14198358,
-  "notes": "Bloco de notas e estudo bíblico em vidro líquido, índice da nota, fotografias a deslizar pela pasta e documentos com barras de vidro."
+  "versionCode": 5012800,
+  "versionName": "5.101.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.101.0.apk",
+  "sha256": "17c06bb2ecc53a4e750ee1b2adda9ce129f60165dc1032feb037de165b13484b",
+  "bytes": 14214742,
+  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
 }

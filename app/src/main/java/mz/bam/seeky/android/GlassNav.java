@@ -17,7 +17,7 @@ import android.widget.TextView;
 final class GlassNav extends LinearLayout {
     /** Separador mostrado da última vez: a lente parte daí. */
     static int last = -1;
-    final AppPalette look;
+    AppPalette look;
     final float d;
     final int selected, from;
     final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -33,6 +33,9 @@ final class GlassNav extends LinearLayout {
     /** 5.92: só os nomes, com um traço curto por baixo do escolhido; sem cápsula nem lente. */
     boolean bare;
     GlassNav bare() { bare = true; setElevation(0); setOutlineProvider(null); if (selected >= 0 && selected < names.length) names[selected].setTypeface(ThemeStyle.BOLD); return this; }
+
+    /** 5.101: as cores de um ecrã que não segue o tema (o leitor de música, sobre a capa). */
+    GlassNav dress(AppPalette p) { look = p; for (int i = 0; i < names.length; i++) names[i].setTextColor(i == selected ? p.ink : p.muted); return this; }
 
     interface Pick { void tab(int index); }
 

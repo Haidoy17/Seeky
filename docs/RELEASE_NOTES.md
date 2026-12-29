@@ -1,3 +1,14 @@
+## Seeky 5.101.0
+
+- Android: leitor de música com a capa inteira a desfazer-se no fundo, letra mais fácil de seguir e equalizador novo, com som mais limpo.
+- Android: o botão Flash encontra versículos por uma palavra ou um bocado do texto.
+- Android e Windows: as tabelas das notas já não aparecem como barras na lista.
+
+## Seeky 5.100.0
+
+- Android e Windows: encontrar versículos por qualquer trecho, curto ou comprido, mesmo com erros ou por outra tradução.
+- Android: menu das passagens alinhado, com as palavras encontradas marcadas e um toque para voltar aos resultados.
+
 ## Seeky 5.99.0
 
 - Android: bloco de notas e estudo bíblico em vidro líquido, com pastas à vista, fotografia ao lado do texto e índice da nota.

@@ -25,9 +25,16 @@ public final class BibleFinder560Test {
             {"salvos pela graca mediante a fe", "Efésios 2:8"}};
         for (String[] q : asked) {
             List<BibleFinder.Hit> h = f.find(q[0], 3);
-            check(!h.isEmpty() && h.get(0).title().equals(q[1]) && BibleFinder.confident(h) && h.get(0).reference() != null, "«" + q[0] + "» → " + q[1]);
+            check(!h.isEmpty() && h.get(0).title().equals(q[1]) && BibleFinder.confident(h) && h.get(0).reference() != null, "«" + q[0] + "» → " + q[1] + (h.isEmpty() ? "" : " · " + h.get(0).title() + " " + h.get(0).score + " " + h.get(0).order + " " + h.size()));
         }
         check(f.find("receita de bolo de chocolate com morangos", 3).isEmpty(), "palavras sem passagem não inventam resultados");
+        // 5.100: qualquer trecho, curto ou comprido
+        String[][] any = {{"graça sobre", null}, {"pastor", "Salmos 23:1"}, {"nada me falt", "Salmos 23:1"}, {"o senhor é meu pastro", "Salmos 23:1"}, {"que me fortalesse", "Filipenses 4:13"}};
+        for (String[] q : any) { List<BibleFinder.Hit> h = f.find(q[0], 3); check(q[1] == null || !h.isEmpty() && h.get(0).title().equals(q[1]), "trecho «" + q[0] + "»"); }
+        check(BibleFinder.distance("pastro", "pastor", 1) == 1 && BibleFinder.distance("casa", "carro", 1) > 1, "distância entre palavras");
+        List<int[]> marks = BibleFinder.marks("O Senhor é o meu pastor; nada me faltará.", "meu pastor nada");
+        check(marks.size() == 1 && marks.get(0)[0] == 17 - 4 && marks.get(0)[1] == 29, "palavras marcadas" + (marks.isEmpty() ? "" : " " + marks.get(0)[0] + "-" + marks.get(0)[1]));
+        check(BibleFinder.searchable("luz") && BibleFinder.searchable("eu sou") && !BibleFinder.searchable("Jo 3:16") && !BibleFinder.searchable("a"), "o menu das passagens aceita trechos curtos");
         check(BibleFinder.looksLikeWords("da sua plenitude graça") && !BibleFinder.looksLikeWords("João 3:16") && !BibleFinder.looksLikeWords("relatório.pdf"), "o Flash só procura versículos em frases");
         List<BibleReferences.Reference> ai = BibleFinder.aiAnswer("1. João 1:16\n- 1 Samuel 1:12\n**Efésios 2:8**\nJoão 1:16");
         check(ai.size() == 3 && ai.get(0).title.equals("João 1:16") && ai.get(1).book.contains("Samuel") && ai.get(1).chapter == 1 && ai.get(2).title.equals("Efésios 2:8"), "a resposta da Seeky IA vira referências (sem repetir)");

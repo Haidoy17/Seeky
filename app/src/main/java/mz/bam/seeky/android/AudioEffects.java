@@ -18,7 +18,11 @@ import org.json.JSONObject;
  * (som espacial nos auscultadores), volume extra, balanço esquerdo/direito e limitador contra a
  * distorção.
  *
- * <p>Android 9+: {@link DynamicsProcessing} (10 bandas reais, pré-amplificação, balanço e
+ * <p>5.101: o Android recebe a curva em 20 faixas estreitas, tiradas da mesma linha que se vê no ecrã, em vez de dez
+ * degraus; ao reforçar bandas o nível desce um pouco para sobrar espaço, por isso o limitador só apanha os picos e a
+ * batida não fica esmagada; e a sessão de áudio é a mesma em todas as faixas, sem cortes ao mudar de música.
+ *
+ * <p>Android 9+: {@link DynamicsProcessing} (pré-amplificação, balanço e
  * limitador). Android 8: {@link Equalizer} do aparelho (normalmente 5 bandas, interpoladas) e
  * {@link BassBoost}. Virtualizador e volume extra em todos. Se o aparelho não suportar um efeito,
  * os restantes continuam a funcionar.
@@ -44,11 +48,13 @@ final class AudioEffects {
         PRESETS.put("Electrónica", new float[]{6, 5, 1, 0, -2, 2, 1, 1, 5, 6});
         PRESETS.put("Hip-hop", new float[]{5, 5, 2, 3, -1, -1, 1, -1, 2, 3});
         PRESETS.put("Kizomba", new float[]{6, 5, 3, 1, 0, 1, 2, 2, 3, 3});
+        PRESETS.put("Marrabenta", new float[]{3, 4, 3, 1, 0, 2, 3, 4, 3, 2});
+        PRESETS.put("Amapiano", new float[]{7, 7, 4, 0, -1, 0, 1, 2, 4, 4});
         PRESETS.put("Acústico", new float[]{4, 4, 3, 1, 2, 2, 3, 3, 2, 1});
     }
 
     static final class Settings {
-        boolean enabled = true, limiter = true;
+        boolean enabled = true, limiter = true, level = true;
         float[] gains = new float[10];
         float preamp, treble;
         int bass, virtualizer, boost, balance;
@@ -72,6 +78,7 @@ final class AudioEffects {
         Settings s = new Settings();
         s.enabled = p.getBoolean("enabled", true);
         s.limiter = p.getBoolean("limiter", true);
+        s.level = p.getBoolean("level", true);
         for (int i = 0; i < 10; i++) s.gains[i] = p.getFloat("g" + i, 0);
         s.preamp = p.getFloat("preamp", 0);
         s.treble = p.getFloat("treble", 0);
@@ -83,12 +90,14 @@ final class AudioEffects {
         return s;
     }
 
-    static void save(Context c, Settings s) {
-        SharedPreferences.Editor e = prefs(c).edit().putBoolean("enabled", s.enabled).putBoolean("limiter", s.limiter).putFloat("preamp", s.preamp).putFloat("treble", s.treble)
+    static void save(Context c, Settings s) { store(c, s); apply(c); }
+
+    /** Só guarda; {@link #apply} pode correr depois, fora do ecrã. */
+    static void store(Context c, Settings s) {
+        SharedPreferences.Editor e = prefs(c).edit().putBoolean("enabled", s.enabled).putBoolean("limiter", s.limiter).putBoolean("level", s.level).putFloat("preamp", s.preamp).putFloat("treble", s.treble)
                 .putInt("bass", s.bass).putInt("virtualizer", s.virtualizer).putInt("boost", s.boost).putInt("balance", s.balance).putString("preset", s.preset);
         for (int i = 0; i < 10; i++) e.putFloat("g" + i, s.gains[i]);
         e.apply();
-        apply(c);
     }
 
     /** Predefinições do utilizador (nome → 10 ganhos). */
@@ -117,6 +126,10 @@ final class AudioEffects {
         } catch (Exception ignored) {}
     }
 
+    static void removeCustom(Context c, String name) {
+        try { JSONObject o = new JSONObject(prefs(c).getString("custom", "{}")); o.remove(name); prefs(c).edit().putString("custom", o.toString()).apply(); } catch (Exception ignored) {}
+    }
+
     // ---- cálculo ----
 
     /** Graves de 0–100 → até +12 dB nas bandas baixas. */
@@ -130,19 +143,44 @@ final class AudioEffects {
         return out;
     }
 
-    /** Resposta (dB) numa frequência, por interpolação em escala logarítmica — para a curva. */
-    static float response(float[] gains, float freq) {
-        if (freq <= FREQ[0]) return gains[0];
-        if (freq >= FREQ[9]) return gains[9];
-        double lf = Math.log(freq);
-        for (int i = 0; i < 9; i++) {
-            if (freq <= FREQ[i + 1]) {
-                double a = Math.log(FREQ[i]), b = Math.log(FREQ[i + 1]), t = (lf - a) / (b - a);
-                t = t * t * (3 - 2 * t);
-                return (float) (gains[i] + (gains[i + 1] - gains[i]) * t);
-            }
-        }
-        return gains[9];
+    /**
+     * Resposta (dB) numa frequência: curva suave que passa em todas as bandas e nunca sobe nem desce para lá delas
+     * (Fritsch–Carlson). É a que se desenha e a que se ouve.
+     */
+    static float response(float[] g, float freq) {
+        if (freq <= FREQ[0]) return g[0];
+        if (freq >= FREQ[9]) return g[9];
+        int i = 0;
+        while (freq > FREQ[i + 1]) i++;
+        double a = Math.log(FREQ[i]), t = (Math.log(freq) - a) / (Math.log(FREQ[i + 1]) - a), t2 = t * t, t3 = t2 * t;
+        return (float) ((2 * t3 - 3 * t2 + 1) * g[i] + (t3 - 2 * t2 + t) * slope(g, i) + (3 * t2 - 2 * t3) * g[i + 1] + (t3 - t2) * slope(g, i + 1));
+    }
+
+    private static double slope(float[] g, int i) {
+        if (i == 0 || i == 9) return 0;
+        double before = g[i] - g[i - 1], after = g[i + 1] - g[i];
+        return before * after <= 0 ? 0 : 2 * before * after / (before + after);
+    }
+
+    static final int BANDS = 20;
+    /** Limite superior de cada faixa enviada ao Android: meias oitavas entre 44 Hz e 20 kHz. */
+    static float edge(int i) { return i >= BANDS - 1 ? 20000f : (float) (44 * Math.pow(20000 / 44d, i / (BANDS - 1d))); }
+    /** Ganho de cada faixa: a curva a meio dela. */
+    static float[] fine(float[] gains) {
+        float[] out = new float[BANDS];
+        for (int i = 0; i < BANDS; i++) out[i] = response(gains, i == 0 ? FREQ[0] : (float) Math.sqrt(edge(i - 1) * (double) edge(i)));
+        return out;
+    }
+
+    /**
+     * Quanto o nível desce (dB, 0 ou menos) para dar espaço ao que foi reforçado. Não desce tudo: a música raramente
+     * está no máximo em todas as bandas ao mesmo tempo, e o limitador trata do resto.
+     */
+    static float room(Settings s) {
+        if (!s.level) return 0;
+        float top = 0;
+        for (float g : effective(s)) top = Math.max(top, g);
+        return -.6f * top;
     }
 
     /** Limite superior de cada banda do DynamicsProcessing: média geométrica entre centros. */
@@ -156,10 +194,41 @@ final class AudioEffects {
 
     // ---- ligação ao leitor ----
 
+    /** Faixas já enviadas ao aparelho, para só mandar as que mudaram enquanto se arrasta. */
+    private static float[] sent;
+
     static synchronized void attach(Context c, int audioSession) {
-        release();
-        session = audioSession;
+        if (audioSession != session || dynamics == null && equalizer == null) { release(); session = audioSession; }
         apply(c);
+    }
+
+    @android.annotation.TargetApi(28)
+    private static DynamicsProcessing dynamics(int session, boolean fine) {
+        DynamicsProcessing.Config.Builder b = new DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, BANDS, false, 0, false, 0, true);
+        /* com os 10 ms do Android os graves cabem todos no mesmo degrau (86 Hz); com 40 ms distinguem-se de 21 em 21 Hz */
+        if (fine) b.setPreferredFrameDuration(40f);
+        return new DynamicsProcessing(0, session, b.build());
+    }
+
+    @android.annotation.TargetApi(28)
+    private static void dynamics(Settings s, float[] g) {
+        if (dynamics == null) {
+            sent = null;
+            try { dynamics = dynamics(session, true); } catch (RuntimeException e) { dynamics = dynamics(session, false); }
+        }
+        float[] now = s.enabled ? fine(g) : new float[BANDS], bal = balance(s.balance);
+        if (sent == null) {
+            DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, true, BANDS);
+            for (int i = 0; i < BANDS; i++) eq.setBand(i, new DynamicsProcessing.EqBand(true, edge(i), now[i]));
+            dynamics.setPreEqAllChannelsTo(eq);
+        } else for (int i = 0; i < BANDS; i++) if (Math.abs(sent[i] - now[i]) > .01f) dynamics.setPreEqBandAllChannelsTo(i, new DynamicsProcessing.EqBand(true, edge(i), now[i]));
+        sent = now;
+        float in = s.enabled ? s.preamp + room(s) : 0;
+        dynamics.setInputGainbyChannel(0, in + bal[0]);
+        dynamics.setInputGainbyChannel(1, in + bal[1]);
+        /* solta em 140 ms: apanha o pico da batida sem respirar entre uma e outra */
+        dynamics.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, s.enabled && s.limiter, 0, 1f, 140f, 10f, -1.5f, 0f));
+        dynamics.setEnabled(s.enabled || s.balance != 0);
     }
 
     static synchronized void apply(Context c) {
@@ -168,28 +237,19 @@ final class AudioEffects {
         StringBuilder issues = new StringBuilder();
         float[] g = effective(s);
         if (Build.VERSION.SDK_INT >= 28) {
-            try {
-                if (dynamics == null) {
-                    DynamicsProcessing.Config config = new DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2,
-                            true, 10, false, 0, false, 0, true).build();
-                    dynamics = new DynamicsProcessing(0, session, config);
-                }
-                DynamicsProcessing.Eq eq = new DynamicsProcessing.Eq(true, true, 10);
-                for (int i = 0; i < 10; i++) eq.setBand(i, new DynamicsProcessing.EqBand(true, cutoff(i), s.enabled ? g[i] : 0));
-                dynamics.setPreEqAllChannelsTo(eq);
-                float[] bal = balance(s.balance);
-                dynamics.setInputGainbyChannel(0, (s.enabled ? s.preamp : 0) + bal[0]);
-                dynamics.setInputGainbyChannel(1, (s.enabled ? s.preamp : 0) + bal[1]);
-                dynamics.setLimiterAllChannelsTo(new DynamicsProcessing.Limiter(true, s.enabled && s.limiter, 0, 1f, 60f, 10f, -2f, 0f));
-                dynamics.setEnabled(true);
-            } catch (Throwable e) { issues.append("equalizador "); releaseDynamics(); }
+            try { dynamics(s, g); }
+            catch (Throwable first) {
+                /* o Android pode ter deitado fora o efeito (outra aplicação, serviço de áudio reiniciado): cria-se de novo uma vez */
+                releaseDynamics();
+                try { dynamics(s, g); } catch (Throwable e) { issues.append("equalizador "); releaseDynamics(); }
+            }
         }
         if (dynamics == null) {
             try {
                 if (equalizer == null) equalizer = new Equalizer(0, session);
                 short[] range = equalizer.getBandLevelRange();
                 for (short b = 0; b < equalizer.getNumberOfBands(); b++) {
-                    float hz = equalizer.getCenterFreq(b) / 1000f, db = response(g, hz) + s.preamp;
+                    float hz = equalizer.getCenterFreq(b) / 1000f, db = response(g, hz) + s.preamp + room(s);
                     equalizer.setBandLevel(b, (short) Math.max(range[0], Math.min(range[1], Math.round(db * 100))));
                 }
                 equalizer.setEnabled(s.enabled);
@@ -213,7 +273,7 @@ final class AudioEffects {
         problem = issues.toString().trim();
     }
 
-    static void releaseDynamics() { try { if (dynamics != null) dynamics.release(); } catch (Throwable ignored) {} dynamics = null; }
+    static void releaseDynamics() { try { if (dynamics != null) dynamics.release(); } catch (Throwable ignored) {} dynamics = null; sent = null; }
 
     static synchronized void release() {
         releaseDynamics();
