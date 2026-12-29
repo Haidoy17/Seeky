@@ -100,5 +100,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A entrega
+          # os ficheiros anunciados têm de estar no commit
+          for f in "entrega/$(basename "$(jq -r .apk entrega/latest.json)")" "entrega/windows/$(basename "$(jq -r .app entrega/windows/latest.json)")"; do
+            git ls-files --error-unmatch "$f" >/dev/null || { echo "::error::Falta $f na entrega"; exit 1; }
+          done
           git commit -m "${GITHUB_REF_NAME#claude/publicar-v}: APK assinado e pacote do Windows"
           git push origin "HEAD:$GITHUB_REF"
