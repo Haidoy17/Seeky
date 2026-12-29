@@ -89,7 +89,7 @@ public class Music5101Test {
         for (int w : new int[]{560, 640, 720, 822}) {
             Player591Test.shot(root, w, 1600, "5101-nomes-" + w); int seen = 0;
             for (View v : Screens590Test.all(root)) if (v instanceof TextView && Arrays.asList("Equalizador", "Velocidade", "Temporizador", "Partilhar").contains(((TextView) v).getText().toString())) {
-                TextView t = (TextView) v; seen++; assertTrue(w + " " + t.getText(), t.getLayout().getLineWidth(0) <= t.getWidth() && t.getLayout().getEllipsisCount(0) == 0);
+                TextView t = (TextView) v; seen++; assertTrue(w + " " + t.getText(), t.getLayout().getLineWidth(0) <= t.getWidth() && t.getLayout().getEllipsisCount(0) == 0); assertFalse("medir não pede nova disposição", t.isLayoutRequested());
             }
             assertEquals(4, seen);
         }

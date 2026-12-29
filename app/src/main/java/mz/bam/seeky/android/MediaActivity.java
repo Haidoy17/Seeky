@@ -128,10 +128,16 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         b.addView(new Icons(this, symbol, ink()), new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView t = new TextView(this) {
             /** Num ecrã estreito ou com letra grande, o nome aperta-se em vez de perder a última letra. */
+            int fitted = -1;
             @Override protected void onMeasure(int w, int h) {
-                setTextScaleX(1);
-                float need = getPaint().measureText(getText().toString()) + dp(2), room = View.MeasureSpec.getSize(w);
-                if (room > 0 && need > room) setTextScaleX(Math.max(.7f, room / need));
+                int room = View.MeasureSpec.getSize(w);
+                if (room > 0 && room != fitted) {
+                    fitted = room;
+                    /* directamente no pincel: setTextScaleX pediria outra disposição a meio desta */
+                    getPaint().setTextScaleX(1);
+                    float need = getPaint().measureText(getText().toString()) + dp(2);
+                    if (need > room) getPaint().setTextScaleX(Math.max(.7f, room / need));
+                }
                 super.onMeasure(w, h);
             }
         };
