@@ -29,14 +29,19 @@ final class ScanImage extends ImageView {
     /** Contorno da escolhida, com uma folga entre ele e a imagem (0: nenhum). */
     ScanImage ring(int color) { ring = color; return this; }
 
+    /** Duas reduções seguidas: ao ampliar fica desfocada, sem pedir nada ao processador gráfico. */
+    static Bitmap soften(Bitmap b) {
+        Bitmap mid = Bitmap.createScaledBitmap(b, Math.min(24, b.getWidth()), Math.min(32, b.getHeight()), true);
+        Bitmap out = Bitmap.createScaledBitmap(mid, 6, 8, true);
+        // a dobrar aos poucos não se vêem os quadrados da cópia pequena
+        for (int w = 12; w <= 96; w *= 2) out = Bitmap.createScaledBitmap(out, w, w * 4 / 3, true);
+        return out;
+    }
     @Override public void setImageBitmap(Bitmap b) {
         bitmap = b;
         soft = null;
         if (ambient && b != null) {
-            // duas reduções seguidas: ao ampliar fica desfocada, sem pedir nada ao processador gráfico
-            Bitmap mid = Bitmap.createScaledBitmap(b, Math.min(24, b.getWidth()), Math.min(32, b.getHeight()), true);
-            soft = Bitmap.createScaledBitmap(mid, 6, 8, true);
-            soft = Bitmap.createScaledBitmap(soft, 48, 64, true);
+            soft = soften(b);
         }
         invalidate();
     }

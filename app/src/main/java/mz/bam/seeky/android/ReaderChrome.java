@@ -71,31 +71,48 @@ final class ReaderChrome implements SpeechEvents.Listener {
         actions.setLayoutParams(new LinearLayout.LayoutParams(landscape?0:-1,a.dp(landscape?44:68),landscape?1:0));
         for(int i=0;i<toolStrip.getChildCount();i++){LinearLayout item=(LinearLayout)toolStrip.getChildAt(i);String label=String.valueOf(item.getContentDescription());item.setPadding(a.dp(5),landscape?0:a.dp(9),a.dp(5),landscape?0:a.dp(6));item.getChildAt(1).setVisibility(landscape?View.GONE:View.VISIBLE);item.setTooltipText(label);item.setLayoutParams(new LinearLayout.LayoutParams(a.dp(landscape?48:i==3?126:i==5?94:78),-1));}
         if(speechBar instanceof SpeechTransport)((SpeechTransport)speechBar).compact(landscape);
+        glass(landscape);
     }
     // Reader layout inspired by classic PDF readers --------------------------------------------------
     static int desk(int theme){return AppPalette.luminance(ReaderAppearance.paper(theme))>0.5?0xffcfd2d7:0xff202226;}
     /** 5.91: barra do título na cor do fundo e, em baixo, só a régua da página e uma cápsula de vidro com seis botões; o resto está em Mais. */
     void modernise(){
         AppPalette p=AppPalette.of(a);
-        barColor=p.bg;barInk=p.ink;
-        top.setBackgroundColor(barColor);
+        /* 5.99: barras de vidro soltas sobre a mesa onde está a folha; na fotografia, sobre ela própria */boolean photo=a.photo();
+        barColor=photo?PhotoDesk.DARK:desk(a.readerTheme);barInk=photo?0xffffffff:p.ink;
         LinearLayout bar=(LinearLayout)top.getChildAt(0);
         if(a.tools!=null)bar.addView(a.readerIcon("more",tr("Ferramentas de leitura"),a.extras::show),new LinearLayout.LayoutParams(a.dp(44),a.dp(44)));
-        for(int i=0;i<bar.getChildCount();i++){View child=bar.getChildAt(i);if(child instanceof FrameLayout&&((FrameLayout)child).getChildCount()>0&&((FrameLayout)child).getChildAt(0) instanceof Icons){Icons icon=(Icons)((FrameLayout)child).getChildAt(0);icon.setSymbol(icon.name,p.glyph());}}
+        for(int i=0;i<bar.getChildCount();i++){View child=bar.getChildAt(i);if(child instanceof FrameLayout&&((FrameLayout)child).getChildCount()>0&&((FrameLayout)child).getChildAt(0) instanceof Icons){Icons icon=(Icons)((FrameLayout)child).getChildAt(0);icon.setSymbol(icon.name,photo?0xffffffff:p.glyph());}}
         title.setTextColor(barInk);title.setTextSize(16);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);title.setPadding(a.dp(8),0,a.dp(4),0);
-        a.status.setTextColor(p.muted);a.body.setBackgroundColor(desk(a.readerTheme));
-        bottom.setBackgroundColor(p.bg);
-        grid=row();grid.setPadding(a.dp(6),0,a.dp(6),0);grid.setBackground(new GlassDrawable(a,false,false,-1));
+        a.status.setTextColor(photo?0xd9ffffff:p.muted);a.body.setBackground(null);
+        grid=row();grid.setPadding(a.dp(6),0,a.dp(6),0);
         if(a.tools!=null){tool("contents","Índice","Índice",this::contents);tool("search","Pesquisar no documento","Pesquisar",()->a.tools.search(true));}
         tool("speaker","Ouvir","Ouvir",speech::show);tool("type","Texto","Texto",this::textSettings);tool("note","Notas deste livro","Notas",this::addNote);tool("more","Mais ferramentas","Mais",this::more);
-        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,a.dp(54));gp.setMargins(a.dp(12),a.dp(2),a.dp(12),a.dp(8));dock.addView(grid,dock.indexOfChild(actions),gp);
+        LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(-1,a.dp(54));gp.setMargins(a.dp(2),0,a.dp(2),a.dp(4));dock.addView(grid,dock.indexOfChild(actions),gp);
         FrameLayout stage=(FrameLayout)a.body.getParent();
+        if(photo){
+            a.root.removeView(top);a.root.removeView(a.controls);stage.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));stage.addView(a.controls,new FrameLayout.LayoutParams(-1,a.dp(56),Gravity.BOTTOM));
+            a.controls.setPadding(a.dp(8),0,a.dp(8),0);a.controls.setBackground(smoked());
+        }
         footer=row();footer.setPadding(a.dp(14),0,a.dp(14),0);
         footLeft=a.text("",12);footTitle=a.text("",12);footTitle.setGravity(Gravity.CENTER);footTitle.setMaxLines(1);footTitle.setEllipsize(TextUtils.TruncateAt.END);footTitle.setPadding(a.dp(10),0,a.dp(10),0);
         footPage=a.text("",13);footPage.setTypeface(null,Typeface.BOLD);
         footer.addView(footLeft);footer.addView(footTitle,new LinearLayout.LayoutParams(0,-2,1));footer.addView(footPage);
         for(TextView t:new TextView[]{footLeft,footTitle,footPage}){t.setIncludeFontPadding(false);t.setPadding(t==footTitle?a.dp(10):0,0,t==footTitle?a.dp(10):0,0);t.setGravity(Gravity.CENTER_VERTICAL|(t==footTitle?Gravity.CENTER_HORIZONTAL:0));}
         stage.addView(footer,new FrameLayout.LayoutParams(-1,a.dp(32),Gravity.BOTTOM));footer.setVisibility(View.GONE);
+    }
+    /** Vidro fumado que se lê até por cima de uma fotografia branca. */
+    GlassDrawable smoked(){GlassDrawable g=new GlassDrawable(a,true,false,-1);g.base=0xb8191c21;return g;}
+    /** Mais denso do que o costume: a mesa clara por trás não pode tirar contraste às letras pequenas do tema escuro. */
+    GlassDrawable dense(float radius){GlassDrawable g=new GlassDrawable(a,false,false,radius);g.base|=0xf4000000;return g;}
+    /** 5.99: as barras soltam-se da borda; deitado encostam, para a página ficar com a altura toda. */
+    void glass(boolean landscape){
+        boolean photo=a.photo(),document=!"image".equals(a.kind);int side=a.dp(landscape?6:10);
+        View bar=top.getChildAt(0);bar.setBackground(photo?smoked():dense(-1));
+        top.setPadding(side,photo?a.dp(8):landscape?0:a.dp(6),side,landscape?0:a.dp(6));
+        dock.setBackground(document?dense(landscape?-1:27):null);
+        LinearLayout.LayoutParams dp=(LinearLayout.LayoutParams)dock.getLayoutParams();dp.setMargins(side,landscape||!document?0:a.dp(4),side,landscape||!document?0:a.dp(6));dock.setLayoutParams(dp);
+        if(photo){FrameLayout.LayoutParams cp=(FrameLayout.LayoutParams)a.controls.getLayoutParams();int out=a.dp(landscape?90:14);cp.height=a.dp(landscape?44:56);cp.setMargins(out,0,out,a.dp(landscape?6:12));a.controls.setLayoutParams(cp);if(a.photos!=null)a.photos.frame();}
     }
     void tool(String symbol,String label,String caption,Runnable run){grid.addView(cell(symbol,label,caption,a.ink,run),new LinearLayout.LayoutParams(0,-1,1));}
     LinearLayout cell(String symbol,String label,String caption,int ink,Runnable run){LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.addView(new Icons(a,symbol,AppPalette.of(a).glyph()),new LinearLayout.LayoutParams(a.dp(21),a.dp(21)));TextView name=a.text(tr(caption),10);name.setTextColor(ink);name.setIncludeFontPadding(false);name.setGravity(Gravity.CENTER);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.END);name.setPadding(a.dp(1),a.dp(4),a.dp(1),0);cell.addView(name,new LinearLayout.LayoutParams(-1,-2));cell.setContentDescription(tr(label));cell.setOnClickListener(v->run.run());Motion.touch(cell);return cell;}
@@ -194,11 +211,11 @@ final class ReaderChrome implements SpeechEvents.Listener {
         a.bookText.setLineSpacing(a.dp(3),prefs.getFloat("reader_spacing",1.30f));a.bookText.setPadding(a.dp(prefs.getInt("reader_margin",24)),a.dp(26),a.dp(prefs.getInt("reader_margin",24)),a.dp(30));
         a.bookText.setGravity(prefs.getBoolean("reader_center_text",false)?Gravity.CENTER_HORIZONTAL:Gravity.START);
         if(Build.VERSION.SDK_INT>=26)a.bookText.setJustificationMode(prefs.getBoolean("reader_justify",false)?android.text.Layout.JUSTIFICATION_MODE_INTER_WORD:android.text.Layout.JUSTIFICATION_MODE_NONE);
-        GradientDrawable paper=new GradientDrawable();paper.setColor(ReaderAppearance.paper(a.readerTheme));paper.setCornerRadius(a.dp(2));a.bookText.setBackground(paper);a.bookText.setElevation(a.dp(4));
+        GradientDrawable paper=new GradientDrawable();paper.setColor(ReaderAppearance.paper(a.readerTheme));paper.setCornerRadius(a.dp(16));a.bookText.setBackground(paper);a.bookText.setElevation(a.dp(4));
         if(a.bookScroll!=null){a.bookScroll.setFillViewport(true);a.bookScroll.setClipToPadding(false);a.bookScroll.setPadding(a.dp(12),a.dp(12),a.dp(12),a.dp(12));}
     }
-    void applyAppearance(){prefs.edit().putInt("reader_paper",a.readerTheme).apply();if(a.body!=null&&barColor!=0)a.body.setBackgroundColor(desk(a.readerTheme));applyText();if(a.pageList!=null)for(int n=0;n<a.pageList.getChildCount();n++){View page=a.pageList.getChildAt(n);if(page instanceof ReaderPageView)((ReaderPageView)page).appearance();}}
-    void toggleChrome(){hidden=!hidden;top.setVisibility(hidden?View.GONE:View.VISIBLE);bottom.setVisibility(hidden?View.GONE:View.VISIBLE);a.main.removeCallbacks(footerTick);if(hidden)footerTick.run();else refreshFooter();a.applyReaderWindow();if(a.pageAdapter!=null)a.pageList.post(()->{if(!a.dead)a.pageAdapter.notifyDataSetChanged();});}
+    void applyAppearance(){prefs.edit().putInt("reader_paper",a.readerTheme).apply();if(a.body!=null&&barColor!=0&&!a.photo()){barColor=desk(a.readerTheme);a.applyReaderWindow();}applyText();if(a.pageList!=null)for(int n=0;n<a.pageList.getChildCount();n++){View page=a.pageList.getChildAt(n);if(page instanceof ReaderPageView)((ReaderPageView)page).appearance();}}
+    void toggleChrome(){hidden=!hidden;top.setVisibility(hidden?View.GONE:View.VISIBLE);bottom.setVisibility(hidden?View.GONE:View.VISIBLE);if(a.photo()&&a.controls.getChildCount()>0)a.controls.setVisibility(hidden?View.GONE:View.VISIBLE);if(a.photos!=null)a.photos.frame();a.main.removeCallbacks(footerTick);if(hidden)footerTick.run();else refreshFooter();a.applyReaderWindow();if(a.pageAdapter!=null)a.pageList.post(()->{if(!a.dead)a.pageAdapter.notifyDataSetChanged();});}
     void rotate(){int orientation=a.getResources().getConfiguration().orientation;a.setRequestedOrientation(orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT?ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);}
     void addNote(){ReaderNotes.show(a,"");}
     void textSettings(){

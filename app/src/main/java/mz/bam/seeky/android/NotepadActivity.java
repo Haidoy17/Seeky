@@ -135,7 +135,7 @@ public final class NotepadActivity extends Activity {
     void list() {
         if ("edit".equals(screen)) clearInUse(this);
         screen = "list";
-        FrameLayout root = new FrameLayout(this); root.setBackgroundColor(s.p.bg);
+        FrameLayout root = new FrameLayout(this); root.setBackground(GlassBackdrop.of(this));
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
         LinearLayout content = s.column(); content.setPadding(dp(16), dp(10), dp(16), dp(120));
         scroll.addView(content); root.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
@@ -150,19 +150,20 @@ public final class NotepadActivity extends Activity {
         content.addView(top);
         TextView big = s.text(heading(), 27, s.p.ink, true); big.setTypeface(Screens.serif()); big.setPadding(dp(4), dp(10), 0, 0); big.setMaxLines(2); big.setEllipsize(TextUtils.TruncateAt.END);
         content.addView(big);
+        heading = big; filterBox = new FrameLayout(this); content.addView(filterBox, s.gap(4)); filtersDrawn = "";
         listBox = s.column(); content.addView(listBox, s.gap(6));
         // Floating bar: search · templates · new
-        LinearLayout bar = s.row(); bar.setPadding(dp(16), dp(22), dp(16), dp(16));
-        /* 5.92: sem cápsula, a lista desvanece-se por trás da pesquisa */bar.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{s.p.bg, s.p.bg, s.p.bg, s.p.bg & 0xffffff}));
-        LinearLayout pill = s.row(); pill.setBackground(new SearchLine(this, false)); pill.setPadding(dp(4), 0, dp(4), 0);
+        LinearLayout bar = s.row(); bar.setPadding(dp(14), dp(26), dp(14), dp(14));
+        /* 5.99: doca de vidro solta; a lista passa por trás e desvanece-se só junto à borda */bar.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{s.p.bg, s.p.bg & 0xffffff | 0xb0000000, s.p.bg & 0xffffff}));
+        LinearLayout pill = s.row(); pill.setBackground(new GlassDrawable(this, false, false, -1)); pill.setPadding(dp(18), 0, dp(6), 0);
         pill.addView(NoteIcons.of(this, "search", s.p.muted), new LinearLayout.LayoutParams(dp(20), dp(20)));
         EditText search = new EditText(this); search.setHint(tr(tab.equals("tasks") ? "Procurar tarefas" : "Pesquisar")); search.setText(query); search.setSingleLine(true); search.setBackground(null); search.setTextColor(s.p.ink); search.setHintTextColor(s.p.muted); search.setTextSize(16); search.setPadding(dp(10), 0, 0, 0);
         search.addTextChangedListener(new SimpleWatcher(t -> { query = t; drawList(); }));
         pill.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
-        bar.addView(pill, new LinearLayout.LayoutParams(0, dp(56), 1));
-        FrameLayout templates = circle("templates", "Modelos", this::newNote); LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(dp(56), dp(56)); tp.leftMargin = dp(10); bar.addView(templates, tp);
-        FrameLayout add = new FrameLayout(this); add.setBackground(s.round(s.p.accent, 28)); add.addView(NoteIcons.of(this, "compose", s.p.onAccent), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)); add.setContentDescription(tr(tab.equals("tasks") ? "Nova tarefa" : "Nova nota")); add.setOnClickListener(v -> { if (tab.equals("tasks")) newTask(); else editor(blank()); }); Motion.touch(add);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(56), dp(56)); ap.leftMargin = dp(10); bar.addView(add, ap);
+        FrameLayout templates = circle("templates", "Modelos", this::newNote); templates.setBackground(null); pill.addView(templates, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        bar.addView(pill, new LinearLayout.LayoutParams(0, dp(58), 1));
+        FrameLayout add = new FrameLayout(this); add.setBackground(GlassDrawable.tinted(this, s.p.accent, -1)); add.addView(NoteIcons.of(this, "compose", s.p.onAccent), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)); add.setContentDescription(tr(tab.equals("tasks") ? "Nova tarefa" : "Nova nota")); add.setOnClickListener(v -> { if (tab.equals("tasks")) newTask(); else editor(blank()); }); Motion.touch(add);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(58), dp(58)); ap.leftMargin = dp(10); bar.addView(add, ap);
         root.addView(bar, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         worker.execute(() -> { List<NotepadStore.Note> all = NotepadStore.all(this); PlusUi.post(this, () -> { if (!screen.equals("list")) return; notes = all; drawList(); }); });
     }
@@ -239,9 +240,39 @@ public final class NotepadActivity extends Activity {
         if (!query.trim().isEmpty()) { String q = BibleGame.plain(query); String all = BibleGame.plain(n.title + " " + (n.locked ? "" : n.body) + " " + n.tags + " " + n.folder + " " + n.book()); for (String w : q.split(" ")) if (!all.contains(w)) return false; }
         return true;
     }
+    TextView heading; FrameLayout filterBox; String filtersDrawn = "";
+    /** 5.99: as pastas e os filtros à vista, numa faixa que desliza, com quantas notas tem cada um. */
+    void drawFilters() {
+        if (filterBox == null) return;
+        boolean show = tab.equals("notes") && !filter.equals("book") && !notes.isEmpty();
+        TreeMap<String, Integer> folders = new TreeMap<>(String.CASE_INSENSITIVE_ORDER); int pinned = 0, tasks = 0;
+        if (show) for (NotepadStore.Note n : notes) { if (!n.folder.isEmpty()) folders.merge(n.folder, 1, Integer::sum); if (n.pinned) pinned++; if (NotepadText.tasks(n.body)[1] > 0) tasks++; }
+        List<Object[]> chips = new ArrayList<>(); chips.add(new Object[]{"all", tr("Todas"), notes.size()});
+        if (pinned > 0) chips.add(new Object[]{"pinned", tr("Fixadas"), pinned});
+        for (Map.Entry<String, Integer> f : folders.entrySet()) chips.add(new Object[]{"folder:" + f.getKey(), f.getKey(), f.getValue()});
+        if (tasks > 0) chips.add(new Object[]{"tasks", tr("Com tarefas"), tasks});
+        show &= chips.size() > 1;
+        StringBuilder now = new StringBuilder(filter).append(show); for (Object[] c : chips) now.append('|').append(c[0]).append(c[2]);
+        if (now.toString().equals(filtersDrawn)) return;
+        filtersDrawn = now.toString();
+        int before = filterBox.getChildCount() > 0 ? filterBox.getChildAt(0).getScrollX() : 0;
+        filterBox.removeAllViews(); filterBox.setVisibility(show ? View.VISIBLE : View.GONE); if (!show) return;
+        LinearLayout row = s.row(); row.setPadding(dp(2), dp(4), dp(2), dp(2));
+        for (Object[] c : chips) {
+            String key = (String) c[0]; boolean on = filter.equals(key);
+            LinearLayout chip = s.row(); chip.setPadding(dp(14), 0, dp(12), 0); chip.setBackground(on ? GlassDrawable.tinted(this, s.p.accent, -1) : new GlassDrawable(this, false, false, -1));
+            TextView name = s.text((String) c[1], 14, on ? s.p.onAccent : s.p.ink, true); name.setSingleLine(true); name.setMaxWidth(dp(180)); name.setEllipsize(TextUtils.TruncateAt.END); chip.addView(name);
+            TextView many = s.text(String.valueOf(c[2]), 12.5f, on ? s.p.onAccent : s.p.muted, false); many.setPadding(dp(7), 0, 0, 0); chip.addView(many);
+            chip.setSelected(on); chip.setContentDescription(c[1] + ", " + c[2] + " " + tr((Integer) c[2] == 1 ? "nota" : "notas"));
+            chip.setOnClickListener(v -> { filter = on ? "all" : key; heading.setText(heading()); drawList(); }); Motion.touch(chip);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(40)); lp.rightMargin = dp(8); row.addView(chip, lp);
+        }
+        HorizontalScrollView strip = s.scroller(row); filterBox.addView(strip, new FrameLayout.LayoutParams(-1, -2)); strip.post(() -> strip.scrollTo(before, 0));
+    }
     void drawList() {
         if (listBox == null) return;
         listBox.removeAllViews();
+        drawFilters();
         if (tab.equals("tasks")) { drawTasks(); return; }
         List<NotepadStore.Note> shown = new ArrayList<>();
         for (NotepadStore.Note n : notes) if (matches(n)) shown.add(n);
@@ -288,7 +319,7 @@ public final class NotepadActivity extends Activity {
     String preview(NotepadStore.Note n) {
         if (n.locked) return tr("Nota bloqueada");
         // polish: lines joined with " · " and the task boxes left out (they showed as ☐ ☑ in the list)
-        String p = NotepadText.plain(n.body).replaceAll("(?m)^[☐☑]\\s*", "").replaceAll("\\s*\\n+\\s*", " · ").replaceAll("\\s+", " ").trim();
+        String p = NotepadText.plain(n.body.replaceAll("!\\[[^\\]]*\\]\\(note-img:[^)]*\\)", "")).replaceAll("(?m)^[☐☑]\\s*", "").replaceAll("\\s*\\n+\\s*", " · ").replaceAll("\\s+", " ").trim();
         String t = n.shownTitle(); if (n.title.trim().isEmpty() && p.startsWith(t)) p = p.substring(t.length()).replaceFirst("^\\s*·\\s*", "").trim();
         return p;
     }
@@ -341,21 +372,33 @@ public final class NotepadActivity extends Activity {
     /** 5.91: cartões de vidro; a cor escolhida para a nota tinge o vidro. */
     GlassDrawable glass(NotepadStore.Note n, int radius) { GlassDrawable g = new GlassDrawable(this, false, false, radius); if (n.color != 0) g.base = tint(n) | 0xff000000; return g; }
     View card(NotepadStore.Note n) {
-        LinearLayout c = s.column(); c.setBackground(glass(n, 22)); c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout whole = s.column(); whole.setBackground(glass(n, 22)); whole.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout c = s.column(); Bitmap picture = firstImage(n);
+        if (picture == null) whole.addView(c); else {
+            // 5.99: a primeira fotografia da nota ao lado do texto, de cantos redondos
+            LinearLayout side = s.row(); side.setGravity(Gravity.TOP); side.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
+            ScanImage iv = new ScanImage(this, 14); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setImageBitmap(picture); LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(74), dp(74)); ip.leftMargin = dp(12); side.addView(iv, ip); whole.addView(side);
+        }
         LinearLayout top = s.row();
         TextView t = s.text(n.shownTitle(), 18, s.p.ink, true); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); top.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (n.pinned) top.addView(NoteIcons.of(this, "pin", s.p.accent), new LinearLayout.LayoutParams(dp(18), dp(18)));
         c.addView(top);
         String pv = preview(n); if (!pv.isEmpty()) { TextView p = s.text(pv, 14, s.p.muted, false); p.setMaxLines(2); p.setEllipsize(TextUtils.TruncateAt.END); p.setPadding(0, dp(4), 0, 0); c.addView(p); }
-        c.addView(folderLine(n));
-        bind(c, n); return c;
+        whole.addView(folderLine(n));
+        int[] done = NotepadText.tasks(n.body); if (done[1] > 0 && !n.locked) { LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, dp(4)); bp.topMargin = dp(10); whole.addView(progress(done[0], done[1]), bp); }
+        bind(whole, n); return whole;
+    }
+    /** 5.99: quanto falta das tarefas da nota. */
+    View progress(int done, int all) {
+        LinearLayout bar = s.row(); bar.setBackground(s.round(s.p.ink & 0xffffff | 0x18000000, 2)); bar.setClipToOutline(true); bar.setWeightSum(all);
+        View fill = new View(this); fill.setBackground(s.round(s.p.accent, 2)); bar.addView(fill, new LinearLayout.LayoutParams(0, -1, done)); return bar;
     }
     View tile(NotepadStore.Note n) {
         FrameLayout f = new FrameLayout(this);
         LinearLayout c = s.column(); c.setBackground(glass(n, 20)); c.setPadding(dp(14), dp(14), dp(14), dp(12)); c.setMinimumHeight(dp(130));
         TextView t = s.text(n.shownTitle(), 17, s.p.ink, true); t.setMaxLines(3); t.setEllipsize(TextUtils.TruncateAt.END); t.setPadding(0, 0, n.pinned ? dp(18) : 0, 0); c.addView(t);
         String pv = preview(n); if (!pv.isEmpty()) { TextView p = s.text(pv, 13.5f, s.p.muted, false); p.setMaxLines(3); p.setEllipsize(TextUtils.TruncateAt.END); p.setPadding(0, dp(4), 0, 0); c.addView(p); }
-        Bitmap thumb = firstImage(n); if (thumb != null) { ImageView iv = new ImageView(this); iv.setImageBitmap(thumb); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setClipToOutline(true); iv.setBackground(s.round(s.p.tint, 10)); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(80)); lp.topMargin = dp(8); c.addView(iv, lp); }
+        Bitmap thumb = firstImage(n); if (thumb != null) { ScanImage iv = new ScanImage(this, 14); iv.setScaleType(ImageView.ScaleType.CENTER_CROP); iv.setImageBitmap(thumb); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(96)); lp.topMargin = dp(8); c.addView(iv, lp); }
         LinearLayout foot = s.row(); foot.setPadding(0, dp(10), 0, 0); foot.addView(chip(when(n.updated))); View m = markRow(n); if (m != null) { m.setPadding(dp(6), 0, 0, 0); foot.addView(m); } c.addView(foot);
         f.addView(c, new FrameLayout.LayoutParams(-1, -2));
         if (n.pinned) { View pin = NoteIcons.of(this, "pin", s.p.accent); FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.TOP | Gravity.END); lp.rightMargin = dp(12); lp.topMargin = dp(14); f.addView(pin, lp); } // polish: the same pin as in the other views
@@ -626,7 +669,7 @@ public final class NotepadActivity extends Activity {
         live = new java.lang.ref.WeakReference<>(this); markInUse(this, n.id, n.shownTitle());
         int[] pp = paper(n.paper); ink = pp[2]; muted = pp[3];
         editorRoot = s.column();
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(bg);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(pp[0] == s.p.bg ? GlassBackdrop.of(this) : bg);
         setContentView(editorRoot); SystemBars.paint(this,pp[0],pp[1]);
         // Top bar: back · undo/redo · read/edit · more
         LinearLayout top = s.row(); top.setPadding(dp(14), dp(10), dp(14), dp(6));
@@ -641,7 +684,7 @@ public final class NotepadActivity extends Activity {
         top.addView(circle("more", "Mais opções", this::editorMenu), mp);
         // 5.83: while writing, a round ✓ accepts and keeps everything written (keyboard away, note saved);
         // a double touch on the page writes again
-        FrameLayout done = new FrameLayout(this); done.setBackground(s.round(s.p.accent, 26));
+        FrameLayout done = new FrameLayout(this); done.setBackground(GlassDrawable.tinted(this, s.p.accent, -1));
         done.addView(new Icons(this, "check", s.p.onAccent), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         done.setContentDescription(tr("Concluir e guardar")); done.setOnClickListener(v -> finishTyping()); Motion.touch(done);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(48), dp(48)); dlp.leftMargin = dp(10); top.addView(done, dlp); doneButton = done;
@@ -762,14 +805,14 @@ public final class NotepadActivity extends Activity {
         }
     }
     LinearLayout formatPanel() {
-        LinearLayout sheet = s.column(); sheet.setBackground(new GlassDrawable(this, false, false, 24)); sheet.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout sheet = s.column(); sheet.setBackground(new GlassDrawable(this, false, false, 28)); sheet.setPadding(dp(12), dp(12), dp(12), dp(12));
         String[][][] rows = {
             {{"H1", "h1"}, {"H2", "h2"}, {"H3", "h3"}, {"H4", "h4"}, {"Corpo", "h0"}},
             {{"B", "bold"}, {"I", "italic"}, {"U", "under"}, {"S", "strike"}, {"@marker", "mark"}, {"@nocolor", "nocolor"}},
             {{"@numbers", "number"}, {"@bullets", "list"}, {"@checklist", "task"}, {"@quote", "quote"}, {"@rule", "rule"}},
             {{"@align-l", "left"}, {"@align-c", "center"}, {"@align-r", "right"}, {"@outdent", "outdent"}, {"@indent", "indent"}}};
         for (String[][] row : rows) {
-            LinearLayout r = s.row(); r.setBackground(s.round(GlassDrawable.wellColor(s.p), 13)); r.setClipToOutline(true);
+            LinearLayout r = s.row(); r.setBackground(new GlassDrawable(this, false, false, -1).well(this));
             for (String[] b : row) {
                 if (b[0].startsWith("@")) { FrameLayout f = new FrameLayout(this); f.addView(NoteIcons.of(this, b[0].substring(1), s.p.glyph()), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)); f.setContentDescription(tr(label(b[1]))); f.setOnClickListener(v -> tool(b[1])); Motion.touch(f); r.addView(f, new LinearLayout.LayoutParams(0, dp(40), 1)); continue; }
                 TextView t = s.text(b[0], b[0].length() > 2 ? 13 : 16, s.p.glyph(), true); t.setGravity(Gravity.CENTER);
@@ -781,19 +824,19 @@ public final class NotepadActivity extends Activity {
         }
         LinearLayout colors = s.row(); colors.setPadding(0, dp(10), 0, 0);
         for (int i = 0; i < NotepadDoc.COLOR_KEYS.length; i++) {
-            final String key = NotepadDoc.COLOR_KEYS[i]; TextView a = s.text("A", 18, NotepadDoc.COLOR_VALUES[i], true); a.setGravity(Gravity.CENTER); a.setBackground(s.round((NotepadDoc.COLOR_VALUES[i] & 0xffffff) | 0x26000000, 12)); a.setContentDescription(tr("Cor") + " " + tr(NotepadDoc.COLOR_NAMES[i]));
+            final String key = NotepadDoc.COLOR_KEYS[i]; TextView a = s.text("A", 18, NotepadDoc.COLOR_VALUES[i], true); a.setGravity(Gravity.CENTER); GlassDrawable drop = new GlassDrawable(this, false, false, -1); drop.base = (NotepadDoc.COLOR_VALUES[i] & 0xffffff) | 0x30000000; a.setBackground(drop); a.setContentDescription(tr("Cor") + " " + tr(NotepadDoc.COLOR_NAMES[i]));
             a.setOnClickListener(v -> { int[] r = range(); applyEdit(NotepadText.color(body.getText().toString(), r[0], r[1], key)); }); Motion.touch(a);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1); if (i > 0) lp.leftMargin = dp(6); colors.addView(a, lp);
         }
         sheet.addView(colors);
         LinearLayout spacing = s.column(); spacing.setPadding(0, dp(8), 0, 0);
         TextView sl = s.text("Espaçamento entre linhas", 12.5f, s.p.muted, true); sl.setPadding(dp(4), 0, 0, dp(6)); spacing.addView(sl);
-        LinearLayout opts = s.row(); opts.setBackground(s.round(GlassDrawable.wellColor(s.p), 13)); opts.setClipToOutline(true);
+        LinearLayout opts = s.row(); opts.setBackground(new GlassDrawable(this, false, false, -1).well(this));
         for (int[] o : SPACINGS) {
             TextView t = s.text(o[0] == 0 ? tr("Normal") : String.format(Locale.ROOT, o[0] % 10 == 0 ? "%.1f" : "%.2f", o[0] / 100f).replace('.', ','), 12.5f, note.spacing == o[0] ? s.p.onAccent : s.p.ink, true);
-            t.setGravity(Gravity.CENTER); if (note.spacing == o[0]) t.setBackground(s.round(s.p.accent, 12));
+            t.setGravity(Gravity.CENTER); if (note.spacing == o[0]) t.setBackground(GlassDrawable.tinted(this, s.p.accent, -1));
             t.setContentDescription(tr("Espaçamento entre linhas") + " " + t.getText());
-            t.setOnClickListener(v -> { note.spacing = o[0]; dirty = true; saveNow(); applySpacing(); for (int k = 0; k < opts.getChildCount(); k++) { TextView x = (TextView) opts.getChildAt(k); boolean on = SPACINGS[k][0] == note.spacing; x.setTextColor(on ? s.p.onAccent : s.p.ink); x.setBackground(on ? s.round(s.p.accent, 12) : null); } });
+            t.setOnClickListener(v -> { note.spacing = o[0]; dirty = true; saveNow(); applySpacing(); for (int k = 0; k < opts.getChildCount(); k++) { TextView x = (TextView) opts.getChildAt(k); boolean on = SPACINGS[k][0] == note.spacing; x.setTextColor(on ? s.p.onAccent : s.p.ink); x.setBackground(on ? GlassDrawable.tinted(this, s.p.accent, -1) : null); } });
             Motion.touch(t); t.setSingleLine(true); opts.addView(t, new LinearLayout.LayoutParams(0, dp(36), 1));
         }
         spacing.addView(opts, new LinearLayout.LayoutParams(-1, -2));
@@ -830,13 +873,39 @@ public final class NotepadActivity extends Activity {
         if (note.reminder > System.currentTimeMillis()) chips.add(new Object[]{"clock", DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(note.reminder)), (Runnable) this::reminder});
         if (note.locked) chips.add(new Object[]{"lock", tr("Bloqueada"), (Runnable) this::toggleLock});
         if (note.pinned) chips.add(new Object[]{"pin", tr("Fixada"), (Runnable) () -> { note.pinned = false; changed(); updateContext(); }});
+        headings = outline(body == null ? "" : body.getText().toString()).size();
+        if (headings > 1) chips.add(new Object[]{"list", tr("Índice") + " · " + headings, (Runnable) this::showOutline});
         for (Object[] c : chips) {
-            LinearLayout chip = s.row(); chip.setPadding(dp(10), 0, dp(12), 0); chip.setMinimumHeight(dp(34)); chip.setBackground(s.round((ink & 0xffffff) | 0x14000000, 17));
+            LinearLayout chip = s.row(); chip.setPadding(dp(10), 0, dp(12), 0); chip.setMinimumHeight(dp(34)); GlassDrawable drop = new GlassDrawable(this, SystemBars.bright(ink), false, -1); drop.base = (ink & 0xffffff) | 0x12000000; chip.setBackground(drop);
             chip.addView(NoteIcons.of(this, (String) c[0], muted), new LinearLayout.LayoutParams(dp(16), dp(16)));
             TextView t = s.text((String) c[1], 13, muted, false); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); t.setMaxWidth(dp(220)); t.setIncludeFontPadding(false); t.setPadding(dp(6), 0, 0, 0); chip.addView(t);
             final Runnable r = (Runnable) c[2]; chip.setOnClickListener(v -> r.run()); Motion.touch(chip);
             contextRow.addView(chip, new ViewGroup.LayoutParams(-2, dp(34)));
         }
+    }
+    int headings;
+    static final java.util.regex.Pattern HEADING = java.util.regex.Pattern.compile("(?m)^(?:\\[[cd]\\]\\s+)?(#{1,4})\\s+(\\S.*)$");
+    /** 5.99: os títulos da nota, por ordem: onde começa, nível e texto limpo. */
+    static List<Object[]> outline(String text) {
+        List<Object[]> out = new ArrayList<>(); java.util.regex.Matcher m = HEADING.matcher(text);
+        while (m.find()) { String name = NotepadText.plain(m.group(2)).trim(); if (!name.isEmpty()) out.add(new Object[]{m.start(), m.group(1).length(), name}); }
+        return out;
+    }
+    /** 5.99 · Índice da nota: um toque leva ao título. */
+    void showOutline() {
+        List<Object[]> all = outline(body.getText().toString()); UiPanel p = new UiPanel(this, "Índice da nota", currentTitle(), "contents"); int top = 4;
+        for (Object[] h : all) top = Math.min(top, (Integer) h[1]);
+        for (Object[] h : all) {
+            int depth = (Integer) h[1] - top; TextView t = s.text((String) h[2], depth == 0 ? 17 : 15, depth == 0 ? s.p.ink : s.p.muted, depth == 0);
+            t.setGravity(Gravity.CENTER_VERTICAL); t.setMinHeight(dp(48)); t.setPadding(dp(8 + depth * 18), dp(6), dp(8), dp(6)); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setOnClickListener(v -> { p.dialog.dismiss(); goTo((Integer) h[0]); }); Motion.touch(t); p.content.addView(t);
+        }
+        p.show();
+    }
+    void goTo(int offset) {
+        android.text.Layout l = body.getLayout(); if (l == null) return;
+        int y = l.getLineTop(l.getLineForOffset(Math.min(offset, body.length()))) + body.getTotalPaddingTop() + body.getTop() - dp(10);
+        editorScroll.smoothScrollTo(0, Math.max(0, y)); if (typing) body.setSelection(Math.min(offset, body.length()));
     }
     String currentTitle() { return NotepadText.title(title.getText().toString(), body.getText().toString()); }
     void changed() { dirty = true; PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.postDelayed(autosave, 1500); PlusUi.MAIN.removeCallbacks(refreshPassages); PlusUi.MAIN.postDelayed(refreshPassages, 700); updateInfo(); }
@@ -848,6 +917,7 @@ public final class NotepadActivity extends Activity {
         if (tasks[1] > 0) bits.add("☑ " + tasks[0] + "/" + tasks[1]);
         if (note.updated > 0) bits.add(tr(dirty ? "a guardar…" : "guardada") + " " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(note.updated)));
         info.setText(String.join(" · ", bits));
+        if (contextRow != null && headings != outline(text).size()) updateContext();
     }
     void saveNow() {
         PlusUi.MAIN.removeCallbacks(autosave);
@@ -1007,15 +1077,19 @@ public final class NotepadActivity extends Activity {
         saveNow();
         UiPanel p = new UiPanel(this, currentTitle(), tr("Criada") + " " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(note.created > 0 ? note.created : System.currentTimeMillis())) + (note.updated > 0 ? " · " + tr("editada") + " " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(note.updated)) : ""), "note");
         p.action("sparkle", "Seeky IA", tr("Resumir, corrigir, organizar, perguntas, passagens"), false, () -> NotepadAi.menu(this));
+        if (outline(body.getText().toString()).size() > 1) p.action("contents", "Índice da nota", tr("Ir directamente a um título"), false, this::showOutline);
+        p.section(tr("Esta nota"));
         p.action("pin", note.pinned ? "Desafixar" : "Fixar no topo", null, false, () -> { note.pinned = !note.pinned; changed(); updateContext(); });
         p.action("lock", note.locked ? "Desbloquear" : "Bloquear", tr("Abre com impressão digital, rosto ou PIN do telefone"), false, this::toggleLock);
         p.action("palette", "Fundo da nota", tr("Papel, linhas, quadriculado, pontos, cores"), false, this::chooseBackground);
         p.action("clock", note.reminder > System.currentTimeMillis() ? "Lembrete: " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(note.reminder)) : "Lembrete", null, false, this::reminder);
         p.action("widget", "Adicionar ao ecrã inicial", null, false, this::homeScreen);
+        p.section(tr("Organizar"));
         p.action("folder", "Mover para pasta", note.folder.isEmpty() ? tr("Sem pasta") : note.folder, false, () -> chooseFolder(note.folder, f -> { note.folder = f; changed(); updateContext(); }));
         p.action("pdfbook", note.book().isEmpty() ? "Ligar a um livro" : "Livro: " + note.book(), tr("Toque no livro da nota para o abrir"), false, this::chooseBook);
         p.action("course", note.subjectTitle.isEmpty() ? "Ligar a um módulo de estudo" : "Módulo: " + note.subjectTitle, tr("Também fica em Estudos → Anotações"), false, this::chooseSubject);
         p.action("collection", note.tags.isEmpty() ? "Etiquetas" : "Etiquetas: " + note.tags, null, false, this::editTags);
+        p.section(tr("Exportar e partilhar"));
         p.action("pdf", "Exportar PDF", null, false, () -> export("pdf"));
         p.action("word", "Exportar Word (.docx)", null, false, () -> export("docx"));
         p.action("document", "Exportar Markdown ou texto", null, false, () -> { UiPanel q = new UiPanel(this, "Exportar", null, "document"); q.action("document", "Markdown (.md)", null, false, () -> export("md")); q.action("type", "Texto (.txt)", null, false, () -> export("txt")); q.show(); });
