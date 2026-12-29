@@ -84,6 +84,17 @@ public class Music5101Test {
         assertEquals("Dr Tumi", MediaActivity.join("Dr Tumi", "dr tumi")); assertEquals("A · B", MediaActivity.join("A", "B"));
     }
 
+    @Test public void theButtonNamesNeverLoseTheirLastLetter() throws Exception {
+        MediaActivity a = player(); View root = Player591Test.root(a);
+        for (int w : new int[]{560, 640, 720, 822}) {
+            Player591Test.shot(root, w, 1600, "5101-nomes-" + w); int seen = 0;
+            for (View v : Screens590Test.all(root)) if (v instanceof TextView && Arrays.asList("Equalizador", "Velocidade", "Temporizador", "Partilhar").contains(((TextView) v).getText().toString())) {
+                TextView t = (TextView) v; seen++; assertTrue(w + " " + t.getText(), t.getLayout().getLineWidth(0) <= t.getWidth() && t.getLayout().getEllipsisCount(0) == 0);
+            }
+            assertEquals(4, seen);
+        }
+    }
+
     // ---- equalizador ----
 
     @Test public void theCurveGoesThroughEveryBandAndNeverOvershoots() {

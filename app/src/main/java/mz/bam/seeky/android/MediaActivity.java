@@ -123,15 +123,25 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(2), dp(6), dp(2), dp(6));
+        b.setPadding(0, dp(6), 0, dp(6));
         b.setBackground(ripple(Color.TRANSPARENT, 14));
         b.addView(new Icons(this, symbol, ink()), new LinearLayout.LayoutParams(dp(22), dp(22)));
-        TextView t = text(label, 11, muted());
+        TextView t = new TextView(this) {
+            /** Num ecrã estreito ou com letra grande, o nome aperta-se em vez de perder a última letra. */
+            @Override protected void onMeasure(int w, int h) {
+                setTextScaleX(1);
+                float need = getPaint().measureText(getText().toString()) + dp(2), room = View.MeasureSpec.getSize(w);
+                if (room > 0 && need > room) setTextScaleX(Math.max(.7f, room / need));
+                super.onMeasure(w, h);
+            }
+        };
+        t.setText(AppLanguage.text(this, label));
+        t.setTextColor(muted());
         t.setPadding(0, dp(4), 0, 0);
-        t.setTextSize(10.2f); // "Temporizador" inteiro em 360 dp
+        t.setTextSize(10.2f);
         t.setMaxLines(1);
         t.setGravity(Gravity.CENTER);
-        b.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        b.addView(t, new LinearLayout.LayoutParams(-1, -2));
         b.setContentDescription(AppLanguage.text(this, label));
         b.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); run.run(); poke(); });
         return b;

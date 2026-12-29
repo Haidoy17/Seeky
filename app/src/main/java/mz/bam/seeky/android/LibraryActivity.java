@@ -789,6 +789,7 @@ public final class LibraryActivity extends Activity {
                 h.title.setText(t.title);
                 h.title.setTextColor(playing ? p.accent : p.ink);
                 h.subtitle.setText(video() ? join(t.folder, t.width > 0 ? t.height + "p" : "", t.size > 0 ? Rules.bytes(t.size) : "") : (t.subtitle().isEmpty() ? AppLanguage.text(h.root.getContext(), "Artista desconhecido") : t.subtitle()));
+                h.right.setPadding(dp(6), 0, 0, 0);
                 h.right.setText(counted.contains(t) ? t.plays + "×" : t.duration > 0 ? ReaderActivity.clock((int) t.duration) : "");
                 h.right.setTextColor(counted.contains(t) ? p.accent : p.muted);
                 h.more.setVisibility(View.VISIBLE);
@@ -803,6 +804,7 @@ public final class LibraryActivity extends Activity {
                 String detail = UiRows.count(h.root.getContext(), g.count, video() ? "vídeo" : "faixa", video() ? "vídeos" : "faixas");
                 if ("artist".equals(column) && g.albums > 0) detail += " · " + UiRows.count(h.root.getContext(), g.albums, "álbum", "álbuns");
                 h.subtitle.setText(detail);
+                h.right.setPadding(dp(6), 0, dp(12), 0); // sem o botão "mais" a separá-la da borda
                 h.right.setText(g.duration > 0 ? hours(g.duration) : "");
                 h.more.setVisibility(View.GONE);
                 h.star.setVisibility(View.GONE);
