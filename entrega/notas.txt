@@ -1,1 +1,1 @@
-Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras.
+Nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico, e o texto do versículo fica direito, para se distinguirem melhor.

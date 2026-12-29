@@ -32,6 +32,8 @@ public final class NotepadText538Test {
         check(NotepadText.prefix("# Velho", 0, 0, "[ ] ").text.equals("[ ] Velho"), "trocar título por tarefa");
         NotepadText.Edit ins = NotepadText.insert("antesdepois", 5, "> João 3:16", true);
         check(ins.text.equals("antes\n> João 3:16\ndepois") && ins.start == 18, "passagem numa linha própria: " + ins.text);
+        for (String h : new String[]{"Salmos 3:5 (Bíblia Portuguesa Mundial)", "João 3:16", "1 Coríntios 13:4-7 (Almeida (1911))", "Salmos 23", "Isaías 3:1-7, 12 (ARC)", "**João 3:16** (Almeida)"}) check(NotepadText.verseHead(h), "cabeça: " + h);
+        for (String h : new String[]{"", null, "Porque Deus amou o mundo", "João 3:16 diz que Deus amou", "Ver João 3:16", "(Almeida)", "3.5 diz algo", "João 3:16 (Almeida) é belo"}) check(!NotepadText.verseHead(h), "não é cabeça: " + h);
         check(NotepadText.passage("João 3:16", "Porque Deus amou  o mundo", "Almeida").equals("> João 3:16 (Almeida)\n> Porque Deus amou o mundo"), "bloco da passagem");
         check(NotepadText.markdown("T", "[ ] a\n[x] b\n==c==").equals("# T\n\n- [ ] a\n- [x] b\n**c**\n"), "exportar Markdown: " + NotepadText.markdown("T", "[ ] a\n[x] b\n==c=="));
         check(NotepadText.tags("#fé, oração; fé\n família").equals(Arrays.asList("fé", "oração", "família")), "etiquetas");

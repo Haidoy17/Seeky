@@ -19,8 +19,15 @@ final class DeskPdf {
         return bold ? PDType1Font.HELVETICA_BOLD : PDType1Font.HELVETICA;
     }
     static final class Writer implements Closeable {
-        final PDDocument doc; final PDFont regular, bold; PDPageContentStream cs; float y; int page;
+        final PDDocument doc; final PDFont regular, bold; PDFont passage; PDPageContentStream cs; float y; int page;
         Writer(PDDocument doc) throws IOException { this.doc = doc; regular = font(doc, false); bold = font(doc, true); newPage(); }
+        /** Bold and italics, for the passage at the top of a quote. */
+        PDFont passage() throws IOException {
+            if (passage != null) return passage;
+            String windir = System.getenv("WINDIR"); if (windir == null) windir = "C:\\Windows";
+            for (String n : new String[]{windir + "\\Fonts\\segoeuiz.ttf", windir + "\\Fonts\\arialbi.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf"}) if (new File(n).isFile()) return passage = PDType0Font.load(doc, new File(n));
+            return passage = bold;
+        }
         void newPage() throws IOException {
             if (cs != null) { footer(); cs.close(); }
             PDPage p = new PDPage(PDRectangle.A4); doc.addPage(p); cs = new PDPageContentStream(doc, p); y = H - M; page++;
@@ -63,7 +70,7 @@ final class DeskPdf {
                         case "bullet": w.text("•  " + t, w.regular, 11.5f, indent + 10, 2); break;
                         case "number": w.text(k.number + ".  " + t, w.regular, 11.5f, indent + 10, 2); break;
                         case "task": w.text((k.done ? "☑ " : "☐ ") + t, w.regular, 11.5f, indent + 10, 2); break;
-                        case "quote": w.text("“" + t + "”", w.regular, 11.5f, 18, 4); break;
+                        case "quote": if (k.quote == 'h') w.text(t, w.passage(), 11.5f, 18, 2); else w.text("“" + t + "”", w.regular, 11.5f, 18, 4); break;
                         case "rule": w.rule(); break;
                         case "image": w.image(new File(media, k.ref)); break;
                         case "audio": w.text("🎙 " + k.label, w.regular, 11, 0, 3); break;

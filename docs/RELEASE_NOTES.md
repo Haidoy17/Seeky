@@ -1,3 +1,7 @@
+## Seeky 5.102.0
+
+- Android e Windows: nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico e o texto do versículo fica direito.
+
 ## Seeky 5.101.0
 
 - Android: leitor de música com a capa inteira a desfazer-se no fundo, letra mais fácil de seguir e equalizador novo, com som mais limpo.

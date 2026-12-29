@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012800,
-  "versionName": "5.101.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.101.0-app.zip",
-  "sha256": "b8648edb0da04431eed12f76250b514749fb9094cf4aed345216a445c1a6015b",
-  "bytes": 9613390,
+  "versionCode": 5012900,
+  "versionName": "5.102.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.102.0-app.zip",
+  "sha256": "f1e05c4b6967b7a0058a2d4a8c62ec2ea69c74cf2d17ea27404f8f8a041926df",
+  "bytes": 9615180,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Leitor de música com a capa inteira e letra mais clara, equalizador novo, versículos por qualquer trecho (também no Flash) e notas com tabelas sem barras."
+  "notes": "Nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico, e o texto do versículo fica direito, para se distinguirem melhor."
 }

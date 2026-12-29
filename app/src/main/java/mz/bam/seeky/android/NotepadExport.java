@@ -54,11 +54,11 @@ final class NotepadExport {
             }
             doc.append("<w:p><w:pPr>");
             if (b.kind.matches("h[1-4]")) doc.append("<w:pStyle w:val=\"Heading").append(b.kind.charAt(1)).append("\"/>");
-            else if (b.kind.equals("quote")) doc.append("<w:pStyle w:val=\"Quote\"/>");
+            else if (b.kind.equals("quote")) doc.append("<w:pStyle w:val=\"").append(b.quote == 'q' ? "Quote" : "Passage").append("\"/>");
             else if (b.kind.equals("bullet") || b.kind.equals("number")) { boolean num = b.kind.equals("number"); if (num) numbers = true; else bullets = true; doc.append("<w:pStyle w:val=\"ListParagraph\"/><w:numPr><w:ilvl w:val=\"").append(b.level).append("\"/><w:numId w:val=\"").append(num ? 2 : 1).append("\"/></w:numPr>"); }
             doc.append(jc).append(ind).append("</w:pPr>");
             if (b.kind.equals("task")) doc.append(run(new NotepadDoc.Run(b.done ? "☑ " : "☐ ", false, false, false, false, false, 0)));
-            for (NotepadDoc.Run r : b.runs) doc.append(run(b.kind.equals("task") && b.done ? new NotepadDoc.Run(r.text, r.bold, r.italic, r.underline, true, r.mark, r.color == 0 ? 0xff7a7a7a : r.color) : r));
+            for (NotepadDoc.Run r : b.shown()) doc.append(run(b.kind.equals("task") && b.done ? new NotepadDoc.Run(r.text, r.bold, r.italic, r.underline, true, r.mark, r.color == 0 ? 0xff7a7a7a : r.color) : r));
             doc.append("</w:p>");
         }
         String document = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><w:body>"
@@ -115,6 +115,7 @@ final class NotepadExport {
             + "<w:style w:type=\"paragraph\" w:styleId=\"Heading3\"><w:name w:val=\"heading 3\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:keepNext/><w:spacing w:before=\"160\" w:after=\"80\"/><w:outlineLvl w:val=\"2\"/></w:pPr><w:rPr><w:b/><w:sz w:val=\"26\"/></w:rPr></w:style>"
             + "<w:style w:type=\"paragraph\" w:styleId=\"Heading4\"><w:name w:val=\"heading 4\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:keepNext/><w:outlineLvl w:val=\"3\"/></w:pPr><w:rPr><w:b/><w:i/><w:sz w:val=\"24\"/></w:rPr></w:style>"
             + "<w:style w:type=\"paragraph\" w:styleId=\"Quote\"><w:name w:val=\"Quote\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:pBdr><w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\" w:color=\"B08A3C\"/></w:pBdr><w:ind w:left=\"567\"/></w:pPr><w:rPr><w:i/><w:color w:val=\"555555\"/></w:rPr></w:style>"
+            + "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Passage\"><w:name w:val=\"Passagem\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:pBdr><w:left w:val=\"single\" w:sz=\"18\" w:space=\"8\" w:color=\"B08A3C\"/></w:pBdr><w:ind w:left=\"567\"/></w:pPr><w:rPr><w:color w:val=\"555555\"/></w:rPr></w:style>"
             + "<w:style w:type=\"paragraph\" w:styleId=\"ListParagraph\"><w:name w:val=\"List Paragraph\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:spacing w:after=\"60\"/></w:pPr></w:style>"
             + "<w:style w:type=\"table\" w:styleId=\"TableGrid\"><w:name w:val=\"Table Grid\"/><w:tblPr><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style></w:styles>";
     private NotepadExport() {}
