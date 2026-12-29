@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012300,
-  "versionName": "5.96.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.96.0-app.zip",
-  "sha256": "cd5df1f1aa747400f677774e63d8856526f4b05cfe646bd3b6c1bc60eb6a1982",
-  "bytes": 9588656,
+  "versionCode": 5012400,
+  "versionName": "5.97.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.97.0-app.zip",
+  "sha256": "024638cd49a834073119037899effb96bc6c91f4d7c79c7a777c1f0b75acebbb",
+  "bytes": 9604244,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Bíblias livres em português num toque e importação de várias Bíblias de uma vez."
+  "notes": "Vários comentários e dicionários MyBible de uma vez, dicionários bíblicos sem internet e Estudar num versículo. Ao importar várias Bíblias, todas começam sozinhas."
 }
