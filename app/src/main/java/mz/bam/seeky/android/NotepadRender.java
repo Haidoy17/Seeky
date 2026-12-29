@@ -104,9 +104,12 @@ final class NotepadRender {
     /** 5.63: room before and after a quote block, so it does not touch the text below. */
     static final class Gap implements LineHeightSpan, android.text.style.UpdateLayout, Mine {
         final int before, after; Gap(int before, int after) { this.before = before; this.after = after; }
+        private int ascent, top; private boolean opened;
         @Override public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int lineHeight, Paint.FontMetricsInt fm) {
             Spanned s = (Spanned) text; int a = s.getSpanStart(this), z = s.getSpanEnd(this);
-            if (start <= a && before > 0) { fm.ascent -= before; fm.top -= before; }
+            // 5.102: Android measures the next line from this same height, so a reference in two lines got the room twice
+            if (start <= a) opened = false; else if (opened) { if (fm.ascent == ascent) fm.ascent += before; if (fm.top == top) fm.top += before; opened = false; }
+            if (start <= a && before > 0) { fm.ascent -= before; fm.top -= before; ascent = fm.ascent; top = fm.top; opened = true; }
             if (end >= z && after > 0) { fm.descent += after; fm.bottom += after; }
         }
     }
@@ -121,10 +124,10 @@ final class NotepadRender {
         for (Object o : e.getSpans(0, e.length(), Mine.class)) e.removeSpan(o);
         String text = e.toString();
         float d = c.getResources().getDisplayMetrics().density;
-        int start = 0, number = 0, cols = 1; String[] all = text.split("\n", -1);
+        int start = 0, number = 0, cols = 1; char role = 0; String[] all = text.split("\n", -1);
         for (int li = 0; li < all.length; li++) {
             String line = all[li], previous = li > 0 ? all[li - 1] : null, next = li + 1 < all.length ? all[li + 1] : null;
-            int end = start + line.length();
+            int end = start + line.length(); char before = role; role = 0;
             if (NotepadText.tableRow(line)) { // 5.90: a tabela vê-se como tabela também a escrever; um toque abre as células
                 boolean first = previous == null || !NotepadText.tableRow(previous), last = next == null || !NotepadText.tableRow(next);
                 if (first) { cols = 1; for (int k = li; k < all.length && NotepadText.tableRow(all[k]); k++) if (!NotepadText.tableRule(all[k])) cols = Math.max(cols, NotepadText.cells(all[k]).size()); }
@@ -145,8 +148,10 @@ final class NotepadRender {
                     if (prefix.startsWith("#")) { int level = prefix.trim().length(); e.setSpan(new Hide(), at, z, 33); if (z < end) { e.setSpan(new Size(level == 1 ? 1.55f : level == 2 ? 1.35f : level == 3 ? 1.2f : 1.08f), z, end, 33); e.setSpan(new Bold(), z, end, 33); if (level <= 2) e.setSpan(new Ink(level == 2 ? p.accent : ink), z, end, 33); } }
                     else if (prefix.startsWith(">")) {
                         e.setSpan(new Hide(), at, z, 33); e.setSpan(new Quote(p.accent, Math.max(2, (int) (3 * d)), (int) (10 * d)), start, end, 33);
-                        if (z < end) { e.setSpan(new Italic(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); }
-                        // 5.63: no «» around the quoted text (it is already in italics) and room around the block.
+                        role = NotepadText.quoteRole(line.substring(z - start), before);
+                        // 5.102: a passage and its version in bold and italics, its verses upright; any other quote in italics.
+                        if (z < end) { if (role != 'b') e.setSpan(new Italic(), z, end, 33); if (role == 'h') e.setSpan(new Bold(), z, end, 33); e.setSpan(new Ink(muted), z, end, 33); }
+                        // 5.63: no «» around the quoted text and room around the block.
                         if (z < end && line.charAt(z - start) == '«') e.setSpan(new Hide(), z, z + 1, 33);
                         if (end > z && line.charAt(line.length() - 1) == '»') e.setSpan(new Hide(), end - 1, end, 33);
                         boolean first = previous == null || !previous.trim().startsWith(">"), last = next == null || !next.trim().startsWith(">");
@@ -319,7 +324,7 @@ final class NotepadRender {
                         if (actions != null) { final int line = b.line; out.setSpan(new ClickableSpan() { @Override public void onClick(View v) { actions.toggle(line); } @Override public void updateDrawState(TextPaint ds) { ds.setColor(accent); ds.setUnderlineText(false); } }, start, start + 1, 33); }
                     } else if (!lead.isEmpty()) out.setSpan(new ForegroundColorSpan(accent), start, start + lead.length(), 33);
                     int textStart = out.length();
-                    for (NotepadDoc.Run r : b.runs) {
+                    for (NotepadDoc.Run r : b.shown()) {
                         int a = out.length(); out.append(r.text); int z = out.length();
                         if (r.bold) out.setSpan(new StyleSpan(Typeface.BOLD), a, z, 33);
                         if (r.italic) out.setSpan(new StyleSpan(Typeface.ITALIC), a, z, 33);
@@ -329,7 +334,7 @@ final class NotepadRender {
                         if (r.color != 0) out.setSpan(new ForegroundColorSpan(r.color), a, z, 33);
                     }
                     if (b.kind.matches("h[1-4]")) { int level = b.kind.charAt(1) - '0'; out.setSpan(new RelativeSizeSpan(level == 1 ? 1.55f : level == 2 ? 1.35f : level == 3 ? 1.18f : 1.08f), start, out.length(), 33); out.setSpan(new StyleSpan(Typeface.BOLD), start, out.length(), 33); }
-                    if (b.kind.equals("quote")) { out.setSpan(new QuoteSpan(accent), start, out.length(), 33); out.setSpan(new StyleSpan(Typeface.ITALIC), start, out.length(), 33); }
+                    if (b.kind.equals("quote")) { out.setSpan(new QuoteSpan(accent), start, out.length(), 33); if (b.quote == 'q') out.setSpan(new StyleSpan(Typeface.ITALIC), start, out.length(), 33); }
                     if (b.kind.equals("task") && b.done) { out.setSpan(new StrikethroughSpan(), textStart, out.length(), 33); out.setSpan(new ForegroundColorSpan(muted), textStart, out.length(), 33); }
                 }
             }

@@ -189,9 +189,18 @@ final class NotepadText {
         if (ownLine) { if (!before.isEmpty() && !before.endsWith("\n")) add = "\n" + add; if (!after.isEmpty() && !after.startsWith("\n")) add = add + "\n"; }
         return new Edit(before + add + after, p + add.length(), p + add.length());
     }
+    /** 5.102: a quote line that is only a Bible passage and, in brackets, its version: "Salmos 3:5 (Almeida)". */
+    static boolean verseHead(String line) {
+        String t = strip(line == null ? "" : line).trim();
+        if (t.isEmpty() || t.length() > 160) return false;
+        BibleReferences.Reference r = BibleReferences.lookup(t);
+        return r != null && r.start == 0 && t.substring(r.end).trim().matches("(\\(.*\\))?");
+    }
+    /** What a quote line is: 'h' the passage and its version, 'b' the verses under it, 'q' any other quote (0 before: the block starts). */
+    static char quoteRole(String line, char before) { return verseHead(line) ? 'h' : before == 'h' || before == 'b' ? 'b' : 'q'; }
     /** A passage written into a note: the reference, the text and the version. */
     static String passage(String title, String text, String version) {
-        return "> " + title + (version == null || version.isEmpty() ? "" : " (" + version + ")") + "\n> " + text.trim().replaceAll("\\s+", " "); // 5.63: the quote is in italics, without «»
+        return "> " + title + (version == null || version.isEmpty() ? "" : " (" + version + ")") + "\n> " + text.trim().replaceAll("\\s+", " "); // 5.63: without «»; 5.102: only the first line is in bold and italics
     }
     /** Ready-made notes. */
     static final String[][] TEMPLATES = {

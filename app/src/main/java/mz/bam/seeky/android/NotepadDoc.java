@@ -23,9 +23,16 @@ final class NotepadDoc {
     }
     static final class Block {
         String kind = "p";   // p h1 h2 h3 h4 bullet number task quote image audio table rule
+        /** In a quote, what the line is ({@link NotepadText#quoteRole}). */
+        char quote;
         int level, number, line; char align = 'l'; boolean done; String ref = "", label = "";
         List<Run> runs = new ArrayList<>();
         List<List<String>> rows = new ArrayList<>();
+        /** The runs as they are shown: the passage at the top of a quote is in bold and italics. */
+        List<Run> shown() {
+            if (quote != 'h') return runs;
+            List<Run> out = new ArrayList<>(); for (Run r : runs) out.add(new Run(r.text, true, true, r.underline, r.strike, r.mark, r.color)); return out;
+        }
         String text() { StringBuilder b = new StringBuilder(); for (Run r : runs) b.append(r.text); return b.toString(); }
     }
 
@@ -64,7 +71,7 @@ final class NotepadDoc {
             else if (line.matches("^\\[[ xX]\\](\\s.*)?$")) { b.kind = "task"; b.done = line.charAt(1) != ' '; b.runs = runs(line.length() > 3 ? line.substring(4) : ""); }
             else if (line.matches("^[-•*]\\s.*")) { b.kind = "bullet"; b.runs = runs(line.substring(2)); }
             else if ((m = java.util.regex.Pattern.compile("^(\\d{1,3})[.)]\\s(.*)$").matcher(line)).matches()) { b.kind = "number"; b.runs = runs(m.group(2)); }
-            else if (line.startsWith(">")) { b.kind = "quote"; b.runs = runs(line.replaceFirst("^>\\s?", "")); }
+            else if (line.startsWith(">")) { b.kind = "quote"; b.runs = runs(line.replaceFirst("^>\\s?", "")); b.quote = NotepadText.quoteRole(b.text(), out.isEmpty() ? 0 : out.get(out.size() - 1).quote); }
             else b.runs = runs(line);
             if (b.kind.equals("number")) { counters[b.level]++; for (int k = b.level + 1; k < counters.length; k++) counters[k] = 0; b.number = counters[b.level]; }
             else if (!b.kind.equals("bullet") && !b.kind.equals("task")) Arrays.fill(counters, 0);

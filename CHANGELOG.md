@@ -1,5 +1,12 @@
 # Registo de alterações
 
+## 5.102.0 — 2026-12-30 (Android e Windows)
+
+- **Citações da Bíblia nas notas.** Só o livro, o capítulo, os versículos e a versão ficam em negrito e itálico; o texto do
+  versículo fica direito. Vale a escrever, no PDF e no Word, e também para as notas já guardadas, que não são alteradas.
+  Uma citação que não é da Bíblia continua em itálico.
+- **Correcção (Android).** Uma passagem com o nome da versão em duas linhas ficava com espaço a mais entre elas.
+
 ## 5.101.0 — 2026-12-29 (Android; Windows com a correcção das notas)
 
 - **Leitor de música.** A capa deixa de estar num quadrado: aparece inteira, a toda a largura, e as bordas desfazem-se no

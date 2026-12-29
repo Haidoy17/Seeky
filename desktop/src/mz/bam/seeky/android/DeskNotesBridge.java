@@ -9,6 +9,8 @@ public final class DeskNotesBridge {
     DeskNotesBridge(java.util.function.Consumer<String> onChange) { this.onChange = onChange; }
     /** "start\tend\ttitle" per passage, one per line ("" when none). */
     public String refs(String text) { return refsOf(text); }
+    /** Whether a quote is only a passage and its version. */
+    public boolean head(String text) { return NotepadText.verseHead(text); }
     public void changed(String markup) { if (markup != null) onChange.accept(markup); }
     static String refsOf(String text) {
         if (text == null || text.isEmpty()) return "";

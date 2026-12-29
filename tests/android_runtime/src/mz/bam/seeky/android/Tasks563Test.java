@@ -104,7 +104,7 @@ public class Tasks563Test {
         assertTrue("o versículo procurado fica marcado",marked);
     }
 
-    @Test public void theQuoteIsInItalicsWithoutGuillemetsAndHasRoomBelow()throws Exception{
+    @Test public void theQuoteHasNoGuillemetsAndHasRoomBelow()throws Exception{
         assertEquals("> João 3:16 (Almeida)\n> Porque Deus amou o mundo",NotepadText.passage("João 3:16","Porque Deus amou o mundo","Almeida"));
         NotepadActivity n=launch(NotepadActivity.class,new Intent(app,NotepadActivity.class).putExtra("new",true));
         n.body.setText("> João 3:16 (Almeida)\n> «Porque Deus amou o mundo»\nDepois da citação.");n.styleNow();drain(n);
@@ -112,8 +112,8 @@ public class Tasks563Test {
         int open=t.indexOf('«'),close=t.indexOf('»');
         boolean hiddenOpen=false,hiddenClose=false;for(NotepadRender.Hide h:e.getSpans(0,e.length(),NotepadRender.Hide.class)){if(e.getSpanStart(h)<=open&&e.getSpanEnd(h)>open)hiddenOpen=true;if(e.getSpanStart(h)<=close&&e.getSpanEnd(h)>close)hiddenClose=true;}
         assertTrue("« e » de notas antigas escondidos",hiddenOpen&&hiddenClose);
-        boolean italic=false;for(StyleSpan s:e.getSpans(t.indexOf("Porque"),t.indexOf("Porque")+3,StyleSpan.class))if(s.getStyle()==Typeface.ITALIC)italic=true;
-        assertTrue("em itálico",italic);
+        assertEquals("5.102: a passagem e a versão em negrito e itálico",Typeface.BOLD_ITALIC,look(e,t.indexOf("João")));assertEquals(Typeface.BOLD_ITALIC,look(e,t.indexOf("Almeida")));
+        assertEquals("o versículo direito",Typeface.NORMAL,look(e,t.indexOf("Porque")));
         assertTrue("espaço antes e depois da citação",e.getSpans(0,e.length(),NotepadRender.Gap.class).length>=1);
         n.body.measure(View.MeasureSpec.makeMeasureSpec(320,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));n.body.layout(0,0,320,n.body.getMeasuredHeight());
         Layout l=n.body.getLayout();int quoteLine=l.getLineForOffset(t.indexOf("Porque")),after=l.getLineForOffset(t.indexOf("Depois"));
@@ -121,6 +121,7 @@ public class Tasks563Test {
         assertTrue("a última linha da citação tem espaço por baixo ("+last+" vs "+plain+")",last>=plain+16);
         capture(n.getWindow().getDecorView(),"citacao",700);
     }
+    static int look(Spanned e,int at){int style=0;for(StyleSpan s:e.getSpans(at,at+1,StyleSpan.class))if(e.getSpanStart(s)<=at&&e.getSpanEnd(s)>at)style|=s.getStyle();return style;}
     static void capture(View v,String name,int height)throws Exception{
         v.measure(View.MeasureSpec.makeMeasureSpec(360,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));v.layout(0,0,360,height);
         Bitmap b=Bitmap.createBitmap(360,height,Bitmap.Config.ARGB_8888);new Canvas(b).drawColor(0xffffffff);v.draw(new Canvas(b));

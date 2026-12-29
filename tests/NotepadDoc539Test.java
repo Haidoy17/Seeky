@@ -52,6 +52,9 @@ public final class NotepadDoc539Test {
         String d = parts.get("word/document.xml");
         check(d.contains("Estudo &amp; oração") && d.contains("w:val=\"Heading1\"") && d.contains("w:val=\"Heading4\"") && d.contains("<w:numId w:val=\"2\"/>") && d.contains("<w:ilvl w:val=\"1\"/>"), "títulos e listas");
         check(d.contains("<w:u w:val=\"single\"/>") && d.contains("<w:strike/>") && d.contains("<w:highlight w:val=\"yellow\"/>") && d.contains("<w:color w:val=\"2F6FDE\"/>"), "estilos dos textos");
+        StringBuilder roles = new StringBuilder(); for (NotepadDoc.Block b : NotepadDoc.parse("> João 3:16 (Almeida)\n> Porque Deus amou\n> de tal maneira\ntexto\n> outra citação\n> João 14:6\n> Eu sou")) roles.append(b.quote == 0 ? '-' : b.quote);
+        check(roles.toString().equals("hbb-qhb"), "papel de cada linha da citação: " + roles);
+        check(NotepadDoc.parse("> João 3:16 (Almeida)").get(0).shown().stream().allMatch(r -> r.bold && r.italic), "passagem em negrito e itálico");
         check(d.contains("<w:tbl>") && d.contains("w:val=\"Quote\"") && d.contains("<w:jc w:val=\"center\"/>") && d.contains("☑ ") && d.contains("r:embed=\"rIdImg1\"") && d.contains("🎙"), "tabela, citação, centro, tarefas, imagem e áudio");
         check(d.contains("cx=\"5486400\" cy=\"2743200\""), "imagem com a proporção certa");
         System.out.println("NotepadDoc539Test OK · " + checks + " verificações");

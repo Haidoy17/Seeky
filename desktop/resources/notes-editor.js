@@ -160,9 +160,20 @@
     place(at);
   };
 
+  /** The passage and its version in bold and italics, the verses under it upright (only the look: the marks stay the same). */
+  window.quotes = function () {
+    if (!window.seeky || !seeky.head) return;
+    var all = doc.querySelectorAll('blockquote');
+    for (var i = 0; i < all.length; i++) {
+      var q = all[i], b = q.previousElementSibling, under = b && b.tagName === 'BLOCKQUOTE' && /verse/.test(b.className);
+      var want = seeky.head(q.textContent) ? 'verse-head' : under ? 'verse' : '';
+      if (q.className !== want) { if (want) q.className = want; else q.removeAttribute('class'); }
+    }
+  };
+
   // ---- typing: save a moment after the last key, as the final note
   var timer = null;
-  function changed() { if (timer) clearTimeout(timer); timer = setTimeout(function () { timer = null; window.decorate(); if (window.seeky) seeky.changed(window.markup()); }, 450); }
+  function changed() { if (timer) clearTimeout(timer); timer = setTimeout(function () { timer = null; window.decorate(); window.quotes(); if (window.seeky) seeky.changed(window.markup()); }, 450); }
   window.changed = changed;
   doc.addEventListener('input', changed);
   doc.addEventListener('paste', function (e) {
@@ -233,5 +244,5 @@
   };
   window.setTitleFocus = function () { doc.focus(); };
   doc.focus();
-  setTimeout(window.decorate, 50);
+  setTimeout(function () { window.decorate(); window.quotes(); }, 50);
 })();

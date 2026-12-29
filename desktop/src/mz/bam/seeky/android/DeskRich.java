@@ -45,7 +45,7 @@ final class DeskRich {
                     TextFlow f = flow(d, k.runs, k.done ? "rich-done" : null); HBox.setHgrow(f, Priority.ALWAYS);
                     HBox row = new HBox(8, mark, f); row.setAlignment(Pos.TOP_LEFT); row.setPadding(new Insets(0, 0, 0, 6 + k.level * 20)); n = row; break;
                 }
-                case "quote": { TextFlow f = flow(d, k.runs, "rich-quote-text"); VBox q = new VBox(f); q.getStyleClass().add("rich-quote"); n = q; break; }
+                case "quote": { TextFlow f = flow(d, k.shown(), k.quote == 'q' ? "rich-quote-text" : "rich-verse-text"); VBox q = new VBox(f); q.getStyleClass().add("rich-quote"); n = q; break; }
                 case "rule": n = new Separator(); break;
                 case "table": {
                     GridPane g = new GridPane(); g.getStyleClass().add("rich-table");
@@ -80,7 +80,7 @@ final class DeskRich {
                 if (cut > i) addText(f, all.substring(i, cut), r);
                 if (ref == null) break;
                 int stop = Math.min(end, ref.end); Hyperlink link = new Hyperlink(all.substring(cut, stop)); link.getStyleClass().add("rich-passage"); BibleReferences.Reference go = ref;
-                link.setOnAction(e -> DeskPassage.show(d, go)); link.setTooltip(new Tooltip(ref.title + " — clique para ler")); link.setPadding(Insets.EMPTY); f.getChildren().add(link);
+                link.setOnAction(e -> DeskPassage.show(d, go)); link.setTooltip(new Tooltip(ref.title + " — clique para ler")); link.setPadding(Insets.EMPTY); if (r.bold || r.italic) link.setStyle((r.bold ? "-fx-font-weight: bold;" : "") + (r.italic ? "-fx-font-style: italic;" : "")); f.getChildren().add(link);
                 i = stop;
             }
         }

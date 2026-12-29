@@ -209,6 +209,7 @@
 .root-pane .rich-done .rich-text { -fx-fill: -seeky-muted; -fx-strikethrough: true; }
 .root-pane .rich-quote { -fx-border-color: transparent transparent transparent -seeky-accent; -fx-border-width: 0 0 0 4; -fx-padding: 4 0 4 14; }
 .root-pane .rich-quote-text .rich-text { -fx-fill: -seeky-muted; -fx-font-style: italic; }
+.root-pane .rich-verse-text .rich-text { -fx-fill: -seeky-muted; }
 .root-pane .rich-general { -fx-fill: -seeky-muted; -fx-font-size: 12px; -fx-font-style: italic; }
 .root-pane .rich-highlight { -fx-fill: -seeky-accent; -fx-font-weight: bold; }
 .root-pane .rich-passage { -fx-text-fill: -seeky-accent; -fx-font-size: 15px; -fx-underline: false; -fx-border-color: transparent transparent -seeky-accent transparent; -fx-border-width: 0 0 1 0; -fx-border-style: dotted; }
