@@ -42,8 +42,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.97", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.98", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("scan", "Digitalizador em vidro líquido", "Barras, botões e painel de exportar em vidro; as páginas ficam inteiras dentro da moldura, com o número e o efeito por baixo", false, () -> ScanActivity.open(a));
+        panel.section("Da 5.97");
         panel.action("dictionary", "Dicionários bíblicos", "Importe dicionários MyBible e procure uma palavra em todos ao mesmo tempo, sem internet", false, () -> ToolsActivity.open(a, "dictionaries"));
         panel.action("add", "Comentários e dicionários de uma vez", "Escolha vários ficheiros MyBible juntos, até misturados com Bíblias; o Seeky põe cada um no seu lugar", false, () -> a.startActivity(new android.content.Intent(a, ToolsActivity.class).putExtra("page", "home").putExtra("pick_modules", true)));
         panel.action("course", "Estudar um versículo", "Na Bíblia, toque num versículo e em Estudar: vê o que dizem todos os seus comentários e as palavras que estão nos dicionários", false, () -> BibleReaderActivity.open(a, null, 0, 0));

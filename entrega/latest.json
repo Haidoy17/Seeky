@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012400,
-  "versionName": "5.97.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.97.0.apk",
-  "sha256": "08c8a4e214003854c6608cb8bdd1b9739dd83191df719277473b41a818cda8b9",
+  "versionCode": 5012500,
+  "versionName": "5.98.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.98.0.apk",
+  "sha256": "9e59347822662443a18244f0594517608fed5459a68f004481c0df20ed25942c",
   "bytes": 14186070,
-  "notes": "Vários comentários e dicionários MyBible de uma vez, dicionários bíblicos sem internet e Estudar num versículo. Ao importar várias Bíblias, todas começam sozinhas."
+  "notes": "Digitalizador em vidro líquido: barras e botões de vidro, páginas inteiras dentro da moldura e painel de exportar renovado."
 }

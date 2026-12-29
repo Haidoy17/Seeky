@@ -1,3 +1,8 @@
+## Seeky 5.98.0
+
+- Android: digitalizador em vidro líquido, com as páginas inteiras dentro da moldura e o painel de exportar renovado.
+- Windows: mesma versão, sem alterações.
+
 ## Seeky 5.97.0
 
 - Android e Windows: importar vários comentários e dicionários MyBible de uma vez, até misturados com Bíblias.

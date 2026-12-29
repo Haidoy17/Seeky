@@ -1,5 +1,13 @@
 # Registo de alterações
 
+## 5.98.0 — 2026-12-29 (Android; Windows com a mesma versão)
+
+- **Digitalizador em vidro líquido.** Barras, botões, efeitos e painel de exportar em vidro, com a cor do tema.
+- **As imagens não passam da borda.** Cantos arredondados na própria imagem; o número e o efeito de cada página passam para
+  baixo dela em vez de saírem da moldura; o espaço que sobra enche-se com a página desfocada.
+- **Recorte automático 1 % mais justo**, para não ficar uma lasca do fundo na borda da folha.
+- **Exportar** com escolhas em cápsula de vidro e Guardar e partilhar em destaque; a fila de efeitos mostra o escolhido.
+
 ## 5.97.0 — 2026-12-29 (Android e Windows)
 
 - **Vários comentários e dicionários MyBible de uma vez.** Podem ser escolhidos juntos e até misturados com Bíblias; cada
