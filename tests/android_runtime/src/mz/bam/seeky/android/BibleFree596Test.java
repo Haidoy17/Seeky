@@ -68,10 +68,10 @@ public class BibleFree596Test {
         Intent data = new Intent(); data.setClipData(clip);
         a.onActivityResult(ToolsActivity.BIBLES, android.app.Activity.RESULT_OK, data);
         Set<String> titles = new TreeSet<>();
-        for (int i = 0; i < 100 && titles.size() < 2; i++) {
+        for (int i = 0; i < 100 && titles.size() < 3; i++) {
             Thread.sleep(50); shadowOf(Looper.getMainLooper()).idle(); titles.clear();
             try (TaskStore db = new TaskStore(a); android.database.Cursor c = db.getReadableDatabase().rawQuery("SELECT title FROM jobs", null)) { while (c.moveToNext()) titles.add(c.getString(0)); }
         }
-        assertEquals(new TreeSet<>(Arrays.asList("Importar Bíblia · A21", "Importar Bíblia · ARM67")), titles);
+        assertEquals(new TreeSet<>(Arrays.asList("Importar Bíblia · A21", "Importar Bíblia · ARM67", "Importar comentário · A21")), titles);
     }
 }

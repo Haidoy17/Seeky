@@ -467,6 +467,7 @@ public final class BibleReaderActivity extends Activity {
         }
         form.addView(s.scroller(dots), s.gap(6));
         LinearLayout acts = s.row();
+        s.addChip(acts, s.chip("course", "Estudar", false, () -> { if (dialog[0] != null) dialog[0].dismiss(); BibleDictionaries.study(this, book, chapter, verse, text); }));
         s.addChip(acts, s.chip("copy", "Copiar", false, () -> { ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText(title, title + " — " + text)); PlusUi.toast(this, "Versículo copiado."); if (dialog[0] != null) dialog[0].dismiss(); }));
         s.addChip(acts, s.chip("share", "Partilhar", false, () -> { ShareTools.text(this, "«" + text + "» " + title + (version.isEmpty() ? "" : " (" + shortName(version) + ")")); if (dialog[0] != null) dialog[0].dismiss(); }));
         s.addChip(acts, s.chip("note", "Anotar", false, () -> { if (dialog[0] != null) dialog[0].dismiss(); NotepadActivity.withPassage(this, title, text, version); }));

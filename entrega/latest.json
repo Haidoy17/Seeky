@@ -1,8 +1,8 @@
 {
-  "versionCode": 5012300,
-  "versionName": "5.96.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.96.0.apk",
-  "sha256": "38abfcc1ce8e25bc8d738d88c86d0b0e0941d8641bc969bb0fd48b4eb6007253",
-  "bytes": 14177628,
-  "notes": "Bíblias livres em português num toque e importação de várias Bíblias de uma vez."
+  "versionCode": 5012400,
+  "versionName": "5.97.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.97.0.apk",
+  "sha256": "08c8a4e214003854c6608cb8bdd1b9739dd83191df719277473b41a818cda8b9",
+  "bytes": 14186070,
+  "notes": "Vários comentários e dicionários MyBible de uma vez, dicionários bíblicos sem internet e Estudar num versículo. Ao importar várias Bíblias, todas começam sozinhas."
 }

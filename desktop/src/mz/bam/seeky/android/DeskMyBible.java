@@ -125,7 +125,7 @@ final class DeskMyBible {
         try (Connection db = open(file)) {
             if (table(db, "info")) try (Statement s = db.createStatement(); ResultSet r = s.executeQuery("SELECT value FROM info WHERE name='description'")) { if (r.next() && r.getString(1) != null) return clean(r.getString(1)); }
         } catch (Exception ignored) {}
-        return file.getName().replaceFirst("(?i)(\\.commentaries)?\\.sqlite3?$", "");
+        return file.getName().replaceFirst("(?i)(\\.(commentaries|dictionary))?\\.sqlite3?$", "");
     }
     /** Commentary HTML as readable text: paragraphs and line breaks kept, tags removed. */
     static String commentText(String html) throws IOException {
