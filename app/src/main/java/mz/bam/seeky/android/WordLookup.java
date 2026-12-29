@@ -34,6 +34,7 @@ final class WordLookup {
         String word = clean(selected);
         if (word.isEmpty()) { PlusUi.toast(a, "Seleccione uma palavra."); return; }
         UiPanel p = new UiPanel(a, word, AppLanguage.text(a, "Dicionário e tradução"), "translate");
+        if (!BibleDictionaries.all(a).isEmpty()) p.action("dictionary", "Dicionários bíblicos", "Os que importou do MyBible (sem internet)", false, () -> BibleDictionaries.lookup(a, word));
         p.action("dictionary", "Definição", "Dicionários instalados no telefone (funcionam sem internet)", false, () -> process(a, word));
         p.action("translate", "Traduzir", "Google Tradutor ou outro tradutor instalado", false, () -> translate(a, word));
         p.action("globe", "Wikcionário", "Definição, origem e pronúncia (precisa de internet)", false, () -> wiktionary(a, word));

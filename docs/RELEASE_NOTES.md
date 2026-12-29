@@ -1,3 +1,9 @@
+## Seeky 5.97.0
+
+- Android e Windows: importar vários comentários e dicionários MyBible de uma vez, até misturados com Bíblias.
+- Android e Windows: dicionários bíblicos sem internet e "Estudar" num versículo.
+- Android: ao importar vários ficheiros, todos começam sozinhos (antes só o primeiro começava).
+
 ## Seeky 5.96.0
 
 - Android e Windows: Bíblias livres em português, prontas a descarregar num toque e a ler sem internet.

@@ -38,7 +38,7 @@ final class DeskBible {
         if (!list.isEmpty()) top.getChildren().add(versions);
         if (!list.isEmpty()) top.getChildren().add(extrasMenu(bible));
         if (!list.isEmpty()) top.getChildren().add(DeskUi.button("Descarregar", false, this::free));
-        top.getChildren().add(DeskUi.button("Importar Bíblias", false, this::importBible));
+        top.getChildren().add(DeskUi.button("Importar", false, this::importBible));
         if (!list.isEmpty()) top.getChildren().add(DeskUi.iconButton("trash", "Remover esta Bíblia", () -> remove(bible)));
         page.getChildren().add(top);
         if (bible == 0) {
@@ -198,7 +198,8 @@ final class DeskBible {
         MenuItem card = new MenuItem("Guardar para decorar"); card.setOnAction(e -> { d.study.addCard(ref, text); d.status(ref + " guardado para decorar."); });
         MenuItem note = new MenuItem("Criar nota com este versículo"); note.setOnAction(e -> d.notes.newWith(ref, "> " + ref + "\n> " + text + "\n\n"));
         MenuItem listen = new MenuItem("Ouvir"); listen.setOnAction(e -> DeskSpeech.say(d, ref + ". " + text));
-        return new ContextMenu(copy, card, note, listen);
+        MenuItem study = new MenuItem("Estudar este versículo"); study.setOnAction(e -> { try { DeskDictionary.dialog(ref, DeskDictionary.study(d.store, book, chapter, verse, text)).show(); } catch (SQLException x) { d.status(x.getMessage()); } });
+        return new ContextMenu(study, new SeparatorMenuItem(), copy, card, note, listen);
     }
     static void copy(String s) { ClipboardContent c = new ClipboardContent(); c.putString(s); Clipboard.getSystemClipboard().setContent(c); }
 
@@ -216,6 +217,8 @@ final class DeskBible {
             return;
         }
         String needle = q.trim();
+        // 5.97: uma palavra que está nos dicionários mostra logo a definição
+        try { List<BibleWords.Entry> defined = DeskDictionary.find(d.store, needle, false); if (!defined.isEmpty()) { VBox top = new VBox(8, DeskUi.heading("No dicionário")); for (BibleWords.Entry e : defined.subList(0, Math.min(4, defined.size()))) top.getChildren().add(DeskDictionary.card(e)); out.getChildren().add(top); } } catch (SQLException ignored) {}
         // 5.60: a remembered phrase (other translations, any order) finds its verse first.
         if (BibleFinder.looksLikeWords(needle)) d.run(null, () -> DeskFindPassage.local(d, needle, 3), hits -> {
             if (hits.isEmpty()) return; VBox top = new VBox(8, DeskUi.heading(BibleFinder.confident(hits) ? "Passagem encontrada" : "Passagens parecidas"));
@@ -235,12 +238,12 @@ final class DeskBible {
 
     /** Uma ou várias Bíblias de uma vez. Com uma só pergunta-se o nome; com várias o nome vem do ficheiro. */
     void importBible() {
-        FileChooser fc = new FileChooser(); fc.setTitle("Importar Bíblias (Ctrl ou Shift escolhe várias)");
+        FileChooser fc = new FileChooser(); fc.setTitle("Importar Bíblias, comentários e dicionários (Ctrl ou Shift escolhe vários)");
         fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Bíblias", "*.SQLite3", "*.sqlite3", "*.sqlite", "*.db", "*.usx", "*.xml", "*.usfm", "*.sfm", "*.txt", "*.csv", "*.tsv", "*.epub", "*.zip"), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
         List<File> files = fc.showOpenMultipleDialog(d.stage); if (files == null || files.isEmpty()) return;
-        if (files.size() > 1) {
+        if (files.size() > 1 || !BibleWords.kind(files.get(0).getName()).isEmpty()) {
             List<File> chosen = new ArrayList<>(files);
-            d.run("A importar " + chosen.size() + " ficheiros…", () -> importAll(d.store, chosen, n -> d.status("A importar " + n + "…")), report -> { d.open("bible"); DeskUi.info("Importação terminada", report); });
+            d.run("A importar " + chosen.size() + (chosen.size() == 1 ? " ficheiro…" : " ficheiros…"), () -> importAll(d.store, chosen, n -> d.status("A importar " + n + "…")), report -> { d.open("bible"); DeskUi.info("Importação terminada", report); });
             return;
         }
         File f = files.get(0);
@@ -252,16 +255,32 @@ final class DeskBible {
             DeskUi.info("Bíblia importada", title + ": " + n + " versículos · " + heads + " títulos · " + (jesus > 0 ? jesus + " versículos com palavras de Jesus" : "esta tradução não marca as palavras de Jesus") + "."); });
     }
     /** Cada ficheiro é importado por inteiro ou não entra; um que falhe não pára os outros. Devolve o resumo. */
-    static String importAll(DeskStore store, List<File> files, java.util.function.Consumer<String> progress) {
-        int done = 0, skipped = 0; StringBuilder failed = new StringBuilder();
+    static String importAll(DeskStore store, List<File> files, java.util.function.Consumer<String> progress) { return importAll(store, files, false, progress); }
+    /** Os comentários e dicionários reconhecem-se pelo nome; com modules, todos os ficheiros são tratados como tal, pelo conteúdo. */
+    static String importAll(DeskStore store, List<File> files, boolean modules, java.util.function.Consumer<String> progress) {
+        int done = 0, skipped = 0, comments = 0, dictionaries = 0; String inUse = store.get("commentary", "0"); boolean keep = false;
+        try { keep = store.count("SELECT COUNT(*) FROM commentaries WHERE id=?", parse(inUse)) > 0; } catch (SQLException ignored) {} StringBuilder failed = new StringBuilder();
         for (File f : files) {
+            if (modules || !BibleWords.kind(f.getName()).isEmpty()) {
+                progress.accept(BibleWords.title(f.getName()));
+                try {
+                    if (DeskDictionary.kind(f).equals(BibleWords.DICTIONARY)) { DeskDictionary.load(store, f, () -> false); dictionaries++; }
+                    else { long id = commentsInto(store, f, () -> false)[0]; comments++; if (!keep) { inUse = id + ""; keep = true; } }
+                } catch (Exception e) { failed.append("\n• ").append(f.getName()).append(": ").append(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
+                continue;
+            }
             String title = BibleFree.title(f.getName());
             if (title.isEmpty()) { skipped++; continue; }
             progress.accept(title);
             try { importFile(store, f, title, () -> false); done++; }
             catch (Exception e) { failed.append("\n• ").append(f.getName()).append(": ").append(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()); }
         }
-        return done + (done == 1 ? " Bíblia importada." : " Bíblias importadas.") + (skipped == 0 ? "" : "\n" + skipped + " ficheiro(s) sem texto bíblico ignorado(s) (comentários, dicionários ou índices).") + (failed.length() == 0 ? "" : "\n\nNão foi possível importar:" + failed);
+        if (comments > 0) try { if (store.count("SELECT COUNT(*) FROM commentaries WHERE id=?", parse(inUse)) > 0) store.put("commentary", inUse); } catch (SQLException ignored) {}
+        List<String> lines = new ArrayList<>();
+        if (done > 0 || comments + dictionaries == 0) lines.add(done + (done == 1 ? " Bíblia importada." : " Bíblias importadas."));
+        if (comments > 0) lines.add(comments + (comments == 1 ? " comentário importado." : " comentários importados."));
+        if (dictionaries > 0) lines.add(dictionaries + (dictionaries == 1 ? " dicionário importado." : " dicionários importados."));
+        return String.join("\n", lines) + (skipped == 0 ? "" : "\n" + skipped + " ficheiro(s) não reconhecido(s) ignorado(s) (planos, títulos ou índices).") + (failed.length() == 0 ? "" : "\n\nNão foi possível importar:" + failed);
     }
 
     // ---- 5.96: Bíblias livres em português, num clique ----
@@ -366,6 +385,8 @@ final class DeskBible {
                 DeskMyBible.comments(f, (b, c, v, c2, v2, t) -> { p.setLong(1, id); p.setString(2, b); p.setInt(3, c); p.setInt(4, v); p.setInt(5, c2); p.setInt(6, v2); p.setString(7, t); p.addBatch(); if (++n[0] % 2000 == 0) p.executeBatch(); }, stop);
                 p.executeBatch();
             }
+            // 5.97: o mesmo comentário outra vez substitui a cópia anterior
+            for (Object[] old : store.rows("SELECT id FROM commentaries WHERE title=(SELECT title FROM commentaries WHERE id=?) AND id<>? AND (SELECT COUNT(*) FROM comments WHERE commentary=commentaries.id)=?", id, id, n[0])) { store.update("DELETE FROM comments WHERE commentary=?", old[0]); store.update("DELETE FROM commentaries WHERE id=?", old[0]); }
             store.db.commit(); store.put("commentary", id + "");
             return new long[]{id, n[0]};
         } catch (Exception e) { store.db.rollback(); throw e; }
@@ -383,11 +404,13 @@ final class DeskBible {
             return n;
         }, n -> { d.store.put("show_titles", "1"); d.open("bible"); DeskUi.info("Títulos carregados", n + " títulos de secção nesta Bíblia."); });
     }
+    /** 5.97: vários comentários e dicionários de uma vez, reconhecidos pelo conteúdo. */
     void loadComments() {
-        FileChooser fc = new FileChooser(); fc.setTitle("Carregar comentários (MyBible)");
-        fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Comentários MyBible", "*.commentaries.SQLite3", "*.SQLite3", "*.sqlite3"), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
-        File f = fc.showOpenDialog(d.stage); if (f == null) return;
-        d.run("A carregar comentários…", () -> commentsInto(d.store, f, () -> false), r -> { d.store.put("show_comments", "1"); d.open("bible"); DeskUi.info("Comentários carregados", r[1] + " comentários. Toque no sinal ✎ junto a um versículo para os ler."); });
+        FileChooser fc = new FileChooser(); fc.setTitle("Importar comentários e dicionários (Ctrl ou Shift escolhe vários)");
+        fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Módulos MyBible", "*.SQLite3", "*.sqlite3", "*.sqlite"), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
+        List<File> files = fc.showOpenMultipleDialog(d.stage); if (files == null || files.isEmpty()) return;
+        List<File> chosen = new ArrayList<>(files);
+        d.run("A importar…", () -> importAll(d.store, chosen, true, n -> d.status("A importar " + n + "…")), report -> { d.store.put("show_comments", "1"); d.open("bible"); DeskUi.info("Importação terminada", report + "\n\nToque num versículo e escolha Estudar este versículo."); });
     }
     long commentary() { try { long c = Long.parseLong(d.store.get("commentary", "0")); if (c > 0 && d.store.count("SELECT COUNT(*) FROM commentaries WHERE id=?", c) > 0) return c; List<Object[]> r = d.store.rows("SELECT id FROM commentaries ORDER BY created DESC LIMIT 1"); return r.isEmpty() ? 0 : ((Number) r.get(0)[0]).longValue(); } catch (Exception e) { return 0; } }
     /** Comments of the chosen commentary that touch this chapter: {verse, verse_to (or 999), text, chapter, chapter_to}. */
@@ -400,18 +423,25 @@ final class DeskBible {
         return chapter == c1 ? verse == Math.max(1, v1) : verse == 1;
     }
     MenuButton extrasMenu(long bible) {
-        MenuButton m = new MenuButton("Títulos e comentários");
+        MenuButton m = new MenuButton("Estudo");
         CheckMenuItem titles = new CheckMenuItem("Mostrar títulos de secção"); titles.setSelected(!"0".equals(d.store.get("show_titles", "1")));
         titles.setOnAction(e -> { d.store.put("show_titles", titles.isSelected() ? "1" : "0"); d.open("bible"); });
         CheckMenuItem comments = new CheckMenuItem("Mostrar comentários"); comments.setSelected(!"0".equals(d.store.get("show_comments", "1")));
         comments.setOnAction(e -> { d.store.put("show_comments", comments.isSelected() ? "1" : "0"); d.open("bible"); });
         MenuItem loadT = new MenuItem("Carregar títulos (MyBible)…"); loadT.setOnAction(e -> loadTitles(bible));
-        MenuItem loadC = new MenuItem("Carregar comentários (MyBible)…"); loadC.setOnAction(e -> loadComments());
+        MenuItem loadC = new MenuItem("Importar comentários e dicionários…"); loadC.setOnAction(e -> loadComments());
         CheckMenuItem jesus = new CheckMenuItem("Palavras de Jesus em cor"); jesus.setSelected(!"0".equals(d.store.get("show_jesus", "1")));
         jesus.setOnAction(e -> { d.store.put("show_jesus", jesus.isSelected() ? "1" : "0"); d.open("bible"); });
         Menu colour = new Menu("Cor das palavras de Jesus"); ToggleGroup cg = new ToggleGroup(); int chosenColour = parse(d.store.get("jesus_color", "0"));
         for (int i = 0; i < JESUS.length; i++) { final int k = i; RadioMenuItem r = new RadioMenuItem(JESUS_NAMES[i]); r.setToggleGroup(cg); r.setSelected(i == chosenColour); Region dot = new Region(); dot.setPrefSize(12, 12); dot.setStyle("-fx-background-color: " + JESUS[i] + "; -fx-background-radius: 6;"); r.setGraphic(dot); r.setOnAction(e -> { d.store.put("jesus_color", k + ""); d.open("bible"); }); colour.getItems().add(r); }
         m.getItems().addAll(titles, comments, jesus, colour, new SeparatorMenuItem(), loadT, loadC);
+        List<Object[]> dictionaries = DeskDictionary.all(d.store);
+        if (!dictionaries.isEmpty()) {
+            MenuItem look = new MenuItem("Procurar no dicionário…"); look.setOnAction(e -> DeskDictionary.ask(d));
+            Menu drop = new Menu("Remover dicionário");
+            for (Object[] r : dictionaries) { MenuItem i = new MenuItem(r[1] + " (" + r[2] + " entradas)"); i.setMnemonicParsing(false); i.setOnAction(e -> { if (DeskUi.confirm("Remover este dicionário?", "O ficheiro original fica onde estava.")) d.run("A remover…", () -> { DeskDictionary.delete(d.store, ((Number) r[0]).longValue()); return null; }, v -> d.open("bible")); }); drop.getItems().add(i); }
+            m.getItems().addAll(new SeparatorMenuItem(), look, drop);
+        }
         try {
             List<Object[]> all = d.store.rows("SELECT id,title FROM commentaries ORDER BY created"); long chosen = commentary();
             if (all.size() > 1) { m.getItems().add(new SeparatorMenuItem()); ToggleGroup g = new ToggleGroup(); for (Object[] r : all) { RadioMenuItem i = new RadioMenuItem("Comentário: " + r[1]); i.setToggleGroup(g); i.setSelected(((Number) r[0]).longValue() == chosen); i.setOnAction(e -> { d.store.put("commentary", r[0] + ""); d.open("bible"); }); m.getItems().add(i); } }

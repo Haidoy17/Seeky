@@ -33,6 +33,15 @@ final class DeskSelfTest {
         }
         return bible;
     }
+    /** 5.97: a small ".dictionary" module. */
+    static File dictionary(File dir) throws Exception {
+        File file = new File(dir, "Exemplo.dictionary.SQLite3"); file.delete();
+        try (java.sql.Connection db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + file.getPath()); java.sql.Statement q = db.createStatement()) {
+            q.execute("CREATE TABLE info(name TEXT,value TEXT)"); q.execute("INSERT INTO info VALUES('description','Dicionário de exemplo')"); q.execute("CREATE TABLE dictionary(topic TEXT,definition TEXT)");
+            q.execute("INSERT INTO dictionary VALUES('Criação','<p><b>Criação</b></p><p>Obra de Deus &amp; início.</p>'),('Céu','O firmamento.'),('Coração','O interior da pessoa.'),('G0026','agápe, amor'),('Vazio','')");
+        }
+        return file;
+    }
     /** An MP3 with an ID3v2.3 tag (no sound: enough for the library and the tests). */
     static File mp3(File dir, String name, String title, String artist, String album, String year, String genre, String track) throws IOException {
         ByteArrayOutputStream frames = new ByteArrayOutputStream();
@@ -214,7 +223,7 @@ final class DeskSelfTest {
                 check(s.passage(s.bible(), BibleReferences.lookup("João 3:16")).contains("amou o mundo"), "ler passagem");
                 // 5.96: várias de uma vez (uma falha não pára as outras) e as Bíblias livres
                 { long keep = s.bible(); long before = s.count("SELECT COUNT(*) FROM bibles");
-                  File um = new File(home, "A21.csv"), dois = new File(home, "ACF_07.csv"), mau = new File(home, "Vazia.csv"), com = new File(home, "A21.commentaries.SQLite3");
+                  File um = new File(home, "A21.csv"), dois = new File(home, "ACF_07.csv"), mau = new File(home, "Vazia.csv"), com = new File(home, "A21.plan.SQLite3");
                   for (File f : new File[]{um, dois}) Files.copy(bible.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
                   Files.write(mau.toPath(), "nada\n".getBytes(StandardCharsets.UTF_8)); Files.write(com.toPath(), new byte[]{1});
                   String report = DeskBible.importAll(s, java.util.Arrays.asList(um, com, mau, dois), x -> {});
@@ -234,6 +243,17 @@ final class DeskSelfTest {
                 check(verses == 10 && s.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord>=0", mb) == 4 && s.count("SELECT COUNT(*) FROM comments") == 3
                     && s.rows("SELECT text FROM comments WHERE chapter=1 AND verse=1").get(0)[0].toString().equals("No princípio: o início de tudo o que existe.\nDeus é o Criador.")
                     && s.rows("SELECT text FROM titles WHERE book='Génesis' AND verse=26").get(0)[0].equals("A criação do ser humano"), "Bíblia MyBible com títulos e comentários");
+                // 5.97: comentários e dicionários, vários de uma vez, pelo nome ou pelo conteúdo
+                { File dic = dictionary(home), plain = new File(home, "sem-tipo.SQLite3"), strange = new File(home, "Mau.dictionary.SQLite3"); Files.write(strange.toPath(), "nada".getBytes(StandardCharsets.UTF_8));
+                  Files.copy(dic.toPath(), plain.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                  long inUse = Long.parseLong(s.get("commentary", "0"));
+                  String report = DeskBible.importAll(s, java.util.Arrays.asList(new File(home, "Exemplo.commentaries.SQLite3"), dic, strange), x -> {});
+                  check(report.startsWith("1 comentário importado.\n1 dicionário importado.") && report.contains("Mau.dictionary.SQLite3") && s.count("SELECT COUNT(*) FROM dictionaries") == 1 && s.count("SELECT COUNT(*) FROM entries") == 4, "importar comentários e dicionários de uma vez");
+                  check(s.count("SELECT COUNT(*) FROM commentaries") == 1 && s.count("SELECT COUNT(*) FROM comments") == 3 && s.count("SELECT COUNT(*) FROM commentaries WHERE id=?", Long.parseLong(s.get("commentary", "0"))) == 1 && inUse > 0, "o mesmo comentário não fica repetido");
+                  DeskBible.importAll(s, java.util.Arrays.asList(plain), true, x -> {}); check(s.count("SELECT COUNT(*) FROM dictionaries") == 1 && s.count("SELECT COUNT(*) FROM entries") == 4, "dicionário reconhecido pelo conteúdo");
+                  check(DeskDictionary.find(s, "CRIACAO", false).get(0).text.equals("Criação\nObra de Deus & início.") && DeskDictionary.find(s, "corações", false).size() == 1 && DeskDictionary.find(s, "g26", false).size() == 1 && DeskDictionary.find(s, "cor", true).size() == 1 && DeskDictionary.find(s, "cor", false).isEmpty(), "procurar no dicionário");
+                  check(DeskDictionary.comments(s, "Génesis", 1, 2).size() == 1 && DeskDictionary.comments(s, "Génesis", 1, 3).size() == 1 && DeskDictionary.comments(s, "Génesis", 1, 4).isEmpty(), "comentários de um versículo");
+                  File mistake = new File(home, "Exemplo.SQLite3"); String wrong = DeskBible.importAll(s, java.util.Arrays.asList(mistake), true, x -> {}); check(wrong.contains("é uma Bíblia"), "Bíblia no lugar dos comentários é explicada"); }
                 // 5.67: palavras de Jesus (MyBible <J>, USX wj) guardadas com o sítio no versículo; o texto fica limpo.
                 { String j = s.count("SELECT COUNT(*) FROM titles WHERE bible=? AND ord=-1 AND book='João' AND chapter=3 AND verse=16", mb) == 1 ? s.rows("SELECT text FROM titles WHERE bible=? AND ord=-1", mb).get(0)[0] + "" : "";
                   String v = s.rows("SELECT text FROM verses WHERE bible=? AND book='João' AND verse=16", mb).get(0)[0] + "";

@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.97.0 — 2026-12-29 (Android e Windows)
+
+- **Vários comentários e dicionários MyBible de uma vez.** Podem ser escolhidos juntos e até misturados com Bíblias; cada
+  ficheiro vai para o seu lugar pelo nome ou, no ecrã dos comentários e dicionários, pelo conteúdo. Um ficheiro com erro
+  não pára os outros, e importar outra vez o mesmo módulo substitui a cópia anterior.
+- **Dicionários bíblicos (novo).** Procura sem internet em todos os dicionários importados, sem ligar a acentos nem ao
+  plural, e pelos números de Strong (G26, H430).
+- **Estudar um versículo.** Junta o que todos os comentários dizem dele e as palavras que estão nos dicionários.
+- **Correcção (Android).** Ao importar vários ficheiros de uma vez, só o primeiro começava; os outros ficavam em pausa nas
+  Tarefas até serem retomados à mão.
+
 ## 5.96.0 — 2026-12-29 (Android e Windows)
 
 - **Bíblias livres em português num toque.** Bíblia Livre, Biblica® Open Nova Bíblia Viva 2007, Bíblia Portuguesa Mundial e
