@@ -43,14 +43,14 @@ final class DeskCorners {
     }
     /** Recorta a janela com este título (tem de ser única); {@code radius} em pontos da janela. Diz se conseguiu. */
     static boolean round(Stage stage, double radius) {
-        if (!DeskSecret.windows() || !stage.isShowing()) return false;
+        System.out.println("D round showing=" + stage.isShowing() + " " + stage.getTitle()); if (!DeskSecret.windows() || !stage.isShowing()) return false;
         try {
-            long w = window(stage.getTitle()); if (w == 0) return false; Object[] m = memory(16); if ((Integer) call("user32.dll", "GetWindowRect", "ill", w, m[0]) == 0) return false;
+            long w = window(stage.getTitle()); System.out.println("D hwnd " + w + " flash " + window("Seeky Flash")); if (w == 0) return false; Object[] m = memory(16); if ((Integer) call("user32.dll", "GetWindowRect", "ill", w, m[0]) == 0) return false;
             java.nio.ByteBuffer r = (java.nio.ByteBuffer) m[1]; int wide = r.getInt(8) - r.getInt(0), high = r.getInt(12) - r.getInt(4), arc = (int) Math.round(2 * radius * wide / stage.getWidth()); java.lang.ref.Reference.reachabilityFence(m[2]);
-            long shape = (Long) call("gdi32.dll", "CreateRoundRectRgn", "liiiiii", 0, 0, wide + 1, high + 1, arc, arc); if (shape == 0) return false;
+            long shape = (Long) call("gdi32.dll", "CreateRoundRectRgn", "liiiiii", 0, 0, wide + 1, high + 1, arc, arc); System.out.println("D rect " + r.getInt(0) + "," + r.getInt(4) + " " + wide + "x" + high + " arc " + arc + " shape " + shape); if (shape == 0) return false;
             if ((Integer) call("user32.dll", "SetWindowRgn", "illi", w, shape, 1) != 0) return true; // a forma passa a ser do Windows
             call("gdi32.dll", "DeleteObject", "il", shape); return false;
-        } catch (Throwable e) { return false; }
+        } catch (Throwable e) { e.printStackTrace(System.out); return false; }
     }
     /** Cantos redondos sempre que a janela abrir ou mudar para um ecrã com outra escala. */
     static void keep(Stage stage, Region root, double radius) {
@@ -63,7 +63,7 @@ final class DeskCorners {
         javafx.stage.Window p = d.flash.panel; double s = p.getOutputScaleX();
         java.awt.image.BufferedImage shot = javafx.embed.swing.SwingFXUtils.fromFXImage(new javafx.scene.robot.Robot().getScreenCapture(null, p.getX(), p.getY(), p.getWidth(), p.getHeight(), false), null);
         javax.imageio.ImageIO.write(shot, "png", new java.io.File(to)); int n = 0, w = shot.getWidth(), h = shot.getHeight();
-        for (int[] c : new int[][]{{1, 1}, {w - 2, 1}, {1, h - 2}, {w - 2, h - 2}}) if ((shot.getRGB(c[0], c[1]) & 0xffffff) == 0xff0000) n++;
+        for (int y : new int[]{1, 3, h / 2, h - 2}) { StringBuilder b = new StringBuilder("D y" + y); for (int x : new int[]{1, 3, 8, 30, w / 2, w - 2}) b.append(" " + Integer.toHexString(shot.getRGB(x, y))); System.out.println(b); } System.out.println("D " + w + "x" + h + " painel " + p.getX() + "," + p.getY() + " " + p.getWidth() + " again " + round((Stage) p, 22) + " css " + p.getScene().getRoot().getStyleClass()); for (int[] c : new int[][]{{1, 1}, {w - 2, 1}, {1, h - 2}, {w - 2, h - 2}}) if ((shot.getRGB(c[0], c[1]) & 0xffffff) == 0xff0000) n++;
         boolean inside = (shot.getRGB(w / 2, 3) & 0xffffff) != 0xff0000; System.out.println((n == 4 && inside ? "PASS " : "FAIL ") + "painel do Flash com os 4 cantos redondos no ecrã (" + n + ", escala " + s + ")"); return n == 4 && inside;
     }
 }
