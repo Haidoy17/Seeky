@@ -1,10 +1,10 @@
 {
-  "versionCode": 5015000,
-  "versionName": "5.105.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.105.0-app.zip",
-  "sha256": "54b88133ce80784fc98ea82011291fd97604e7dd98ba6bb505c9375ed89247c4",
-  "bytes": 9739445,
+  "versionCode": 5016000,
+  "versionName": "5.106.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.106.0-app.zip",
+  "sha256": "4270265be72c24c4bee7d85d206be6d18ef57effd3aec7f26ab7a7ca0564316e",
+  "bytes": 9776053,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Ao rolar, o conteúdo desfaz-se como fumo nas pontas em toda a aplicação, sem cortes a direito. Vidro líquido nos botões, cartões, campos e janelas que ainda eram lisos. «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky»."
+  "notes": "As marcações dos livros (destaques, sublinhados e notas) e os versículos coloridos na Bíblia passam agora entre o telemóvel e o computador, na mesma rede Wi-Fi. No Windows já pode colorir versículos. As músicas mais ouvidas deixam de ser contadas a mais."
 }
