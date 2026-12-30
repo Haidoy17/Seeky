@@ -52,10 +52,18 @@ final class DeskCorners {
             call("gdi32.dll", "DeleteObject", "il", shape); return false;
         } catch (Throwable e) { e.printStackTrace(System.out); return false; }
     }
-    /** Cantos redondos sempre que a janela abrir ou mudar para um ecrã com outra escala. */
+    /**
+     * Cantos redondos sempre que a janela abrir ou mudar para um ecrã com outra escala. No próprio instante em que abre, o
+     * Windows ainda não a conhece pelo título: corta-se logo a seguir, com mais umas tentativas se for preciso.
+     */
     static void keep(Stage stage, Region root, double radius) {
-        Runnable cut = () -> { boolean done = round(stage, radius); root.getStyleClass().remove("rounded"); if (done) root.getStyleClass().add("rounded"); };
-        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_SHOWN, e -> cut.run()); stage.outputScaleXProperty().addListener(o -> { if (stage.isShowing()) javafx.application.Platform.runLater(cut); });
+        stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_SHOWN, e -> cut(stage, root, radius, 12)); stage.outputScaleXProperty().addListener(o -> { if (stage.isShowing()) cut(stage, root, radius, 3); });
+    }
+    private static void cut(Stage stage, Region root, double radius, int tries) {
+        javafx.application.Platform.runLater(() -> {
+            if (!stage.isShowing() || !DeskSecret.windows()) return; boolean done = round(stage, radius); root.getStyleClass().remove("rounded"); if (done) { root.getStyleClass().add("rounded"); return; }
+            if (tries > 1) { javafx.animation.PauseTransition again = new javafx.animation.PauseTransition(javafx.util.Duration.millis(40)); again.setOnFinished(e -> cut(stage, root, radius, tries - 1)); again.play(); }
+        });
     }
 
     /** "--corner-test=imagem.png": abre o painel do Flash sobre um fundo vermelho e confirma no ecrã verdadeiro que os cantos deixam ver o fundo. */
@@ -63,7 +71,7 @@ final class DeskCorners {
         javafx.stage.Window p = d.flash.panel; double s = p.getOutputScaleX();
         java.awt.image.BufferedImage shot = javafx.embed.swing.SwingFXUtils.fromFXImage(new javafx.scene.robot.Robot().getScreenCapture(null, p.getX(), p.getY(), p.getWidth(), p.getHeight(), false), null);
         javax.imageio.ImageIO.write(shot, "png", new java.io.File(to)); int n = 0, w = shot.getWidth(), h = shot.getHeight();
-        for (int y : new int[]{1, 3, h / 2, h - 2}) { StringBuilder b = new StringBuilder("D y" + y); for (int x : new int[]{1, 3, 8, 30, w / 2, w - 2}) b.append(" " + Integer.toHexString(shot.getRGB(x, y))); System.out.println(b); } System.out.println("D " + w + "x" + h + " painel " + p.getX() + "," + p.getY() + " " + p.getWidth() + " again " + round((Stage) p, 22) + " css " + p.getScene().getRoot().getStyleClass()); for (int[] c : new int[][]{{1, 1}, {w - 2, 1}, {1, h - 2}, {w - 2, h - 2}}) if ((shot.getRGB(c[0], c[1]) & 0xffffff) == 0xff0000) n++;
+        for (int y : new int[]{1, 3, h / 2, h - 2}) { StringBuilder b = new StringBuilder("D y" + y); for (int x : new int[]{1, 3, 8, 30, w / 2, w - 2}) b.append(" " + Integer.toHexString(shot.getRGB(x, y))); System.out.println(b); } System.out.println("D " + w + "x" + h + " painel " + p.getX() + "," + p.getY() + " " + p.getWidth() + " css " + p.getScene().getRoot().getStyleClass()); for (int[] c : new int[][]{{1, 1}, {w - 2, 1}, {1, h - 2}, {w - 2, h - 2}}) if ((shot.getRGB(c[0], c[1]) & 0xffffff) == 0xff0000) n++;
         boolean inside = (shot.getRGB(w / 2, 3) & 0xffffff) != 0xff0000; System.out.println((n == 4 && inside ? "PASS " : "FAIL ") + "painel do Flash com os 4 cantos redondos no ecrã (" + n + ", escala " + s + ")"); return n == 4 && inside;
     }
 }
