@@ -1,0 +1,19 @@
+name: Cantos
+on: { push: { branches: ['claude/teste-cantos'] } }
+permissions: { contents: read }
+jobs:
+  cantos:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          $setup = Get-ChildItem entrega/windows/Seeky-Setup-*-x64.exe | Select-Object -Last 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $rt = "$env:LOCALAPPDATA\Programs\Seeky\runtime"; $app = "$env:RUNNER_TEMP\app"; $z = Get-ChildItem entrega/windows/Seeky-Desktop-*-app.zip | Sort-Object Name | Select-Object -Last 1; Write-Host $z.Name
+          Expand-Archive $z.FullName -DestinationPath $app -Force
+          $src = 'DeskCorners','DeskFlash','DeskMain' | ForEach-Object { "desktop/src/mz/bam/seeky/android/$_.java" }
+          & "$env:JAVA_HOME_21_X64\bin\javac.exe" --system $rt -encoding UTF-8 -nowarn --add-modules javafx.controls,javafx.web,javafx.media,javafx.swing -cp "$app\*" -d "$env:RUNNER_TEMP\patch" $src
+          & "$rt\bin\java.exe" '-Dfile.encoding=UTF-8' '--add-modules' 'javafx.controls,javafx.web,javafx.media,javafx.swing' '-cp' "$env:RUNNER_TEMP\patch;$app\*" 'mz.bam.seeky.android.DeskLauncher' "--corner-test=$env:RUNNER_TEMP\a.png" 2>&1 | Write-Host
+          exit $LASTEXITCODE
