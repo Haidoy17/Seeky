@@ -2,8 +2,8 @@
   "versionCode": 5013100,
   "versionName": "5.103.1",
   "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.103.1-app.zip",
-  "sha256": "93f2a8305d809855c6a173d7a2de011b0a3415434c86d216a86d2b5ba29fae37",
-  "bytes": 9736969,
+  "sha256": "d3c83e6e3b74fea88e328a9fec749458ba9c721fd309f02266cca3b84c28edc5",
+  "bytes": 9737180,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
   "notes": "Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações."
