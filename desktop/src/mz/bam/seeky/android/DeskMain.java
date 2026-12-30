@@ -126,7 +126,7 @@ public final class DeskMain extends Application {
     }
     /** Leaves for good: stops sound, timers and the Flash, closes the data. */
     void quit() {
-        try { sync.stop(); focus.stop(); DeskSpeech.stop(); if (DeskEdge.instance != null) DeskEdge.instance.close(); media.stop(); flash.hide(); DeskTray.remove(); store.close(); worker.shutdownNow(); } catch (Exception ignored) {}
+        try { sync.lastCall(stage); sync.stop(); focus.stop(); DeskSpeech.stop(); if (DeskEdge.instance != null) DeskEdge.instance.close(); media.stop(); flash.hide(); DeskTray.remove(); store.close(); worker.shutdownNow(); } catch (Exception ignored) {}
         Platform.exit(); System.exit(0);
     }
     /** Shows the main window (from the Flash, the tray icon or a second start). */
@@ -137,7 +137,7 @@ public final class DeskMain extends Application {
                 DeskBible.importFile(store, DeskSelfTest.myBible(DeskStore.folder("exemplo")), "Exemplo (teste)", () -> false);
                 bible.book = "Génesis"; bible.chapter = 1;
                 // 5.80: a few example verses (written for the screenshots) so Temas bíblicos shows words
-                long b = store.bible(); String[][] demo = {{"Salmos 92:1", "Bom é dar graças ao Senhor e cantar ao seu nome (exemplo)."}, {"Salmos 92:2", "Anunciar de manhã a sua bondade e de noite a sua fidelidade (exemplo)."}, {"Colossenses 3:15", "Que a paz de Cristo guie o coração; e sede agradecidos (exemplo)."}, {"Salmos 50:23", "Quem oferece louvor e gratidão honra a Deus (exemplo)."}};
+                DeskSync.schema(store); store.put("sync_devices", "[{\"id\":\"demo\",\"name\":\"Telemóvel\"}]"); store.put("online_url", "https://abcdefghijklmnopqrst.supabase.co"); store.put("online_key", "sb_publishable_exemplo-exemplo"); store.put("online_on_demo", "1"); store.put("online_theirs_demo", "1"); store.put("online_last_demo", "" + System.currentTimeMillis()); store.update("INSERT OR REPLACE INTO verse_marks(ref,color,created) VALUES(?,?,?)", "Génesis:1:2", DeskMarks.COLORS[1], 1L); store.update("INSERT OR REPLACE INTO verse_marks(ref,color,created) VALUES(?,?,?)", "Génesis:1:26", DeskMarks.COLORS[5], 1L); long b = store.bible(); String[][] demo = {{"Salmos 92:1", "Bom é dar graças ao Senhor e cantar ao seu nome (exemplo)."}, {"Salmos 92:2", "Anunciar de manhã a sua bondade e de noite a sua fidelidade (exemplo)."}, {"Colossenses 3:15", "Que a paz de Cristo guie o coração; e sede agradecidos (exemplo)."}, {"Salmos 50:23", "Quem oferece louvor e gratidão honra a Deus (exemplo)."}};
                 for (String[] v : demo) { BibleReferences.Reference r = BibleReferences.lookup(v[0]); store.update("INSERT OR REPLACE INTO verses(bible,book,chapter,verse,text) VALUES(?,?,?,?,?)", b, r.book, r.chapter, r.verse, v[1]); }
             }
             demoBook = new java.io.File(DeskStore.home(), "O caminho da fé.txt");

@@ -92,7 +92,7 @@ final class DeskBible {
         Region bar = new Region(); bar.getStyleClass().add("chapter-progress"); bar.setPrefHeight(3); bar.setMaxWidth(260 * chapter / (double) last); bar.setPrefWidth(260 * chapter / (double) last);
         StackPane track = new StackPane(bar); track.getStyleClass().add("chapter-track"); track.setMaxWidth(260); track.setPrefHeight(3); StackPane.setAlignment(bar, javafx.geometry.Pos.CENTER_LEFT);
         VBox head = new VBox(2, bookName, number, of, track); head.setAlignment(javafx.geometry.Pos.CENTER); head.setPadding(new Insets(6, 0, 10, 0)); box.getChildren().add(head);
-        TextFlow flow = new TextFlow(); flow.getStyleClass().add("scripture"); flow.setLineSpacing(6);
+        verseSpans.clear(); TextFlow flow = new TextFlow(); flow.getStyleClass().add("scripture"); flow.setLineSpacing(6);
         boolean showTitles = !"0".equals(d.store.get("show_titles", "1")), showComments = !"0".equals(d.store.get("show_comments", "1"));
         long commentary = showComments ? commentary() : 0;
         List<Object[]> comments = commentary > 0 ? commentsOf(commentary, book, chapter) : new ArrayList<>();
@@ -124,6 +124,8 @@ final class DeskBible {
                         Text j = new Text(body.substring(a, z)); j.getStyleClass().addAll("verse-text", "verse-jesus"); j.setStyle("-fx-fill: " + jesus + ";"); pieces.add(j); at = z; }
                     if (at < body.length()) { Text p = new Text(body.substring(at)); p.getStyleClass().add("verse-text"); pieces.add(p); }
                 }
+                int from = 0; for (Node before : flow.getChildren()) from += ((Text) before).getText().length();
+                verseSpans.put(num, new int[]{from + n.getText().length(), from + n.getText().length() + body.length()});
                 boolean target = book.equals(targetBook) && chapter == targetChapter && targetFrom > 0 && num >= targetFrom && num <= Math.max(targetFrom, targetTo);
                 if (target) { t.getStyleClass().add("verse-target"); n.getStyleClass().add("verse-target-number"); if (firstTarget == null) firstTarget = n; }
                 t.setOnMouseClicked(e -> verseMenu(num, body).show(t, e.getScreenX(), e.getScreenY()));
@@ -138,7 +140,10 @@ final class DeskBible {
                 first = false;
             }
         } catch (SQLException e) { box.getChildren().add(DeskUi.muted(e.getMessage())); return; }
-        VBox card = DeskUi.card(flow); HBox.setHgrow(card, Priority.ALWAYS);
+        // 5.106: coloured verses, the same as on the phone; painted behind the words
+        Pane tint = new Pane(); tint.setMouseTransparent(true); StackPane page = new StackPane(tint, flow); page.setAlignment(javafx.geometry.Pos.TOP_LEFT);
+        paintVerses = () -> paintVerses(tint, flow); flow.layoutBoundsProperty().addListener((o, a, b) -> javafx.application.Platform.runLater(paintVerses)); javafx.application.Platform.runLater(paintVerses);
+        VBox card = DeskUi.card(page); HBox.setHgrow(card, Priority.ALWAYS);
         if (comments.isEmpty()) { box.getChildren().add(card); return; }
         String name = ""; try { List<Object[]> r = d.store.rows("SELECT title FROM commentaries WHERE id=?", commentary); if (!r.isEmpty()) name = r.get(0)[0] + ""; } catch (SQLException ignored) {}
         side.getChildren().setAll(DeskUi.heading("Comentário"), DeskUi.muted(name), DeskUi.text(comments.size() + (comments.size() == 1 ? " nota neste capítulo. Toque em ✎ junto a um versículo." : " notas neste capítulo. Toque em ✎ junto a um versículo.")));
@@ -146,6 +151,21 @@ final class DeskBible {
         HBox both = new HBox(14, card, side); box.getChildren().add(both);
     }
     Text firstTarget;
+    final Map<Integer, int[]> verseSpans = new HashMap<>(); Runnable paintVerses = () -> {};
+    void paintVerses(Pane tint, TextFlow flow) {
+        tint.getChildren().clear(); boolean light = DeskThemes.current == null || DeskThemes.current.light;
+        try {
+            for (Object[] r : d.store.rows("SELECT ref,color FROM verse_marks WHERE ref LIKE ?", book + ":" + chapter + ":%")) {
+                String ref = r[0] + ""; if (!ref.startsWith(book + ":" + chapter + ":")) continue; int[] at = verseSpans.get(parse(ref.substring(ref.lastIndexOf(':') + 1))); if (at == null) continue;
+                javafx.scene.shape.Path p = new javafx.scene.shape.Path(flow.rangeShape(at[0], at[1])); p.setStroke(null); p.setFill(DeskSettings.color(((Number) r[1]).intValue())); p.setOpacity(light ? 0.75 : 0.38); p.setManaged(false); p.getStyleClass().add("verse-mark"); tint.getChildren().add(p);
+            }
+        } catch (SQLException ignored) {}
+    }
+    void colourVerse(int verse, int color) {
+        String ref = book + ":" + chapter + ":" + verse;
+        try { if (color < 0) d.store.update("DELETE FROM verse_marks WHERE ref=?", ref); else d.store.update("INSERT OR REPLACE INTO verse_marks(ref,color,created) VALUES(?,?,?)", ref, color, System.currentTimeMillis()); } catch (SQLException e) { d.status(e.getMessage()); }
+        paintVerses.run();
+    }
     static final String[] JESUS = {"#d32f2f", "#9b1b30", "#1565c0", "#00796b", "#7b1fa2"};
     static final String[] JESUS_NAMES = {"Vermelho clássico", "Vinho", "Azul", "Verde-azulado", "Roxo"};
     static int parse(String n) { try { return Integer.parseInt(n.trim()); } catch (Exception e) { return 0; } }
@@ -199,7 +219,10 @@ final class DeskBible {
         MenuItem note = new MenuItem("Criar nota com este versículo"); note.setOnAction(e -> d.notes.newWith(ref, "> " + ref + "\n> " + text + "\n\n"));
         MenuItem listen = new MenuItem("Ouvir"); listen.setOnAction(e -> DeskSpeech.say(d, ref + ". " + text));
         MenuItem study = new MenuItem("Estudar este versículo"); study.setOnAction(e -> { try { DeskDictionary.dialog(ref, DeskDictionary.study(d.store, book, chapter, verse, text)).show(); } catch (SQLException x) { d.status(x.getMessage()); } });
-        return new ContextMenu(study, new SeparatorMenuItem(), copy, card, note, listen);
+        ContextMenu menu = new ContextMenu();
+        HBox dots = DeskMarks.dots(c -> { menu.hide(); colourVerse(verse, c); }); Button none = DeskUi.button("Sem cor", false, () -> { menu.hide(); colourVerse(verse, -1); }); dots.getChildren().add(none);
+        CustomMenuItem colours = new CustomMenuItem(dots, false);
+        menu.getItems().addAll(colours, new SeparatorMenuItem(), study, new SeparatorMenuItem(), copy, card, note, listen); return menu;
     }
     static void copy(String s) { ClipboardContent c = new ClipboardContent(); c.putString(s); Clipboard.getSystemClipboard().setContent(c); }
 

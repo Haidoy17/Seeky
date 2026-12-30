@@ -96,9 +96,9 @@ final class DeskSelfTest {
     /** A phone kept in memory, merging like the real one. */
     static final class FakePhone implements SyncClient.Local {
         final SyncState st = new SyncState();
-        public SyncState state(long since) { SyncState c = new SyncState(); c.notes.addAll(st.notes); c.deleted.putAll(st.deleted); c.progress.addAll(st.progress); c.readings.addAll(st.readings); c.cards.addAll(st.cards); return c; }
+        public SyncState state(long since) { SyncState c = new SyncState(); c.notes.addAll(st.notes); c.deleted.putAll(st.deleted); c.progress.addAll(st.progress); c.readings.addAll(st.readings); c.cards.addAll(st.cards); for (MarkSync.Mark m : st.marks) c.marks.add(m.copy()); return c; }
         public SyncState.Changes apply(SyncState pc) {
-            SyncState.Changes ch = SyncState.merge(st, pc);
+            SyncState.Changes ch = SyncState.merge(st, pc); for (MarkSync.Mark m : ch.marks) { st.marks.removeIf(x -> x.key.equals(m.key)); st.marks.add(m.copy()); }
             for (Map.Entry<String, String> e : ch.relink.entrySet()) for (SyncState.Note n : st.notes) if (n.uuid.equals(e.getKey())) n.uuid = e.getValue();
             for (SyncState.Note n : ch.upsert) { st.notes.removeIf(x -> x.uuid.equals(n.uuid)); st.notes.add(n); }
             st.notes.removeIf(x -> ch.delete.contains(x.uuid)); st.deleted.putAll(ch.tombs);
@@ -107,6 +107,49 @@ final class DeskSelfTest {
             return ch;
         }
         SyncState.Note note(String uuid) { for (SyncState.Note n : st.notes) if (n.uuid.equals(uuid)) return n; return null; }
+    }
+    /** 5.106: the server in memory, with the same answers as the real one. */
+    static final class FakeServer { final Map<String, Object[]> items = new HashMap<>(); final Set<String> boxes = new HashSet<>(), closed = new HashSet<>(); long version; int puts; String seen = ""; }
+    static final class FakeBox extends OnlineBox {
+        final FakeServer sv; FakeBox(FakeServer sv, byte[] token, String side) throws Exception { super(new String[]{"", ""}, token, side); this.sv = sv; }
+        @Override String call(String f, org.json.JSONObject b) throws IOException {
+            sv.seen += b.toString(); if (f.endsWith("open")) { sv.boxes.add(box); sv.closed.remove(box); return ""; }
+            if (!sv.boxes.contains(box)) throw new FileNotFoundException("x"); if (sv.closed.contains(box)) throw new Closed(); String k = box + b.optString("p_slot");
+            if (f.endsWith("put")) { sv.puts++; sv.items.put(k, new Object[]{++sv.version, b.getString("p_data")}); return sv.version + ""; }
+            if (f.endsWith("close")) { sv.items.clear(); sv.closed.add(box); return ""; }
+            Object[] i = sv.items.get(k); return i == null ? "{\"version\":0,\"data\":null}" : "{\"version\":" + i[0] + ",\"data\":" + (((Long) i[0]) == b.optLong("p_known") ? "null" : "\"" + i[1] + "\"") + "}";
+        }
+    }
+    static final class Mem implements OnlineBox.Memory { final Map<String, String> m = new HashMap<>(); public String get(String k, String f) { return m.getOrDefault(k, f); } public void put(String k, String v) { m.put(k, v); } }
+    static OnlineBox.Local online(SyncClient.Local l, Map<String, byte[]> pictures) { return new OnlineBox.Local() { public SyncState state(long since) throws Exception { return l.state(since); } public SyncState.Changes apply(SyncState x) throws Exception { return l.apply(x); } public byte[] picture(String n) { return pictures.get(n); } public void picture(String n, byte[] b) { pictures.put(n, b); } }; }
+    static MarkSync.Mark mark(File f, int part, String text, String kind, String note, long at) { MarkSync.Mark m = new MarkSync.Mark(); m.name = f.getName(); m.bytes = f.length(); m.type = MarkSync.type(f.getName()); m.part = part; m.text = text; m.kind = kind; m.note = note; m.created = m.updated = at; m.key = MarkSync.key(m); return m; }
+    /** 5.106: marks and coloured verses of the phone in this computer's books, and back; then the same through the Internet. */
+    static void marksTest(DeskStore s, File home) throws Exception {
+        DeskSync.schema(s); FakePhone phone = new FakePhone(); DeskSync host = new DeskSync(null, s);
+        File txt = new File(home, "Livro marcado.txt"); Files.write(txt.toPath(), "Porque Deus amou\no mundo de tal ma-\nneira.\n\nSegunda parte com outra frase.".getBytes(StandardCharsets.UTF_8));
+        s.update("INSERT OR REPLACE INTO books(path,title,kind,position,total,opened) VALUES(?,?,?,?,?,?)", txt.getPath(), "Livro marcado", "txt", 0, 1, 5L);
+        MarkSync.Mark m = mark(txt, 0, "Deus amou o mundo de tal maneira", "underline-green", "nota do telemóvel", 1000); phone.st.marks.add(m); phone.st.marks.add(MarkSync.verse("João:3:16", "blue", 900)); phone.st.marks.get(1).updated = 900;
+        DeskSync.merge(s, phone.state(0)); List<DeskMarks.Mark> here = DeskMarks.list(s, txt.getPath(), 0);
+        String html = here.isEmpty() ? "" : DeskReader.chapterHtml(DeskReader.chapters(txt), 0, here);
+        check(here.size() == 1 && here.get(0).note.equals("nota do telemóvel") && here.get(0).color == DeskMarks.COLORS[1] && html.contains(">Deus amou</mark>") && html.contains(">o mundo de tal ma-</mark>") && html.contains("border-bottom:3px solid") && s.count("SELECT COUNT(*) FROM verse_marks WHERE ref='João:3:16'") == 1, "marcações do telemóvel nos livros e na Bíblia do computador");
+        long id = DeskMarks.add(s, txt.getPath(), "Livro marcado", 0, "Parte 1", "outra frase", DeskMarks.COLORS[5], ""); s.update("UPDATE marks SET color=?,note=? WHERE id=?", DeskMarks.COLORS[3], "mudada", here.get(0).id);
+        phone.apply(DeskSync.export(s, 0)); String seen = ""; for (MarkSync.Mark x : phone.st.marks) seen += x.kind + "/" + x.note + ";";
+        check(phone.st.marks.size() == 3 && seen.contains("underline-pink/mudada") && seen.contains("highlight-orange/"), "marcações do computador no telemóvel");
+        s.update("DELETE FROM marks WHERE id=?", id); s.update("DELETE FROM verse_marks"); phone.apply(DeskSync.export(s, 0)); int gone = 0; for (MarkSync.Mark x : phone.st.marks) if (x.gone) gone++;
+        SyncState round = SyncState.parse(DeskSync.export(s, 0).json().toString()); check(gone == 2 && round.marks.size() == 3 && DeskSync.merge(s, phone.state(0)).marks.isEmpty(), "marcação apagada num lado, apagada nos dois");
+
+        // Pela Internet: the two never talk to each other, only to the box.
+        FakeServer sv = new FakeServer(); byte[] token = SyncWire.random(32); Map<String, byte[]> pics = new HashMap<>(); pics.put("img_net.png", new byte[]{7, 7, 7}); Mem a = new Mem(), b = new Mem();
+        SyncState.Note n = new SyncState.Note(); n.uuid = SyncState.uuid(); n.title = "Segredo em viagem"; n.body = "Longe de casa ![f](note-img:img_net.png)"; n.created = 5; n.updated = 6000; phone.st.notes.add(n);
+        OnlineBox far = new FakeBox(sv, token, "phone"), near = new FakeBox(sv, token, "pc"); OnlineBox.Local pcSide = host.new Net(), phoneSide = online(phone, pics);
+        OnlineBox.Result r1 = far.sync(phoneSide, a), r2 = near.sync(pcSide, b), r3 = far.sync(phoneSide, a); int puts = sv.puts; OnlineBox.Result r4 = near.sync(pcSide, b), r5 = far.sync(phoneSide, a);
+        check(r1.sent && !r1.received && r2.received && r3.received && !r5.received && s.count("SELECT COUNT(*) FROM notes WHERE title='Segredo em viagem'") == 1 && Arrays.equals(Files.readAllBytes(new File(DeskNotes.media(), "img_net.png").toPath()), pics.get("img_net.png")), "sincronizar pela Internet, com imagens");
+        check(sv.puts - puts <= 1 && !sv.seen.contains("Segredo") && !sv.seen.contains("img_net") && !sv.seen.contains("Livro marcado") && !sv.seen.contains(SyncWire.b64(token)), "o servidor não vê nada e só recebe o que mudou");
+        boolean other; try { new FakeBox(sv, SyncWire.random(32), "pc").sync(pcSide, new Mem()); other = true; SyncWire.open(near.mine, SyncWire.seal(far.mine, new byte[]{1})); other = false; } catch (SecurityException e) { other = true; }
+        near.close(); boolean stopped; try { far.sync(phoneSide, a); stopped = false; } catch (OnlineBox.Closed e) { stopped = true; }
+        check(other && stopped && sv.items.isEmpty(), "desligar apaga tudo no servidor e pára o outro aparelho");
+        check(OnlineBox.parse("{\"enabled\":true,\"url\":\"https://evil.example.com\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") == null && OnlineBox.parse("{\"enabled\":false,\"url\":\"https://abcdefghijklmnopqrst.supabase.co\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") == null && OnlineBox.parse("{\"enabled\":true,\"url\":\"https://abcdefghijklmnopqrst.supabase.co\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") != null, "só o servidor do Seeky");
+        for (String t : new String[]{"marks", "verse_marks", "sync_marks"}) s.update("DELETE FROM " + t); s.update("DELETE FROM notes WHERE title='Segredo em viagem'"); s.update("DELETE FROM books WHERE path=?", txt.getPath());
     }
     static boolean syncTest(DeskStore s, File home) throws Exception {
         String realHome = System.getProperty("user.home"); System.setProperty("user.home", home.getPath());
@@ -313,6 +356,7 @@ final class DeskSelfTest {
                 DeskMarks.add(s, "livro.txt", "Livro", 0, "Parte 1", "amou o mundo", DeskMarks.COLORS[1], "nota");
                 String painted = DeskMarks.paint("Porque Deus amou o mundo de tal maneira.", DeskMarks.list(s, "livro.txt", 0));
                 check(painted.contains("<mark id='m") && painted.contains(">amou o mundo</mark>") && DeskMarks.paint("<a href=\"x\">amou o mundo</a>", DeskMarks.list(s, "livro.txt", 0)).contains("<mark"), "marcações nos livros");
+                marksTest(s, home);
                 // Estudos: o que a Seeky IA devolve passa a cartões e perguntas de escolha múltipla; revisão espaçada como no telemóvel.
                 DeskStudies.schema(s); long subj = s.update("INSERT INTO st_subjects(title,color,created,updated) VALUES(?,?,?,?)", "Teologia", 0, 1L, 1L);
                 int[] made = DeskStudies.save(s, subj, "Pergunta: O que é a graça?\nResposta: Favor imerecido.\n\nPergunta: Quem escreveu Romanos?\nResposta: Paulo.\n\nPERGUNTAS\nQ: Quantos evangelhos há?\nA) 2\nB) 3\nC) 4\nD) 5\nCerta: C\nPorquê: Mateus, Marcos, Lucas e João.\nQ: Sem opções\nCerta: A");

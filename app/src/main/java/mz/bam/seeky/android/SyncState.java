@@ -8,11 +8,12 @@ import org.json.JSONObject;
  * O que o telemóvel e o computador trocam no Seeky ligado e como se junta: notas (a versão mais recente
  * de cada uma; as apagadas ficam apagadas nos dois), onde ficou a leitura de cada livro (o mesmo
  * ficheiro: nome e tamanho), capítulos lidos, versículos para decorar, recordes do jogo, músicas
- * favoritas e audições. Cada lado lê o seu estado, junta o do outro e aplica só as diferenças.
+ * favoritas, audições e (5.106) as marcações dos livros e versículos. Cada lado lê o seu estado, junta o do outro e aplica só as diferenças.
  */
 final class SyncState {
     static final int VERSION = 1;
-    static final class Note { String uuid = "", title = "", body = "", folder = "", source = ""; boolean pinned; int color, spacing; long created, updated; }
+    static final class Note { String uuid = "", title = "", body = "", folder = "", source = ""; boolean pinned; int color, spacing; long created, updated;
+        Note copy() { Note n = new Note(); n.uuid = uuid; n.title = title; n.body = body; n.folder = folder; n.source = source; n.pinned = pinned; n.color = color; n.spacing = spacing; n.created = created; n.updated = updated; return n; } }
     static final class Progress { String name = "", kind = ""; long bytes, at; int position, total;
         String key() { return key(name, bytes); }
         static String key(String name, long bytes) { return Rules.normalize(name == null ? "" : name).trim() + "|" + bytes; } }
@@ -46,6 +47,9 @@ final class SyncState {
     /** Study items deleted here ("card:…", "task:…"), so the other side deletes them too. */
     final Map<String, Long> gone = new LinkedHashMap<>();
 
+    /** 5.106: highlights, underlines and notes in books, and the coloured verses. */
+    final List<MarkSync.Mark> marks = new ArrayList<>();
+
     /** The same song on both sides: artist and title without accents or case. */
     static String song(String artist, String title) { return Rules.normalize((artist == null ? "" : artist) + "|" + (title == null ? "" : title)).replaceAll("\\s+", " ").trim(); }
     static String reading(String day, String book, int chapter) { return day + "|" + book + "|" + chapter; }
@@ -67,6 +71,7 @@ final class SyncState {
         JSONArray qs = new JSONArray(); for (Question x : questions) qs.put(new JSONObject().put("subject", x.subject).put("prompt", x.prompt).put("answer", x.answer).put("choices", x.choices).put("correct", x.correct).put("explanation", x.explanation).put("updated", x.updated)); o.put("questions", qs);
         JSONArray ts = new JSONArray(); for (Task x : tasks) ts.put(new JSONObject().put("subject", x.subject).put("title", x.title).put("due", x.due).put("estimate", x.estimate).put("priority", x.priority).put("done", x.done).put("updated", x.updated)); o.put("tasks", ts);
         JSONObject g = new JSONObject(); for (Map.Entry<String, Long> e : gone.entrySet()) g.put(e.getKey(), e.getValue()); o.put("gone", g);
+        JSONArray mk = new JSONArray(); for (MarkSync.Mark x : marks) mk.put(x.gone ? new JSONObject().put("k", x.key).put("u", x.updated).put("d", true) : new JSONObject().put("k", x.key).put("b", x.name).put("z", x.bytes).put("t", x.type).put("p", x.part).put("x", x.text).put("c", x.kind).put("n", x.note).put("l", x.place).put("a", x.created).put("u", x.updated)); o.put("marks", mk);
         return o;
     }
     static SyncState parse(String text) throws Exception {
@@ -88,6 +93,9 @@ final class SyncState {
         JSONArray qs = o.optJSONArray("questions"); if (qs != null) for (int i = 0; i < qs.length(); i++) { JSONObject x = qs.getJSONObject(i); Question t = new Question(); t.subject = x.optString("subject"); t.prompt = x.optString("prompt"); t.answer = x.optString("answer"); t.choices = x.optString("choices", "[]"); t.correct = x.optInt("correct", -1); t.explanation = x.optString("explanation"); t.updated = Math.min(now, x.optLong("updated")); try { new JSONArray(t.choices); } catch (Exception e) { t.choices = "[]"; } if (!t.prompt.trim().isEmpty() && t.prompt.length() <= 5000 && t.answer.length() <= 20000) s.questions.add(t); }
         JSONArray ts = o.optJSONArray("tasks"); if (ts != null) for (int i = 0; i < ts.length(); i++) { JSONObject x = ts.getJSONObject(i); Task t = new Task(); t.subject = x.optString("subject"); t.title = x.optString("title"); t.due = Math.max(0, x.optLong("due")); t.estimate = Math.max(0, Math.min(1440, x.optInt("estimate", 25))); t.priority = Math.max(0, Math.min(3, x.optInt("priority", 1))); t.done = x.optBoolean("done"); t.updated = Math.min(now, x.optLong("updated")); if (!t.title.trim().isEmpty() && t.title.length() <= 500) s.tasks.add(t); }
         JSONObject g = o.optJSONObject("gone"); if (g != null) for (Iterator<String> it = g.keys(); it.hasNext(); ) { String k = it.next(); if (k.matches("(course|subject|card|question|task):.{1,12000}")) s.gone.put(k, Math.min(now, g.optLong(k))); }
+        JSONArray mk = o.optJSONArray("marks"); if (mk != null) for (int i = 0; i < Math.min(mk.length(), MarkSync.MAX); i++) { JSONObject x = mk.getJSONObject(i); MarkSync.Mark t = new MarkSync.Mark(); t.key = x.optString("k"); if (!t.key.matches("m[a-f0-9]{40}")) continue; t.updated = Math.min(now, x.optLong("u")); t.gone = x.optBoolean("d"); if (t.gone) { s.marks.add(t); continue; }
+            t.name = x.optString("b"); t.bytes = x.optLong("z"); t.type = x.optString("t"); t.part = Math.max(0, x.optInt("p")); t.text = x.optString("x"); t.kind = x.optString("c"); t.note = x.optString("n"); t.place = x.optString("l"); t.created = Math.min(now, x.optLong("a"));
+            if (t.text.length() <= MarkSync.MAX_TEXT * 2 && t.note.length() <= MarkSync.MAX_NOTE && t.name.length() <= 500 && t.place.length() <= 500 && MarkSync.valid(t.kind) && t.type.matches("pdf|epub|docx|text|other|bible") && t.key.equals(MarkSync.key(t))) s.marks.add(t); }
         return s;
     }
 
@@ -102,8 +110,9 @@ final class SyncState {
         final List<Play> plays = new ArrayList<>(); final Set<String> favorites = new LinkedHashSet<>();
         final List<Subject> subjects = new ArrayList<>(); final List<Course> courses = new ArrayList<>(); final List<StudyCard> studyCards = new ArrayList<>(); final List<Question> questions = new ArrayList<>(); final List<Task> tasks = new ArrayList<>();
         final List<String> remove = new ArrayList<>(); final Map<String, Long> goneTombs = new LinkedHashMap<>();
+        final List<MarkSync.Mark> marks = new ArrayList<>();
         int study() { return courses.size() + subjects.size() + studyCards.size() + questions.size() + tasks.size() + remove.size(); }
-        boolean empty() { return upsert.isEmpty() && delete.isEmpty() && relink.isEmpty() && progress.isEmpty() && readings.isEmpty() && cards.isEmpty() && records.isEmpty() && plays.isEmpty() && favorites.isEmpty() && study() == 0; }
+        boolean empty() { return upsert.isEmpty() && delete.isEmpty() && relink.isEmpty() && progress.isEmpty() && readings.isEmpty() && cards.isEmpty() && records.isEmpty() && plays.isEmpty() && favorites.isEmpty() && study() == 0 && marks.isEmpty(); }
         int notes() { return upsert.size() + delete.size(); }
     }
     static Changes merge(SyncState local, SyncState remote) {
@@ -116,7 +125,10 @@ final class SyncState {
             if (l == null) {
                 Long gone = local.deleted.get(r.uuid); if (gone != null && gone >= r.updated) continue;
                 Note twin = byContent.remove(NotesTransfer.key(r.title, r.body));
-                if (twin != null) { ch.relink.put(twin.uuid, r.uuid); if (r.updated > twin.updated) ch.upsert.add(r); continue; }
+                if (twin != null) {
+                    // 5.106: both sides keep the same one of the two identities, also when each reads the other's older state (online)
+                    if (twin.uuid.compareTo(r.uuid) < 0) { if (r.updated > twin.updated) { Note n = r.copy(); n.uuid = twin.uuid; ch.upsert.add(n); } continue; }
+                    ch.relink.put(twin.uuid, r.uuid); if (r.updated > twin.updated) ch.upsert.add(r); continue; }
                 ch.upsert.add(r);
             } else if (r.updated > l.updated) ch.upsert.add(r);
         }
@@ -145,6 +157,8 @@ final class SyncState {
             Long had = study.get(g.getKey()); if (had != null && had <= g.getValue()) ch.remove.add(g.getKey());
             Long tomb = local.gone.get(g.getKey()); if (tomb == null || tomb < g.getValue()) ch.goneTombs.put(g.getKey(), g.getValue());
         }
+        Map<String, MarkSync.Mark> marked = new HashMap<>(); for (MarkSync.Mark m : local.marks) marked.put(m.key, m);
+        for (MarkSync.Mark r : remote.marks) if (MarkSync.newer(r, marked.get(r.key))) ch.marks.add(r);
         return ch;
     }
     static boolean newer(String key, long updated, Map<String, Long> mine, Map<String, Long> gone) {

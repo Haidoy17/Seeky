@@ -602,7 +602,7 @@ final class DeskReader {
             if (pageLevel(m, pg.text)) { whole = true; continue; }
             int[] at = DeskPdfPassages.locate(pg, m.text); if (at == null) continue;
             for (double[] b : DeskPdfPassages.boxes(pg, at[0], at[1])) {
-                Region r = new Region(); r.getStyleClass().add("pdf-mark"); r.setStyle("-fx-background-color: " + DeskThemes.hex(m.color) + ";"); r.setCursor(javafx.scene.Cursor.HAND);
+                Region r = new Region(); r.getStyleClass().add("pdf-mark"); String style = MarkSync.style(m.kind), hex = DeskThemes.hex(m.color); r.setStyle(style.equals("underline") || style.equals("squiggle") ? "-fx-background-color: transparent; -fx-border-color: transparent transparent " + hex + " transparent; -fx-border-width: 0 0 3 0;" : "-fx-background-color: " + hex + ";"); r.setCursor(javafx.scene.Cursor.HAND);
                 r.relocate(b[0] * scale - 1, b[1] * scale - 1); r.setPrefSize((b[2] - b[0]) * scale + 2, (b[3] - b[1]) * scale + 2); r.resize(r.getPrefWidth(), r.getPrefHeight());
                 if (!m.note.isEmpty()) Tooltip.install(r, new Tooltip(m.note));
                 r.setOnMouseClicked(e -> DeskMarks.menu(d, m.id, () -> paintPdfMarks(layer, f, page, pg, scale, markPage)));
@@ -697,7 +697,9 @@ final class DeskReader {
         StringBuilder h = new StringBuilder("<html><head><meta charset='utf-8'><style>body{font-family:" + familyCss() + ";font-size:" + fontPx + "px;line-height:" + String.format(Locale.ROOT, "%.2f", lineHeight) + ";max-width:" + widthPx + "px;margin:24px auto;padding:0 24px;")
             .append("background:").append(DeskThemes.hex(th.bg)).append(";color:").append(DeskThemes.hex(th.ink)).append("}h2{font-family:'Segoe UI',sans-serif}a.passage{color:").append(DeskThemes.hex(th.accent))
             .append(";text-decoration:none;border-bottom:1px dotted;cursor:pointer}").append(DeskPassage.scrollbarCss()).append("::selection{background:").append(DeskThemes.hex(th.accent)).append(";color:").append(DeskThemes.hex(th.onAccent)).append("}</style></head><body><h2>").append(DeskNotesHtml.esc(book.names.get(at))).append("</h2>");
-        for (String para : book.texts.get(at).split("\\n\\s*\\n|\\n")) if (!para.trim().isEmpty()) h.append("<p class='para'>").append(DeskMarks.paint(DeskNotesHtml.linkPassages(DeskNotesHtml.esc(para.trim())), marks)).append("</p>");
+        List<String> paras = new ArrayList<>(); for (String para : book.texts.get(at).split("\\n\\s*\\n|\\n")) if (!para.trim().isEmpty()) paras.add(para.trim());
+        List<List<DeskMarks.Mark>> marked = DeskMarks.byParagraph(paras, marks);
+        for (int i = 0; i < paras.size(); i++) h.append("<p class='para'>").append(DeskMarks.paint(DeskNotesHtml.linkPassages(DeskNotesHtml.esc(paras.get(i))), marked.get(i))).append("</p>");
         // 5.58: the paragraph being read is lit up and followed, as on the phone; scrolling away pauses that for a
         // while and shows "Voltar à leitura".
         String accent = DeskThemes.hex(th.accent);

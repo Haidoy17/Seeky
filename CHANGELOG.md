@@ -1,5 +1,19 @@
 # Registo de alterações
 
+## 5.106.0 — 2026-12-30
+
+- **Marcações sincronizadas (Android e Windows).** Destaques, sublinhados, riscados e notas dos livros (PDF, EPUB, Word e
+  texto) e os versículos coloridos da Bíblia passam entre o telemóvel e o computador na mesma rede Wi-Fi, com mudanças e
+  marcas apagadas. A marca vai pelas palavras, por isso encontra o lugar mesmo com linhas partidas de outra forma. O livro
+  tem de existir nos dois lados; se ainda não existir, a marca espera por ele.
+- **Bíblia no Windows.** Os versículos podem ser coloridos, com as cores do telemóvel.
+- **Marcas no Windows.** Sublinhado, ondulado e riscado aparecem como tal, e há mais uma cor (laranja).
+- **Músicas mais ouvidas.** Cada sincronização voltava a contar as mesmas audições; já não.
+- **Sincronizar pela Internet: preparado, ainda desligado.** Notas, marcações, estudos e leitura entre um telemóvel e um
+  computador já ligados, em redes diferentes e sem estarem abertos ao mesmo tempo. Sem conta; tudo cifrado nos aparelhos
+  (AES-256-GCM, chaves tiradas do emparelhamento). As notas bloqueadas não saem do telemóvel. A opção só aparece quando
+  `entrega/online.json` indicar um servidor activo; o servidor está em `backend/online.sql`.
+
 ## 5.105.0 — 2026-12-30
 
 - **Pontas em fumo, em toda a aplicação (Android).** Ao rolar, o que passa para cima ou para baixo desfaz-se devagar no

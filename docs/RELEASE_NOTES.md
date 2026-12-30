@@ -1,3 +1,9 @@
+## Seeky 5.106.0
+
+- As marcações dos livros e os versículos coloridos na Bíblia ficam iguais no telemóvel e no computador, pela rede Wi-Fi. O livro tem de estar nos dois.
+- Windows: já pode colorir versículos na Bíblia; sublinhados e riscados aparecem como no telemóvel.
+- As músicas mais ouvidas deixam de ser contadas a mais em cada sincronização.
+
 ## Seeky 5.105.0
 
 - Ao rolar, o conteúdo desfaz-se como fumo no topo e no fundo, em todos os ecrãs e janelas.

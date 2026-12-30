@@ -42,8 +42,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.105", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.106", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("edit", "Marcações iguais no computador", "O que destaca, sublinha ou comenta num livro, e os versículos coloridos na Bíblia, passam entre o telemóvel e o Seeky para Windows", false, () -> PhoneSync.show(a));
+        panel.section("Da 5.105");
         panel.action("sparkle", "Tudo desliza sem cortes", "Ao rolar, o que sobe ou desce desfaz-se como fumo nas pontas, em todos os ecrãs e janelas", false, a::moreNavigation);
         panel.action("palette", "Vidro líquido em todo o lado", "Botões, cartões, campos e janelas que ainda eram lisos têm agora o mesmo vidro da barra de navegação", false, () -> a.startActivity(new android.content.Intent(a, ToolsActivity.class)));
         panel.section("Da 5.104");

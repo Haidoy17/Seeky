@@ -41,10 +41,14 @@ final class OriginalDocument {
  /** Paints this page's marks; after opening from the marks list, scrolls to the chosen one. */
  void applyMarks(WebView v){
   if(v==null)return;final int part=part();final String uri=a.uri.toString();
-  a.worker.execute(()->{List<Highlights.Entry> marks;try{marks=Highlights.web(a,uri,part);}catch(RuntimeException e){return;}if(marks.isEmpty()&&!painted)return;final String js=WebMarks.apply(marks);
+  a.worker.execute(()->{List<Highlights.Entry> marks;try{marks=Highlights.web(a,uri,part);}catch(RuntimeException e){return;}if(marks.isEmpty()&&!painted)return;
+   if(Highlights.unsettled(marks)&&settling!=part){settling=part;final List<Highlights.Entry> found=marks;a.ui(()->{if(view!=v||closed)return;v.evaluateJavascript(WebMarks.TEXT,text->{String page=WebMarks.unquote(text);a.worker.execute(()->{boolean any=false;try{any=!page.isEmpty()&&Highlights.settle(a,found,true,page);}catch(RuntimeException e){AppDiagnostics.record(a,"marks-settle",e);}if(any)a.ui(()->applyMarks(v));});});});}
+   final String js=WebMarks.apply(marks);
    a.ui(()->{if(view!=v||closed)return;painted=!marks.isEmpty();v.evaluateJavascript(js,null);int target=a.getIntent().getIntExtra("original_mark",-1);if(target>=0&&!scrolledToMark){scrolledToMark=true;v.evaluateJavascript(WebMarks.scroll(target),null);}});});
  }
  boolean painted;
+ /** The part whose marks from the computer were already looked for (once per opening of the page). */
+ int settling=-1;
  boolean openMark(android.net.Uri u){
   if(!"seekymark".equals(u.getScheme()))return false;
   long id;try{id=Long.parseLong(u.getQueryParameter("id"));}catch(RuntimeException e){return true;}
