@@ -1,5 +1,14 @@
 # Registo de alterações
 
+## 5.103.1 — 2026-12-30 (Windows; Android só o número)
+
+- **Flash com cantos redondos (Windows).** O painel que o botão Flash abre tem agora os quatro cantos arredondados. É o
+  próprio Windows que recorta a janela, por isso continua opaca e tão rápida como antes.
+- **Leitor de música sem fundo escuro (Windows).** O leitor tem a mesma cor do resto da janela, em todos os temas, com os
+  separadores e os comandos em vidro. Os botões ligados (aleatório, repetir…) ficam marcados.
+- **Capas (Windows).** Cantos redondos e imagem nítida até à borda; as barras lisas das capas tiradas de vídeos são cortadas.
+- **Letra (Windows).** Os versos por cantar lêem-se melhor.
+
 ## 5.103.0 — 2026-12-30 (Windows; Android sem alterações visíveis)
 
 - **Música em duas partes (Windows).** À esquerda a biblioteca (Início, Faixas, Álbuns, Artistas, Pastas, Géneros, Anos e

@@ -1,1 +1,1 @@
-Windows: o leitor de música tem agora duas partes, a biblioteca de um lado e um leitor grande do outro, com capas, letra grande, transcrição com IA, fila e equalizador. Android: mesma versão, sem alterações visíveis.
+Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações.

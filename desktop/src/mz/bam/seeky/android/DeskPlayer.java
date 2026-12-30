@@ -14,24 +14,24 @@ import java.io.File;
 import java.util.*;
 
 /**
- * 5.103 · O leitor de música do computador, ao lado da biblioteca e com tudo o que há no telemóvel: a capa inteira sobre
- * uma cópia desfocada dela própria, a letra em grande, a fila, o equalizador, a velocidade e o temporizador. É sempre
- * uma sala escura, com a cor do tema escolhido.
+ * 5.103 · O leitor de música do computador, ao lado da biblioteca e com tudo o que há no telemóvel: a capa inteira, a
+ * letra em grande, a fila, o equalizador, a velocidade e o temporizador. Desde a 5.103.1 tem a mesma cor do resto da
+ * janela, com os comandos num painel de vidro.
  */
 final class DeskPlayer {
     static final String[] TABS = {"Capa", "Letra", "Fila", "Equalizador"};
     static final int COVER = 0, LYRICS = 1, QUEUE = 2, SOUND = 3;
     static final double[] SPEEDS = {.5, .75, .9, 1, 1.1, 1.25, 1.5, 1.75, 2}; static final int[] TIMERS = {15, 30, 45, 60, 90};
 
-    final DeskMain d; final DeskMedia m; final StackPane pane = new StackPane(); final Backdrop back = new Backdrop(); final Region veil = new Region();
+    final DeskMain d; final DeskMedia m; final StackPane pane = new StackPane();
     final HBox top = new HBox(6), tabs = new HBox(2); final Stage stage = new Stage(); final VBox foot = new VBox(6); final Cover cover = new Cover(); final Label verse = new Label();
     final Label title = new Label(), who = new Label(), passed = new Label("0:00"), whole = new Label("0:00"); final Slider seek = new Slider(0, 1, 0), volume = new Slider(0, 1, .8); boolean seeking;
     final DeskArt.Thumb small = new DeskArt.Thumb(52, 14); final Button heart = new Button("♡"), play = new Button(), mix, again, mute, speed = new Button("1×"), timer = new Button(); final Button smaller, bigger, write, options, more, leave;
-    final ListView<DeskLibrary.Track> queue = new ListView<>(); int tab; DeskThemes.Theme night; Runnable onBack; private int cols = -1; private String art = "";
+    final ListView<DeskLibrary.Track> queue = new ListView<>(); int tab; Runnable onBack; private int cols = -1; private String art = "";
 
     DeskPlayer(DeskMain d, DeskMedia m) {
         this.d = d; this.m = m; try { tab = Math.max(0, Math.min(3, Integer.parseInt(d.store.get("player_tab", "1")))); } catch (NumberFormatException e) { tab = LYRICS; }
-        pane.getStyleClass().add("player-pane"); pane.setMinSize(0, 0); veil.setMouseTransparent(true);
+        pane.getStyleClass().add("player-pane"); pane.setMinSize(0, 0);
         // topo: separadores, tamanho da letra e menus
         tabs.setAlignment(Pos.CENTER_LEFT); tabs.setPadding(new Insets(3)); top.setAlignment(Pos.CENTER_LEFT);
         smaller = text("A−", "Letra mais pequena", () -> m.lyrics.resize(-2)); bigger = text("A+", "Letra maior", () -> m.lyrics.resize(2)); options = DeskUi.iconButton("lyrics", "Letra: procurar, transcrever, editar", () -> {}); options.setOnAction(e -> m.lyrics.menu().show(options, Side.BOTTOM, 0, 4));
@@ -52,7 +52,7 @@ final class DeskPlayer {
         speed.getStyleClass().add("flat"); speed.setTooltip(new Tooltip("Velocidade")); speed.setAccessibleText("Velocidade"); speed.setOnAction(e -> speeds().show(speed, Side.TOP, 0, -4)); timer.getStyleClass().add("flat"); timer.setGraphic(DeskUi.icon("timer", 18)); timer.setTooltip(new Tooltip("Temporizador: parar de tocar daqui a pouco")); timer.setAccessibleText("Temporizador"); timer.setOnAction(e -> timers().show(timer, Side.TOP, 0, -4));
         Timeline clock = new Timeline(new KeyFrame(Duration.seconds(10), e -> states())); clock.setCycleCount(Animation.INDEFINITE); clock.play(); m.playing.addListener((o, a, b) -> cover.spin()); m.volume.valueProperty().addListener(o -> states());
 
-        VBox body = new VBox(12, top, stage, foot); body.setPadding(new Insets(12, 22, 16, 22)); body.setMinSize(0, 0); pane.getChildren().addAll(back, veil, body); pane.widthProperty().addListener((o, a, b) -> arrange()); pane.sceneProperty().addListener((o, a, b) -> { cover.spin(); listen(); });
+        VBox body = new VBox(12, top, stage, foot); body.setPadding(new Insets(12, 18, 14, 12)); body.setMinSize(0, 0); foot.getStyleClass().add("player-dock"); pane.getChildren().add(body); pane.widthProperty().addListener((o, a, b) -> arrange()); pane.sceneProperty().addListener((o, a, b) -> { cover.spin(); listen(); });
         theme(); choose(tab); trackChanged();
     }
     static Button text(String label, String tip, Runnable run) { Button b = new Button(label); b.getStyleClass().addAll("round", "letter"); b.setTooltip(new Tooltip(tip)); b.setAccessibleText(tip); b.setOnAction(e -> run.run()); return b; }
@@ -65,16 +65,13 @@ final class DeskPlayer {
     }
 
     // ---------------------------------------------------------------- estado
-    void theme() {
-        night = DeskArt.night(DeskThemes.current); pane.setStyle(night.css()); m.equalizer.theme = night; m.equalizer.graph.draw(); cover.disc(); shade();
-    }
-    void shade() { Image soft = back.view.getImage(); double a = soft == null ? 1 : DeskArt.veil(soft, night.bg, night.muted); int bg = night.bg; String c = (bg >> 16 & 255) + "," + (bg >> 8 & 255) + "," + (bg & 255); veil.setStyle(String.format(Locale.ROOT, "-fx-background-color: linear-gradient(to bottom, rgba(%s,%.3f), rgba(%s,%.3f));", c, a, c, Math.min(1, a + .10))); }
+    void theme() { m.equalizer.theme = DeskThemes.current; m.equalizer.graph.draw(); cover.disc(); }
     void trackChanged() {
         DeskLibrary.Track t = m.track(); String path = t == null ? "" : t.path; states(); time(); queueChanged(); arrange(); if (path.equals(art) && t != null) return; art = path;
-        small.show(t == null ? List.of() : List.of(path), "music"); cover.set(null); if (t == null) { back.set(null); shade(); return; }
+        small.show(t == null ? List.of() : List.of(path), "music"); cover.set(null); if (t == null) return;
         DeskArt.WORK.execute(() -> {
-            if (!path.equals(art)) return; File jpg = new File(path).isFile() ? DeskArt.file(new File(path)) : null; Image big = jpg == null ? null : DeskArt.sized(jpg, DeskArt.SIDE), edges = big == null ? null : DeskArt.feathered(big), soft = big == null ? null : DeskArt.soft(big);
-            Platform.runLater(() -> { if (!path.equals(art)) return; cover.set(edges); back.set(soft); shade(); });
+            if (!path.equals(art)) return; File jpg = new File(path).isFile() ? DeskArt.file(new File(path)) : null; Image big = jpg == null ? null : DeskArt.sized(jpg, DeskArt.SIDE);
+            Platform.runLater(() -> { if (!path.equals(art)) return; cover.set(big); });
         });
     }
     private boolean liked(DeskLibrary.Track t) { try { return t != null && d.store.count("SELECT COUNT(*) FROM tracks WHERE path=? AND favorite=1", t.path) > 0; } catch (java.sql.SQLException e) { return false; } }
@@ -100,9 +97,9 @@ final class DeskPlayer {
         top.getChildren().setAll(leave, tabs, DeskUi.grow()); if (tab == LYRICS) top.getChildren().addAll(smaller, bigger, write, options); top.getChildren().add(more); if (tab == QUEUE) queueChanged(); listen(); arrange();
     }
     /** Capa ao lado do resto quando há largura; senão, uma coisa de cada vez. */
-    boolean side() { return pane.getWidth() - 44 >= 640 && (tab == LYRICS || tab == QUEUE); }
+    boolean side() { return pane.getWidth() - 30 >= 640 && (tab == LYRICS || tab == QUEUE); }
     void arrange() {
-        double w = pane.getWidth() - 44; if (w <= 0) return; boolean side = side(); Node content = tab == LYRICS ? m.lyrics.view : tab == QUEUE ? queue : tab == SOUND ? m.equalizer.view : null;
+        double w = pane.getWidth() - 30; if (w <= 0) return; boolean side = side(); Node content = tab == LYRICS ? m.lyrics.view : tab == QUEUE ? queue : tab == SOUND ? m.equalizer.view : null;
         List<Node> want = new ArrayList<>(); if (side || tab == COVER) want.add(cover); if (tab == COVER) want.add(verse); if (content != null) want.add(content); if (!stage.getChildren().equals(want)) stage.getChildren().setAll(want); stage.requestLayout(); cover.spin();
         int form = (w >= 620 ? 2 : 1) + (side || tab == COVER ? 0 : 10); if (form == cols) return; cols = form; boolean covered = form < 10;
         VBox words = new VBox(1, title, who); words.setMinWidth(0); HBox.setHgrow(words, Priority.ALWAYS); HBox head = new HBox(12); head.setAlignment(Pos.CENTER_LEFT); if (!covered) head.getChildren().add(small); head.getChildren().addAll(words, heart); head.setMinHeight(52);
@@ -118,27 +115,21 @@ final class DeskPlayer {
         @Override protected double computePrefHeight(double w) { return 300; }
         @Override protected void layoutChildren() {
             double w = getWidth(), h = getHeight(), x = 0; boolean side = side();
-            if (tab == COVER) { double under = h > 260 ? 58 : 0, s = Math.max(0, Math.min(w, h - under)); cover.resizeRelocate((w - s) / 2, (h - under - s) / 2, s, s); verse.setVisible(under > 0); verse.resizeRelocate(0, h - under + 4, w, Math.max(0, under - 6)); return; }
+            if (tab == COVER) { double under = h > 260 ? 58 : 0; cover.resizeRelocate(0, 0, w, Math.max(0, h - under)); verse.setVisible(under > 0); verse.resizeRelocate(0, h - under + 4, w, Math.max(0, under - 6)); return; }
             if (side) { double s = Math.min(h, w * .40); cover.resizeRelocate(0, (h - s) / 2, s, s); x = s + 30; }
             for (Node n : getChildren()) if (n != cover) n.resizeRelocate(x, 0, Math.max(0, w - x), h);
         }
     }
-    /** O fundo: a capa muito desfocada a encher o leitor. */
-    static final class Backdrop extends Region {
-        final ImageView view = new ImageView(); Backdrop() { getChildren().add(view); view.setSmooth(true); setMouseTransparent(true); setMinSize(0, 0); }
-        void set(Image i) { view.setImage(i); requestLayout(); }
-        @Override protected void layoutChildren() { Image i = view.getImage(); double w = getWidth(), h = getHeight(); if (i == null || w <= 0 || h <= 0) return; double k = Math.max(w / i.getWidth(), h / i.getHeight()), vw = w / k, vh = h / k; view.setViewport(new Rectangle2D((i.getWidth() - vw) / 2, (i.getHeight() - vh) / 2, vw, vh)); view.setFitWidth(w); view.setFitHeight(h); }
-    }
-    /** A capa com as bordas esbatidas; sem capa, um disco que roda enquanto a música toca. */
+    /** A capa inteira, de cantos redondos, com um aro de vidro e sombra leve; sem capa, um disco que roda enquanto a música toca. */
     final class Cover extends Region {
-        final ImageView view = new ImageView(); final Canvas vinyl = new Canvas(640, 640); final RotateTransition turn = new RotateTransition(Duration.seconds(9), vinyl);
-        Cover() { getChildren().addAll(vinyl, view); view.setPreserveRatio(true); view.setSmooth(true); turn.setByAngle(360); turn.setInterpolator(Interpolator.LINEAR); turn.setCycleCount(Animation.INDEFINITE); setMinSize(0, 0); setCursor(javafx.scene.Cursor.HAND); setOnMouseClicked(e -> { if (e.getButton() == MouseButton.PRIMARY) choose(tab == COVER ? LYRICS : COVER); }); vinyl.setCache(true); vinyl.setCacheHint(javafx.scene.CacheHint.ROTATE); setAccessibleText("Capa"); }
-        void disc() { DeskArt.disc(vinyl.getGraphicsContext2D(), 640, night.accent); }
-        void set(Image i) { view.setImage(i); vinyl.setVisible(i == null); requestLayout(); spin(); if (i != null && d.nav != null && d.nav.animate) { FadeTransition f = new FadeTransition(Duration.millis(360), view); f.setFromValue(0); f.setToValue(1); f.play(); } }
+        static final double ROOM = 16, ARC = 44; final ImageView view = new ImageView(); final javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle(), rim = new javafx.scene.shape.Rectangle(); final StackPane frame = new StackPane(new StackPane(view), rim); final Canvas vinyl = new Canvas(640, 640); final RotateTransition turn = new RotateTransition(Duration.seconds(9), vinyl);
+        Cover() { getChildren().addAll(vinyl, frame); view.getParent().setClip(clip); clip.setArcWidth(ARC); clip.setArcHeight(ARC); rim.setArcWidth(ARC); rim.setArcHeight(ARC); rim.getStyleClass().add("cover-rim"); frame.getStyleClass().add("cover-frame"); frame.setVisible(false); view.setSmooth(true); turn.setByAngle(360); turn.setInterpolator(Interpolator.LINEAR); turn.setCycleCount(Animation.INDEFINITE); setMinSize(0, 0); setCursor(javafx.scene.Cursor.HAND); setOnMouseClicked(e -> { if (e.getButton() == MouseButton.PRIMARY) choose(tab == COVER ? LYRICS : COVER); }); vinyl.setCache(true); vinyl.setCacheHint(javafx.scene.CacheHint.ROTATE); setAccessibleText("Capa"); }
+        void disc() { DeskArt.disc(vinyl.getGraphicsContext2D(), 640, DeskThemes.current.accent); }
+        void set(Image i) { view.setImage(i); vinyl.setVisible(i == null); frame.setVisible(i != null); requestLayout(); spin(); if (i != null && d.nav != null && d.nav.animate) { FadeTransition f = new FadeTransition(Duration.millis(360), frame); f.setFromValue(0); f.setToValue(1); f.play(); } }
         void spin() { boolean go = m.playing.get() && vinyl.isVisible() && getParent() != null && pane.getScene() != null; if (go) turn.play(); else turn.pause(); }
         @Override protected void layoutChildren() {
             double w = getWidth(), h = getHeight(), s = Math.min(w, h) * .94; vinyl.setScaleX(s / 640); vinyl.setScaleY(s / 640); vinyl.relocate((w - 640) / 2, (h - 640) / 2); Image i = view.getImage(); if (i == null) return;
-            double k = Math.min(w / i.getWidth(), h / i.getHeight()); view.setFitWidth(i.getWidth() * k); view.setFitHeight(i.getHeight() * k); view.relocate((w - i.getWidth() * k) / 2, (h - i.getHeight() * k) / 2);
+            double k = Math.max(0, Math.min((w - 2 * ROOM) / i.getWidth(), (h - 2 * ROOM) / i.getHeight())), iw = i.getWidth() * k, ih = i.getHeight() * k; view.setFitWidth(iw); view.setFitHeight(ih); clip.setWidth(iw); clip.setHeight(ih); rim.setWidth(Math.max(0, iw - 1)); rim.setHeight(Math.max(0, ih - 1)); frame.resizeRelocate((w - iw) / 2, (h - ih) / 2, iw, ih);
         }
     }
 

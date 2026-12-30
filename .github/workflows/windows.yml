@@ -69,6 +69,15 @@ jobs:
           $notes = & "$env:LOCALAPPDATA\Programs\Seeky\runtime\bin\java.exe" '-Dfile.encoding=UTF-8' '--add-modules' 'javafx.controls,javafx.web,javafx.media,javafx.swing' '-cp' "$apps\$($manifest.versionName)\*" 'mz.bam.seeky.android.DeskLauncher' '--note-test'
           $notes | Write-Host
           if ($LASTEXITCODE -ne 0) { throw "Editor de notas falhou" }
+      - name: Cantos redondos do Flash no ecrã verdadeiro
+        shell: pwsh
+        run: |
+          # 5.103.1: o Windows recorta a janela do painel; vê-se numa captura do ecrã, não numa imagem feita pelo Seeky.
+          $manifest = Get-Content entrega/windows/latest.json -Raw | ConvertFrom-Json
+          if ([version]$manifest.versionName -lt [version]'5.103.1') { Write-Host "Pacote anterior à 5.103.1"; exit 0 }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\capturas" | Out-Null
+          & "$env:LOCALAPPDATA\Programs\Seeky\runtime\bin\java.exe" '-Dfile.encoding=UTF-8' '--add-modules' 'javafx.controls,javafx.web,javafx.media,javafx.swing' '-cp' "$env:LOCALAPPDATA\Seeky\app\$($manifest.versionName)\*" 'mz.bam.seeky.android.DeskLauncher' "--corner-test=$env:RUNNER_TEMP\capturas\flash-ecra.png" | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "O painel do Flash ficou sem os cantos redondos" }
       - name: Autoteste pelo Seeky.exe
         shell: pwsh
         run: |

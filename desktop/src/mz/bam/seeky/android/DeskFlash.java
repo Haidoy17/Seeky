@@ -167,8 +167,8 @@ final class DeskFlash {
         root.getChildren().addAll(head, cats, status, results, foot);
         panelScene = new Scene(root, 440, 520); panelScene.getStylesheets().add(DeskMain.class.getResource("/seeky.css").toExternalForm());
         // 5.78: an opaque window. A transparent one is redrawn by the processor on Windows at every key and every
-        // result list, which made the panel slow to answer; the corners are square now, the rest looks the same.
-        panel = new Stage(StageStyle.UNDECORATED); panel.initOwner(owner); panel.setAlwaysOnTop(true); panel.setScene(panelScene); panel.setTitle("Seeky Flash");
+        // result list, which made the panel slow to answer; the corners are cut by Windows itself (DeskCorners).
+        panel = new Stage(StageStyle.UNDECORATED); panel.initOwner(owner); panel.setAlwaysOnTop(true); panel.setScene(panelScene); panel.setTitle("Seeky Flash · pesquisa"); DeskCorners.keep(panel, root, 22); // 5.103.1: o título tem de ser só desta janela
         panelScene.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.ESCAPE) panel.hide();
             else if (e.getCode() == KeyCode.DOWN && input.isFocused()) { results.requestFocus(); results.getSelectionModel().selectFirst(); }
@@ -178,7 +178,7 @@ final class DeskFlash {
         later.setOnFinished(e -> search());
         input.textProperty().addListener((o, a, b) -> later.playFromStart());
         // Click elsewhere: the panel folds away, like on the phone.
-        panel.focusedProperty().addListener((o, a, focused) -> { if (!focused && !d.getParameters().getNamed().containsKey("screenshots")) Platform.runLater(() -> { if (!panel.isFocused() && !anyPopup()) panel.hide(); }); });
+        panel.focusedProperty().addListener((o, a, focused) -> { if (!focused && !d.getParameters().getNamed().containsKey("screenshots") && !d.getParameters().getNamed().containsKey("corner-test")) Platform.runLater(() -> { if (!panel.isFocused() && !anyPopup()) panel.hide(); }); });
     }
     ContextMenu options(Result r) {
         MenuItem show = new MenuItem("Abrir"); show.setOnAction(e -> launch(r));

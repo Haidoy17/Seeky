@@ -19,8 +19,7 @@ import javax.imageio.ImageIO;
 
 /**
  * 5.103 · As capas das músicas no computador: a imagem dentro do ficheiro ou a que está na pasta do álbum, guardada em
- * %APPDATA%\Seeky\capas-musica para abrir depressa. Também a versão esbatida nas bordas, a desfocada para o fundo do
- * leitor e o disco de vinil para músicas sem capa, como no telemóvel.
+ * %APPDATA%\Seeky\capas-musica para abrir depressa. Também o disco de vinil para músicas sem capa, como no telemóvel.
  */
 final class DeskArt {
     private DeskArt() {}
@@ -81,10 +80,27 @@ final class DeskArt {
     static javafx.scene.image.Image sized(File jpg, int px) {
         if (px < 1) return null;
         try {
-            BufferedImage b = ImageIO.read(jpg); if (b == null) return null; double k = Math.min(1, px / (double) Math.min(b.getWidth(), b.getHeight()));
+            BufferedImage b = ImageIO.read(jpg); if (b == null) return null; b = trimmed(b); double k = Math.min(1, px / (double) Math.min(b.getWidth(), b.getHeight()));
             for (; k < .5; k *= 2) b = scale(b, .5); // por metades: sem serrilhado
             return SwingFXUtils.toFXImage(k < 1 ? scale(b, k) : b, null);
         } catch (Exception | OutOfMemoryError e) { return null; }
+    }
+    /**
+     * 5.103.1: as capas tiradas de vídeos trazem barras lisas em cima e em baixo (ou dos lados) para ficarem quadradas.
+     * Corta-as quando são mesmo barras: iguais dos dois lados, de uma só cor e com a imagem a começar numa linha direita.
+     */
+    static BufferedImage trimmed(BufferedImage b) {
+        int w = b.getWidth(), h = b.getHeight(), y = bar(b, true), x = y > 0 ? 0 : bar(b, false); return y + x == 0 ? b : b.getSubimage(x, y, w - 2 * x, h - 2 * y);
+    }
+    private static int at(BufferedImage b, boolean rows, int line, int i) { return rows ? b.getRGB(i, line) : b.getRGB(line, i); }
+    private static boolean near(int a, int b) { return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) < 20 && Math.abs((a >> 8 & 255) - (b >> 8 & 255)) < 20 && Math.abs((a & 255) - (b & 255)) < 20; }
+    /** Quantos pontos desta linha têm a cor {@code c} (0 a 1). */
+    private static double same(BufferedImage b, boolean rows, int line, int c) { int n = rows ? b.getWidth() : b.getHeight(), k = 0, all = 0; for (int i = 0; i < n; i += 3, all++) if (near(at(b, rows, line, i), c)) k++; return k / (double) all; }
+    private static int bar(BufferedImage b, boolean rows) {
+        int n = rows ? b.getHeight() : b.getWidth(), c = at(b, rows, 0, 0), first = 0, last = 0; if (n < 60) return 0;
+        while (first < n * .3 && same(b, rows, first, c) > .985) first++; while (last < n * .3 && same(b, rows, n - 1 - last, c) > .985) last++;
+        if (Math.min(first, last) < n * .03 || first >= n * .3 || last >= n * .3 || Math.abs(first - last) > Math.max(3, n * .015)) return 0;
+        int cut = Math.max(first, last) + 2; return same(b, rows, cut, c) < .4 && same(b, rows, n - 1 - cut, c) < .4 ? cut : 0;
     }
     static BufferedImage scale(BufferedImage b, double k) {
         int w = Math.max(1, (int) Math.round(b.getWidth() * k)), h = Math.max(1, (int) Math.round(b.getHeight() * k)); BufferedImage o = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB); Graphics2D g = o.createGraphics();
@@ -112,40 +128,8 @@ final class DeskArt {
     }
 
     // ---------------------------------------------------------------- leitor
-    static final float FEATHER = .10f;
-    /** A capa inteira, com as bordas a desaparecer no fundo. */
-    static WritableImage feathered(javafx.scene.image.Image src) {
-        int w = (int) src.getWidth(), h = (int) src.getHeight(), edge = Math.max(1, Math.round(Math.min(w, h) * FEATHER)); int[] px = new int[w * h];
-        src.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), px, 0, w); float[] fx = ramp(w, edge), fy = ramp(h, edge);
-        for (int y = 0, i = 0; y < h; y++) for (int x = 0; x < w; x++, i++) px[i] = Math.round((px[i] >>> 24) * fx[x] * fy[y]) << 24 | px[i] & 0xffffff;
-        WritableImage out = new WritableImage(w, h); out.getPixelWriter().setPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), px, 0, w); return out;
-    }
-    static float[] ramp(int n, int edge) { float[] f = new float[n]; for (int i = 0; i < n; i++) { float t = Math.min(1, Math.min(i + .5f, n - i - .5f) / edge); f[i] = t * t * (3 - 2 * t); } return f; }
-    /** Cópia pequena muito desfocada, para o fundo. */
-    static WritableImage soft(javafx.scene.image.Image src) {
-        int n = 64, sw = (int) src.getWidth(), sh = (int) src.getHeight(); PixelReader r = src.getPixelReader(); float[][] c = new float[3][n * n];
-        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { int cr = 0, cg = 0, cb = 0; for (int k = 0; k < 9; k++) { int p = r.getArgb(Math.min(sw - 1, (int) ((x + (k % 3 + .5) / 3) * sw / n)), Math.min(sh - 1, (int) ((y + (k / 3 + .5) / 3) * sh / n))); cr += p >> 16 & 255; cg += p >> 8 & 255; cb += p & 255; } c[0][y * n + x] = cr / 9f; c[1][y * n + x] = cg / 9f; c[2][y * n + x] = cb / 9f; }
-        for (float[] a : c) for (int pass = 0; pass < 3; pass++) { blur(a, n, 5, 1, n); blur(a, n, 5, n, 1); }
-        WritableImage out = new WritableImage(n, n); PixelWriter w = out.getPixelWriter();
-        for (int i = 0; i < n * n; i++) w.setArgb(i % n, i / n, 0xff000000 | Math.round(c[0][i]) << 16 | Math.round(c[1][i]) << 8 | Math.round(c[2][i]));
-        return out;
-    }
-    static void blur(float[] a, int n, int radius, int step, int line) {
-        float[] o = new float[n]; for (int l = 0; l < n; l++) { for (int i = 0; i < n; i++) { float s = 0; for (int k = -radius; k <= radius; k++) s += a[l * line + Math.max(0, Math.min(n - 1, i + k)) * step]; o[i] = s / (2 * radius + 1); } for (int i = 0; i < n; i++) a[l * line + i * step] = o[i]; }
-    }
     static double luminance(int c) { double t = 0; double[] k = {.2126, .7152, .0722}; for (int i = 0; i < 3; i++) { double v = (c >> 16 - 8 * i & 255) / 255.0; t += k[i] * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); } return t; }
     static double contrast(int a, int b) { double x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
-    /** Quanto véu é preciso para que o texto menos forte se leia sobre a parte mais clara do fundo. */
-    static double veil(javafx.scene.image.Image soft, int bg, int text) {
-        int light = 0; double top = -1; PixelReader r = soft.getPixelReader();
-        for (int y = 0; y < soft.getHeight(); y += 2) for (int x = 0; x < soft.getWidth(); x += 2) { int c = r.getArgb(x, y) & 0xffffff; double l = luminance(c); if (l > top) { top = l; light = c; } }
-        double a = .45; while (a < .94 && contrast(DeskThemes.blend(light, bg, (float) a), text) < 5) a += .02; return a;
-    }
-    /** O leitor é sempre uma sala escura, com a cor do tema escolhido. */
-    static DeskThemes.Theme night(DeskThemes.Theme t) {
-        int bg = DeskThemes.blend(0x121317, t.accent, .10f), accent = t.accent; for (float k = .06f; contrast(accent, bg) < 5 && k < 1; k += .06f) accent = DeskThemes.blend(t.accent, 0xffffff, k);
-        return new DeskThemes.Theme("Leitor", "", false, bg, DeskThemes.blend(bg, 0xffffff, .06f), 0xf6f6f8, 0xbcbdc6, DeskThemes.blend(bg, 0xffffff, .16f), accent, contrast(accent, 0x111318) >= contrast(accent, 0xffffff) ? 0x111318 : 0xffffff);
-    }
     /** Disco de vinil para quando não há capa. */
     static void disc(GraphicsContext g, double size, int accent) {
         double c = size / 2, r = size * .49; g.clearRect(0, 0, size, size);
