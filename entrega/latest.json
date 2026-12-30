@@ -1,8 +1,8 @@
 {
-  "versionCode": 5014000,
-  "versionName": "5.104.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.104.0.apk",
-  "sha256": "6f64ee650ca3564606824cb31f9d94c37a8e3f3acc22d0764786f7e2a486ebc1",
-  "bytes": 14218838,
-  "notes": "Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows. Windows: capa da música sem quadrado, a desfazer-se no fundo como no telemóvel, e a letra com o espaço todo."
+  "versionCode": 5015000,
+  "versionName": "5.105.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.105.0.apk",
+  "sha256": "c41013d1ac7ce21d42a6e4cf5af24ffe03021cc2fc6aab0e0465d81a795f0443",
+  "bytes": 14222934,
+  "notes": "Ao rolar, o conteúdo desfaz-se como fumo nas pontas em toda a aplicação, sem cortes a direito. Vidro líquido nos botões, cartões, campos e janelas que ainda eram lisos. «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky»."
 }

@@ -1,10 +1,10 @@
 {
-  "versionCode": 5014000,
-  "versionName": "5.104.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.104.0-app.zip",
-  "sha256": "1dd58d3f128a3470c6f0aacc74342ed5e7702752654763e5a3fe4e9668be651f",
-  "bytes": 9739270,
+  "versionCode": 5015000,
+  "versionName": "5.105.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.105.0-app.zip",
+  "sha256": "54b88133ce80784fc98ea82011291fd97604e7dd98ba6bb505c9375ed89247c4",
+  "bytes": 9739445,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows. Windows: capa da música sem quadrado, a desfazer-se no fundo como no telemóvel, e a letra com o espaço todo."
+  "notes": "Ao rolar, o conteúdo desfaz-se como fumo nas pontas em toda a aplicação, sem cortes a direito. Vidro líquido nos botões, cartões, campos e janelas que ainda eram lisos. «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky»."
 }
