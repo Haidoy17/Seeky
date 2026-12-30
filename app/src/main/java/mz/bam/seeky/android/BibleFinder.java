@@ -38,7 +38,20 @@ final class BibleFinder {
     final String[] known;
 
     /** Lower case, no accents, single spaces: " porque deus amou o mundo ". */
-    static String plain(String text) { return " " + Normalizer.normalize((text == null ? "" : text).toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim() + " "; }
+    static String plain(String text) {
+        /* 5.104: letra a letra, com uma tabela; o Normalizer e as expressões, em 31 000 versículos, demoravam muito num telemóvel */
+        int n = text == null ? 0 : text.length(); StringBuilder out = new StringBuilder(n + 2).append(' ');
+        for (int i = 0; i < n; i++) {
+            char c = text.charAt(i); String f = c < FOLDED.length ? FOLDED[c] : c >= 0x2010 && c <= 0x2027 ? "" : null;
+            if (f == null) return slow(text);
+            if (!f.isEmpty()) out.append(f); else if (out.charAt(out.length() - 1) != ' ') out.append(' ');
+        }
+        if (out.length() == 1 || out.charAt(out.length() - 1) != ' ') out.append(' ');
+        return out.toString();
+    }
+    /** What each Latin letter becomes ("Ã" → "a"); "" for what separates words. */
+    static final String[] FOLDED = new String[0x250]; static { for (int i = 0; i < FOLDED.length; i++) FOLDED[i] = slow(String.valueOf((char) i)).trim(); }
+    static String slow(String text) { return " " + Normalizer.normalize((text == null ? "" : text).toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim() + " "; }
     static String[] tokens(String plain) { String t = plain.trim(); return t.isEmpty() ? new String[0] : t.split(" "); }
     static final Set<String> SMALL_PLAIN = new HashSet<>(); static { for (String w : SMALL) SMALL_PLAIN.add(plain(w).trim()); }
     static String stem(String w) { String s = w; if (s.length() > 4 && s.endsWith("s")) s = s.substring(0, s.length() - 1); return s.length() > 5 ? s.substring(0, 5) : s; }
@@ -53,13 +66,13 @@ final class BibleFinder {
 
     BibleFinder(Source source) throws Exception {
         List<String> b = new ArrayList<>(), t = new ArrayList<>(); List<Integer> c = new ArrayList<>(), v = new ArrayList<>();
-        source.each((book, chapter, verse, text) -> { b.add(book); c.add(chapter); v.add(verse); t.add(text == null ? "" : text.replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim()); });
-        count = b.size(); books = b.toArray(new String[0]); texts = t.toArray(new String[0]); plain = new String[count]; chapters = new int[count]; verses = new int[count]; words = new int[count][];
-        Set<String> vocabulary = new HashSet<>(); Map<String, Integer> ids = new HashMap<>(); List<int[]> lists = new ArrayList<>(); List<Integer> sizes = new ArrayList<>();
+        source.each((book, chapter, verse, text) -> { b.add(book); c.add(chapter); v.add(verse); t.add(clean(text)); });
+        count = whole = b.size(); books = b.toArray(new String[0]); texts = t.toArray(new String[0]); plain = new String[count]; chapters = new int[count]; verses = new int[count]; words = new int[count][];
+        Set<String> vocabulary = new HashSet<>(); Map<String, String> met = new HashMap<>(); Map<String, Integer> ids = new HashMap<>(); List<int[]> lists = new ArrayList<>(); List<Integer> sizes = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             chapters[i] = c.get(i); verses[i] = v.get(i);
             LinkedHashSet<String> seen = new LinkedHashSet<>(); plain[i] = plain(texts[i]);
-            for (String w : tokens(plain[i])) if (!small(w)) { seen.add(stem(w)); vocabulary.add(w); }
+            for (String w : tokens(plain[i])) { String s = met.get(w); if (s == null) { s = small(w) ? "" : stem(w); met.put(w, s); if (!s.isEmpty()) vocabulary.add(w); } if (!s.isEmpty()) seen.add(s); }
             int[] mine = new int[seen.size()]; int k = 0;
             for (String s : seen) {
                 Integer id = ids.get(s); if (id == null) { id = lists.size(); ids.put(s, id); lists.add(new int[8]); sizes.add(0); }
@@ -72,7 +85,15 @@ final class BibleFinder {
         for (Map.Entry<String, Integer> e : ids.entrySet()) postings.put(e.getKey(), Arrays.copyOf(lists.get(e.getValue()), sizes.get(e.getValue())));
         known = vocabulary.toArray(new String[0]); Arrays.sort(known);
     }
-    double weight(String stem) { int[] p = postings.get(stem); return p == null ? 0 : Math.log(1 + (double) count / p.length); }
+    /** The verse without marks and with single spaces. */
+    static String clean(String text) {
+        if (text == null) return ""; String s = text.indexOf('<') >= 0 ? text.replaceAll("<[^>]*>", "") : text; int n = s.length(); boolean odd = false;
+        for (int i = 0; i < n && !odd; i++) { char c = s.charAt(i); odd = c < ' ' || c == ' ' && i + 1 < n && s.charAt(i + 1) == ' '; }
+        return (odd ? s.replaceAll("\\s+", " ") : s).trim();
+    }
+    /** Quantos versículos tem a Bíblia toda; mais do que {@link #count} quando aqui só estão alguns dela. */
+    int whole;
+    double weight(String stem) { int[] p = postings.get(stem); return p == null ? 0 : Math.log(1 + (double) whole / p.length); }
 
     /** Words that translations exchange, without accents; used when this Bible does not have the one typed. */
     static final String[][] ALIKE = {{"verbo", "palavra"}, {"caridade", "amor"}, {"jeova", "senhor", "iave", "yahweh"}, {"concerto", "alianca", "pacto"}, {"esconderijo", "abrigo", "refugio"}, {"galardao", "recompensa"},
@@ -101,7 +122,7 @@ final class BibleFinder {
         }
         if (t.stems.size() == 1) t.verses = postings.get(t.stems.iterator().next());
         else if (!t.stems.isEmpty()) { BitSet all = new BitSet(count); for (String k : t.stems) for (int i : postings.get(k)) all.set(i); t.verses = all.stream().toArray(); }
-        t.full = t.verses.length == 0 ? 0 : Math.log(1 + (double) count / t.verses.length); t.weight = trust * t.full;
+        t.full = t.verses.length == 0 ? 0 : Math.log(1 + (double) whole / t.verses.length); t.weight = trust * t.full;
         return t;
     }
     /** Letters to change, add, drop or swap to turn one word into the other (stops counting above {@code limit}). */
@@ -225,9 +246,11 @@ final class BibleFinder {
     static synchronized BibleFinder of(String key, Source source) throws Exception {
         BibleFinder f = CACHE.get(key); if (f != null) return f;
         if (CACHE.size() > 2) CACHE.clear();
-        f = new BibleFinder(source); CACHE.put(key, f); return f;
+        f = new BibleFinder(source); CACHE.put(key, f); ready = true; return f;
     }
-    static synchronized void forget() { CACHE.clear(); }
+    /** Whether a Bible is already prepared: the first search after opening the app has to wait for it. */
+    static volatile boolean ready;
+    static synchronized void forget() { CACHE.clear(); ready = false; }
 
     // ---- Seeky IA: plain words → the passage
     /** Asks the model which passages the person means; the text itself then comes from the Bible on the device. */

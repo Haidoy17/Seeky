@@ -38,6 +38,18 @@ public class Find560Test {
     void drain()throws Exception{for(int i=0;i<5;i++){FlashPassages.WORK.submit(()->{}).get(20,TimeUnit.SECONDS);PlusUi.WORK.submit(()->{}).get(20,TimeUnit.SECONDS);shadowOf(Looper.getMainLooper()).idle();}}
 
     static TextView find(View v,String text){if(v instanceof TextView&&((TextView)v).getText().toString().contains(text))return (TextView)v;if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++){TextView t=find(g.getChildAt(i),text);if(t!=null)return t;}}return null;}
+    /** 5.104: a primeira frase não espera pela preparação da Bíblia. */
+    @Test public void theFirstPhraseIsAnsweredBeforeTheBibleIsPrepared()throws Exception{
+        String[][] asked={{"porque deus amou o mundo","João 3:16"},{"plenitude recebemos graca","João 1:16"},{"o senhor é o meu pastor","Salmos 23:1"},{"habitou entre nos cheio","João 1:14"},{"nele habita toda a plenitude","Colossenses 2:9"}};
+        for(String[] q:asked){assertFalse(BibleFinder.ready);List<BibleFinder.Hit> h=BibleFind.now(app,q[0],3);assertFalse(q[0],h.isEmpty());assertEquals(q[1],h.get(0).title());}
+        assertFalse("answered straight from the database",BibleFinder.ready);assertTrue(BibleFind.now(app,"receita de bolo com chocolate",3).isEmpty());
+        ActivityController<FlashSearchActivity> flash=Robolectric.buildActivity(FlashSearchActivity.class);flash.get().setTheme(android.R.style.Theme_Material_NoActionBar);flash.setup();FlashSearchActivity f=flash.get();
+        f.input.setText("porque deus amou o mundo de tal");f.search();for(int i=0;i<4;i++){BibleFind.WARM.submit(()->{}).get(20,TimeUnit.SECONDS);drain();}
+        assertTrue("prepared when the Flash opens",BibleFinder.ready);View first=f.panel.passages.getChildAt(0);assertTrue(((TextView)first).getText().toString().startsWith("João 3:16"));
+        try(PlusStore db=new PlusStore(app)){db.getWritableDatabase().delete("bible_verses",null,null);db.getWritableDatabase().delete("bible_sources",null,null);}
+        f.input.setText("bem aventurados os mansos de coração");f.search();drain();assertNotNull("says what is missing",find(f.panel.passages,"Descarregue uma Bíblia"));
+        flash.pause().stop().destroy();
+    }
     @Test public void aPhraseFindsItsVerseInTheFlashAndOpensThePassageWithTheVerseMarked()throws Exception{
         List<BibleFinder.Hit> hits=BibleFind.local(app,"da sua plenitude nos tem dado graça sobre graça",3);
         assertFalse(hits.isEmpty());assertEquals("João 1:16",hits.get(0).title());assertTrue(BibleFinder.confident(hits));

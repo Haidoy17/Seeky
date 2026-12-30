@@ -1,1 +1,1 @@
-Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações.
+Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows. Windows: capa da música sem quadrado, a desfazer-se no fundo como no telemóvel, e a letra com o espaço todo.
