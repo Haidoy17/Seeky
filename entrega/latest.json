@@ -1,8 +1,8 @@
 {
-  "versionCode": 5013000,
-  "versionName": "5.103.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.103.0.apk",
-  "sha256": "2f349aaf0d400933e78db1d554d07d25e6df1f25bc39531b6aaec00e5aeef9a0",
+  "versionCode": 5013100,
+  "versionName": "5.103.1",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.103.1.apk",
+  "sha256": "9ba02ca3f0a2e3534bdf7ac1eb8555b724e290a1936b0d36d70e411df61530be",
   "bytes": 14214742,
-  "notes": "Windows: o leitor de música tem agora duas partes, a biblioteca de um lado e um leitor grande do outro, com capas, letra grande, transcrição com IA, fila e equalizador. Android: mesma versão, sem alterações visíveis."
+  "notes": "Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações."
 }

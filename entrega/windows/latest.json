@@ -1,10 +1,10 @@
 {
-  "versionCode": 5013000,
-  "versionName": "5.103.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.103.0-app.zip",
-  "sha256": "cee838709a950b7a9863ae5919d7ddf9a2ab5b27cb231b258c167f3fbfb4afa0",
-  "bytes": 9733686,
+  "versionCode": 5013100,
+  "versionName": "5.103.1",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.103.1-app.zip",
+  "sha256": "93f2a8305d809855c6a173d7a2de011b0a3415434c86d216a86d2b5ba29fae37",
+  "bytes": 9736969,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Windows: o leitor de música tem agora duas partes, a biblioteca de um lado e um leitor grande do outro, com capas, letra grande, transcrição com IA, fila e equalizador. Android: mesma versão, sem alterações visíveis."
+  "notes": "Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações."
 }
