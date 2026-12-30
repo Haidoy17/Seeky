@@ -62,7 +62,7 @@ public final class EqualizerActivity extends Activity {
         return t;
     }
 
-    GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
+    GradientDrawable round(int color, float r) { GradientDrawable g = new LiquidShape(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
 
     /** Guarda e aplica já, no máximo vinte vezes por segundo: ouve-se a mudança enquanto o dedo se move. */
     void changed(boolean custom) {
@@ -81,7 +81,7 @@ public final class EqualizerActivity extends Activity {
         panel = CoverArt.panel(look);
         SystemBars.paint(this, look.bg, look.bg);
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(look.bg);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(look.bg));
         scroll.setVerticalScrollBarEnabled(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);

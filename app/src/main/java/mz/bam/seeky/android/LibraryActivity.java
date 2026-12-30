@@ -97,7 +97,7 @@ public final class LibraryActivity extends Activity {
         return t;
     }
 
-    GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
+    GradientDrawable round(int color, float r) { GradientDrawable g = new LiquidShape(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
 
     @Override protected void attachBaseContext(Context c) { super.attachBaseContext(AppLanguage.wrap(c)); }
 
@@ -158,7 +158,7 @@ public final class LibraryActivity extends Activity {
     void build() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(p.bg);
+        root.setBackground(GlassBackdrop.of(this));
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(12), dp(10), dp(12), dp(4));
@@ -245,7 +245,7 @@ public final class LibraryActivity extends Activity {
         mini = new LinearLayout(this);
         mini.setGravity(Gravity.CENTER_VERTICAL);
         mini.setPadding(dp(14), dp(8), dp(8), dp(8));
-        mini.setBackgroundColor(p.bg);
+        mini.setBackground(ThemeStyle.soft(this, 22));
         /* 5.101: a capa do que está a tocar */
         FrameLayout cover = new FrameLayout(this);
         cover.setBackground(round(p.tint, 10));
@@ -272,7 +272,7 @@ public final class LibraryActivity extends Activity {
         prev.addView(new Icons(this, "skipprev", p.ink), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
         miniPlay = new Icons(this, "playfill", p.onAccent);
         play.addView(miniPlay, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        GradientDrawable circle = new GradientDrawable();
+        GradientDrawable circle = new LiquidShape();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(p.accent);
         play.setBackground(circle);
@@ -708,7 +708,7 @@ public final class LibraryActivity extends Activity {
     static View locateButton(Context c, AppPalette look, Runnable run) {
         float d = c.getResources().getDisplayMetrics().density;
         FrameLayout b = new FrameLayout(c);
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new LiquidShape();
         g.setShape(GradientDrawable.OVAL);
         g.setColor(look.surface);
         b.setBackground(g);

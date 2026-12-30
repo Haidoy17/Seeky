@@ -183,7 +183,7 @@ public final class ScanActivity extends Activity {
     }
 
     GradientDrawable round(int color, int radius) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new LiquidShape();
         g.setColor(color);
         g.setCornerRadius(dp(radius));
         return g;

@@ -154,7 +154,7 @@ public final class NotepadActivity extends Activity {
         listBox = s.column(); content.addView(listBox, s.gap(6));
         // Floating bar: search · templates · new
         LinearLayout bar = s.row(); bar.setPadding(dp(14), dp(26), dp(14), dp(14));
-        /* 5.99: doca de vidro solta; a lista passa por trás e desvanece-se só junto à borda */bar.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{s.p.bg, s.p.bg & 0xffffff | 0xb0000000, s.p.bg & 0xffffff}));
+        /* 5.99: doca de vidro solta; a lista passa por trás e desvanece-se só junto à borda */bar.setBackground(new LiquidShape(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{s.p.bg, s.p.bg & 0xffffff | 0xb0000000, s.p.bg & 0xffffff}));
         LinearLayout pill = s.row(); pill.setBackground(new GlassDrawable(this, false, false, -1)); pill.setPadding(dp(18), 0, dp(6), 0);
         pill.addView(NoteIcons.of(this, "search", s.p.muted), new LinearLayout.LayoutParams(dp(20), dp(20)));
         EditText search = new EditText(this); search.setHint(tr(tab.equals("tasks") ? "Procurar tarefas" : "Pesquisar")); search.setText(query); search.setSingleLine(true); search.setBackground(null); search.setTextColor(s.p.ink); search.setHintTextColor(s.p.muted); search.setTextSize(16); search.setPadding(dp(10), 0, 0, 0);
@@ -366,7 +366,7 @@ public final class NotepadActivity extends Activity {
     /** polish: a drawn check box (rounded square, filled with a tick when done) instead of the ☐ ☑ characters. */
     View taskBox(boolean done) {
         FrameLayout f = new FrameLayout(this); FrameLayout box = new FrameLayout(this);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setCornerRadius(dp(6)); g.setColor(done ? s.p.accent : 0); g.setStroke(dp(2), done ? s.p.accent : s.p.muted); box.setBackground(g);
+        android.graphics.drawable.GradientDrawable g = new LiquidShape(); g.setCornerRadius(dp(6)); g.setColor(done ? s.p.accent : 0); g.setStroke(dp(2), done ? s.p.accent : s.p.muted); box.setBackground(g);
         if (done) box.addView(new Icons(this, "check", s.p.onAccent), new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
         f.addView(box, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.START | Gravity.TOP)); ((FrameLayout.LayoutParams) box.getLayoutParams()).topMargin = dp(1);
         f.setClickable(true); return f;
@@ -672,7 +672,7 @@ public final class NotepadActivity extends Activity {
         live = new java.lang.ref.WeakReference<>(this); markInUse(this, n.id, n.shownTitle());
         int[] pp = paper(n.paper); ink = pp[2]; muted = pp[3];
         editorRoot = s.column();
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(pp[0] == s.p.bg ? GlassBackdrop.of(this) : bg);
+        GradientDrawable bg = new LiquidShape(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(pp[0] == s.p.bg ? GlassBackdrop.of(this) : bg);
         setContentView(editorRoot); SystemBars.paint(this,pp[0],pp[1]);
         // Top bar: back · undo/redo · read/edit · more
         LinearLayout top = s.row(); top.setPadding(dp(14), dp(10), dp(14), dp(6));

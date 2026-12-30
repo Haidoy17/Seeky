@@ -83,7 +83,7 @@ final class FlashPassages {
         s.append('\n').append(sub); s.setSpan(new ForegroundColorSpan(p.muted), title.length() + 1, s.length(), 0);
         v.setText(s); v.setTextSize(14); v.setTextColor(p.ink); v.setMaxLines(4); v.setGravity(Gravity.CENTER_VERTICAL);
         int pad = PlusUi.dp(c, 12); v.setPadding(pad, PlusUi.dp(c, 9), pad, PlusUi.dp(c, 9));
-        GradientDrawable bg = new GradientDrawable(); bg.setColor(p.tint); bg.setCornerRadius(PlusUi.dp(c, 14)); v.setBackground(bg);
+        GradientDrawable bg = new LiquidShape(); bg.setColor(p.tint); bg.setCornerRadius(PlusUi.dp(c, 14)); v.setBackground(bg);
         v.setCompoundDrawablePadding(PlusUi.dp(c, 8)); v.setOnClickListener(x -> click.run()); v.setFocusable(true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.bottomMargin = PlusUi.dp(c, 8); v.setLayoutParams(lp);
         return v;

@@ -240,7 +240,7 @@ final class StudyAgenda {
         t.setTextSize(14);
         t.setTextColor(p.ink);
         t.setPadding(a.dp(14), a.dp(11), a.dp(14), a.dp(11));
-        GradientDrawable bg = new GradientDrawable();
+        GradientDrawable bg = new LiquidShape();
         bg.setColor(p.tint);
         bg.setCornerRadius(a.dp(12));
         t.setBackground(bg);

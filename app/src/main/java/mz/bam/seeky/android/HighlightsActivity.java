@@ -26,7 +26,7 @@ public final class HighlightsActivity extends Activity {
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
         s=new Screens(this);only=getIntent().getStringExtra("uri");byBook=getSharedPreferences("seeky",0).getBoolean("marks_by_book",false);
-        LinearLayout root=s.column();root.setBackgroundColor(s.p.bg);root.setPadding(s.dp(16),s.dp(10),s.dp(16),0);
+        LinearLayout root=s.column();root.setBackground(GlassBackdrop.of(this));root.setPadding(s.dp(16),s.dp(10),s.dp(16),0);
         root.addView(s.header(only==null?"As minhas marcações":"Marcações deste livro",null,this::finish));
 
         LinearLayout searchBox=s.row();searchBox.setBackground(new SearchLine(this,false));searchBox.setPadding(s.dp(4),0,0,0);
@@ -76,7 +76,7 @@ public final class HighlightsActivity extends Activity {
         for(int i=0;i<Highlights.KINDS.length;i++){
             final String key=Highlights.KINDS[i];final int index=i;int n=0;for(Highlights.Entry e:all)if(Highlights.colourIndex(e.kind)==index&&!Highlights.style(e.kind).equals("note"))n++;if(n==0)continue;
             boolean on=key.equals(colour);
-            FrameLayout dot=new FrameLayout(this);GradientDrawable g=new GradientDrawable();g.setShape(GradientDrawable.OVAL);g.setColor(Highlights.COLORS[i]);g.setStroke(s.dp(on?3:1),on?s.p.accent:(s.p.ink&0xffffff)|0x33000000);dot.setBackground(g);
+            FrameLayout dot=new FrameLayout(this);GradientDrawable g=new LiquidShape();g.setShape(GradientDrawable.OVAL);g.setColor(Highlights.COLORS[i]);g.setStroke(s.dp(on?3:1),on?s.p.accent:(s.p.ink&0xffffff)|0x33000000);dot.setBackground(g);
             if(on)dot.addView(new Icons(this,"check",0xff272237),new FrameLayout.LayoutParams(s.dp(16),s.dp(16),Gravity.CENTER));
             dot.setContentDescription(AppLanguage.text(this,Highlights.NAMES[i])+" "+n);dot.setOnClickListener(v->{colour=on?null:key;buildFilters();refresh();});Motion.touch(dot);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(s.dp(30),s.dp(30));lp.rightMargin=s.dp(10);colours.addView(dot,lp);

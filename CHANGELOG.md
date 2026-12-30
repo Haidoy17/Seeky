@@ -1,5 +1,16 @@
 # Registo de alterações
 
+## 5.105.0 — 2026-12-30
+
+- **Pontas em fumo, em toda a aplicação (Android).** Ao rolar, o que passa para cima ou para baixo desfaz-se devagar no
+  fundo em vez de ser cortado por uma linha recta: ecrãs principais, painéis, janelas, listas, notas, Bíblia, leitor e Flash.
+- **Vidro líquido em toda a aplicação (Android).** Botões, cartões, campos, etiquetas e janelas que ainda eram lisos têm o
+  mesmo vidro da barra de navegação, e os ecrãs principais, Música, Estudar com Seeky, Marcações, Ferramentas e o bloqueio
+  têm as luzes ténues por trás. As páginas de leitura, as cores para escolher e as barras de progresso ficam lisas.
+- **Notas deste livro.** «Abrir no Bloco de notas» já não aparece cortado; os dois botões têm sempre a mesma altura.
+- **Índice dos PDF sem avisos.** O índice é lido por trás; se demorar, abre-se logo «Ir para página».
+- **Flash.** O campo de pesquisa diz apenas «Seeky».
+
 ## 5.104.0 — 2026-12-30
 
 - **Flash: a escritura pela frase, logo (Android).** Escrever um bocado de um versículo no botão Flash mostra a passagem de

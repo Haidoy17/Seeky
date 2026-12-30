@@ -59,7 +59,7 @@ public final class BibleStudyActivity extends Activity {
     void render(LinearLayout content,Day d){
         // Today
         LinearLayout hero=s.column();hero.setPadding(s.dp(18),s.dp(16),s.dp(18),s.dp(18));
-        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(26));GlassDrawable shine=new GlassDrawable(this,true,false,26);shine.base=0;hero.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{g,shine}));/* 5.99: brilho e rebordo de vidro sobre a cor do tema */
+        GradientDrawable g=new LiquidShape(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(26));GlassDrawable shine=new GlassDrawable(this,true,false,26);shine.base=0;hero.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{g,shine}));/* 5.99: brilho e rebordo de vidro sobre a cor do tema */
         int ink=AppPalette.contrast(0xffffffff,s.p.heroStart)>=3?0xffffffff:0xff141820;
         TextView streak=s.text(d.streak>0?d.streak+" "+AppLanguage.text(this,d.streak==1?"dia seguido":"dias seguidos"):AppLanguage.text(this,"Comece hoje a sua sequência"),22,ink,true);
         // polish: a drawn icon beside the streak instead of an emoji
@@ -218,7 +218,7 @@ public final class BibleStudyActivity extends Activity {
     View chapterRow(String book,int chapter,boolean done,boolean bible){
         LinearLayout r=s.row();r.setPadding(0,s.dp(6),0,s.dp(6));
         TextView check=s.text(done?"✓":"",18,done?s.p.onAccent:s.p.muted,true);check.setGravity(Gravity.CENTER);
-        GradientDrawable box=new GradientDrawable();box.setCornerRadius(s.dp(10));box.setColor(done?s.p.accent:0);box.setStroke(s.dp(2),done?s.p.accent:s.p.line);check.setBackground(box);
+        GradientDrawable box=new LiquidShape();box.setCornerRadius(s.dp(10));box.setColor(done?s.p.accent:0);box.setStroke(s.dp(2),done?s.p.accent:s.p.line);check.setBackground(box);
         check.setContentDescription(AppLanguage.text(this,done?"Desmarcar":"Marcar como lido")+" "+BibleGame.display(book)+" "+chapter);
         check.setOnClickListener(v->PlusUi.run(this,()->{try(BibleStudyStore st=new BibleStudyStore(this)){if(done)st.unread(book,chapter,System.currentTimeMillis());else st.read(book,chapter,System.currentTimeMillis());}PlusUi.post(this,this::home);}));
         r.addView(check,new LinearLayout.LayoutParams(s.dp(34),s.dp(34)));

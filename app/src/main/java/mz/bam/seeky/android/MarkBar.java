@@ -39,7 +39,7 @@ final class MarkBar {
         colour=Math.max(0,Math.min(Highlights.KEYS.length-1,p.getInt("mark_colour",0)));
         AppPalette pal=AppPalette.of(a);
         card=new LinearLayout(a);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(8),dp(6),dp(8),dp(4));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(pal.surface);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),(pal.ink&0xffffff)|0x18000000);card.setBackground(bg);card.setElevation(dp(12));
+        GradientDrawable bg=new LiquidShape();bg.setColor(pal.surface);bg.setCornerRadius(dp(18));bg.setStroke(dp(1),(pal.ink&0xffffff)|0x18000000);card.setBackground(bg);card.setElevation(dp(12));
         LinearLayout styles=new LinearLayout(a);
         for(int i=0;i<STYLES.length;i++){final String s=STYLES[i];Glyph g=new Glyph(a,s,pal);g.setContentDescription(AppLanguage.text(a,STYLE_NAMES[i]));g.setOnClickListener(v->pickStyle(s));Motion.touch(g);glyphs[i]=g;styles.addView(g,new LinearLayout.LayoutParams(0,dp(46),1));}
         card.addView(styles);
@@ -100,7 +100,7 @@ final class MarkBar {
         for(int i=0;i<glyphs.length;i++){glyphs[i].selected=STYLES[i].equals(style);glyphs[i].color=Highlights.color(Highlights.kind(STYLES[i],colour));glyphs[i].invalidate();}
         String verb=STYLE_NAMES[java.util.Arrays.asList(STYLES).indexOf(style)];
         for(int i=0;i<pills.length;i++){
-            GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(13));g.setColor(Highlights.color(Highlights.kind(style,i)));
+            GradientDrawable g=new LiquidShape();g.setCornerRadius(dp(13));g.setColor(Highlights.color(Highlights.kind(style,i)));
             if(i==colour)g.setStroke(dp(3),pal.ink);else g.setStroke(dp(1),(pal.ink&0xffffff)|0x22000000);
             pills[i].setBackground(g);
             pills[i].setContentDescription(AppLanguage.text(a,verb)+" "+AppLanguage.text(a,Highlights.NAMES[i]).toLowerCase(java.util.Locale.ROOT));

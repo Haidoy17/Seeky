@@ -45,7 +45,7 @@ final class PassageLookup {
     static void forNote(NotepadActivity n) { new PassageLookup(n, n, null).open(""); }
     int dp(float n) { return PlusUi.dp(a, n); }
     String tr(String s) { return AppLanguage.text(a, s); }
-    GradientDrawable round(int color, float r) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
+    GradientDrawable round(int color, float r) { GradientDrawable g = new LiquidShape(); g.setColor(color); g.setCornerRadius(dp(r)); return g; }
     TextView label(String s, float size, int color, boolean bold) { TextView t = new TextView(a); t.setText(s); t.setTextSize(size); t.setTextColor(color); if (bold) t.setTypeface(ThemeStyle.BOLD); return t; }
 
     void open(String typed) {
