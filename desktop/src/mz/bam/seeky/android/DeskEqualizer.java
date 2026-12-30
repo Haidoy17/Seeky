@@ -22,7 +22,7 @@ final class DeskEqualizer {
     static final float TOP = 12;
     final DeskMedia m; final EqCurve.Settings s = new EqCurve.Settings(); final Region view; final Graph graph = new Graph();
     final FlowPane presets = new FlowPane(6, 6); final CheckBox on = new CheckBox("Ligado"), level = new CheckBox("Evitar distorção"); final Slider bass = new Slider(0, 100, 0), treble = new Slider(-12, 12, 0), balance = new Slider(-100, 100, 0);
-    boolean filling; DeskThemes.Theme theme = DeskArt.night(DeskThemes.current); final float[] heard = new float[40];
+    boolean filling; DeskThemes.Theme theme = DeskThemes.current; final float[] heard = new float[40];
 
     DeskEqualizer(DeskMedia m) {
         this.m = m; read(); graph.setMinHeight(170); graph.setPrefHeight(230); VBox.setVgrow(graph, Priority.ALWAYS);

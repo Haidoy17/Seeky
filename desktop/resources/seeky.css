@@ -404,14 +404,19 @@
 
 /* 5.94: Flash sem caixas nos resultados */
 .flash-panel { -fx-border-color: -seeky-line; }
+.flash-panel.rounded { -fx-border-radius: 22; -fx-background-radius: 22; }
 .flash-panel .track-cell .badge, .root-pane.flash-panel .track-cell .button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
 .root-pane.flash-panel .track-cell .button:hover, .root-pane.flash-panel .track-cell .button:focused { -fx-background-color: -seeky-line; }
 
-/* 5.103: música em duas partes. À direita o leitor, sempre uma sala escura com as suas cores */
+/* 5.103: música em duas partes. À direita o leitor */
 .root-pane .music-split, .root-pane .music-split > .split-pane-divider { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
 .root-pane .music-split > .split-pane-divider { -fx-padding: 0 5; }
 .root-pane .music-split > .split-pane-divider > .horizontal-grabber { -fx-background-color: -seeky-line; -fx-background-insets: 0; -fx-background-radius: 2; -fx-padding: 22 1.5; }
-.player-pane { -fx-background-color: -seeky-bg; }
+.player-pane { -fx-background-color: transparent; }
+/* 5.103.1: a mesma cor do resto da janela; os comandos num painel de vidro */
+.player-dock { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-surface; -fx-background-radius: 28; -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-border-radius: 28; -fx-border-width: 1; -fx-padding: 12 20 14 20; -fx-effect: dropshadow(gaussian, -seeky-shade, 18, 0.05, 0, 4); }
+.cover-frame { -fx-effect: dropshadow(gaussian, -seeky-shade, 20, 0.08, 0, 5); }
+.cover-rim { -fx-fill: transparent; -fx-stroke: rgba(255,255,255,0.34); -fx-stroke-width: 1; }
 .player-pane .label, .player-pane .heading { -fx-text-fill: -seeky-ink; }
 .player-pane .muted { -fx-text-fill: -seeky-muted; }
 .player-pane .player-title { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: -seeky-ink; }
@@ -425,6 +430,7 @@
 .root-pane .player-pane .button.round:focused { -fx-border-color: -seeky-accent; }
 .root-pane .player-pane .button.round .icon { -fx-stroke: -seeky-ink; }
 .root-pane .player-pane .button.round.on .icon, .root-pane .player-pane .button.flat.on .icon { -fx-stroke: -seeky-accent; }
+.root-pane .player-pane .button.round.on, .root-pane .player-pane .button.flat.on { -fx-background-color: -seeky-line; }
 .root-pane .player-pane .button.round.letter { -fx-text-fill: -seeky-ink; -fx-font-weight: bold; -fx-font-size: 14px; -fx-min-width: 36; }
 .root-pane .player-pane .button.round.play-big { -fx-background-color: -seeky-accent; -fx-background-radius: 32; -fx-border-radius: 32; -fx-padding: 14; }
 .root-pane .player-pane .button.round.play-big:hover { -fx-background-color: derive(-seeky-accent, 14%); }
@@ -435,9 +441,6 @@
 .root-pane .player-pane .button.flat.on { -fx-text-fill: -seeky-accent; }
 .root-pane .player-pane .button.flat .icon { -fx-stroke: -seeky-ink; }
 .root-pane .player-pane .button.heart { -fx-font-size: 24px; }
-.root-pane .player-pane .glass-tabs { -fx-background-color: transparent; -fx-border-color: transparent; }
-.root-pane .player-pane .glass-lens { -fx-background-color: -seeky-line; -fx-border-color: transparent; -fx-effect: null; }
-.root-pane .player-pane .toggle-button.chip { -fx-text-fill: -seeky-muted; }
 .root-pane .player-pane .toggle-button.chip:hover, .root-pane .player-pane .toggle-button.chip:selected { -fx-text-fill: -seeky-ink; }
 .root-pane .player-pane .toggle-button.chip.small { -fx-background-color: transparent; -fx-border-color: -seeky-line; -fx-effect: null; }
 .root-pane .player-pane .toggle-button.chip.small:selected { -fx-background-color: -seeky-accent; -fx-text-fill: -seeky-on-accent; -fx-border-color: transparent; }

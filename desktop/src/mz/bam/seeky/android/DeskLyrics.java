@@ -109,7 +109,7 @@ final class DeskLyrics {
     void add(String text, int i) {
         TextFlow f = flow(text); f.setUserData(text); f.setOpacity(dim(i, -1)); f.setCursor(javafx.scene.Cursor.HAND); f.setOnMouseClicked(e -> { if (e.getButton() == MouseButton.PRIMARY) tap(i); }); lines.getChildren().add(f);
     }
-    static double dim(int i, int at) { if (at < 0) return i == 0 ? .8 : i == 1 ? .6 : .46; int far = i - at; return far == 0 ? 1 : far == 1 ? .56 : far == 2 ? .46 : far > 0 ? .38 : far == -1 ? .40 : .32; }
+    static double dim(int i, int at) { if (at < 0) return i == 0 ? .8 : i == 1 ? .6 : .46; int far = i - at; return far == 0 ? 1 : far == 1 ? .68 : far == 2 ? .58 : far > 0 ? .52 : far == -1 ? .52 : .44; }
     /** Estado vazio, progresso da procura e da transcrição. */
     void refresh() {
         boolean any = shownAny() || result.instrumental, writing = writer.running(song); empty.setVisible(!any); if (any) { foot.setText(source() + (writing && !writer.status.isEmpty() ? "\n" + writer.status : "")); return; }
@@ -135,13 +135,13 @@ final class DeskLyrics {
         int was = current; current = to; if (was >= 0 && was < times.length) { TextFlow old = row(was); Text t = new Text((String) old.getUserData()); t.getStyleClass().add("verse"); old.getChildren().setAll(t); }
         for (int i = 0; i < times.length; i++) { double o = dim(i, to); TextFlow f = row(i); if (Math.abs(f.getOpacity() - o) < .005) continue; if (Math.abs(i - to) <= 3 && Math.abs(to - was) <= 3) { FadeTransition x = new FadeTransition(Duration.millis(320), f); x.setToValue(o); x.play(); } else f.setOpacity(o); }
         if (to < 0) { verse.set(""); return; } String text = (String) row(to).getUserData(); verse.set(text);
-        List<Text> words = new ArrayList<>(); for (String w : text.split("(?<=\\s)")) { Text t = new Text(w); t.getStyleClass().add("verse"); t.setOpacity(.46); words.add(t); } row(to).getChildren().setAll(words);
+        List<Text> words = new ArrayList<>(); for (String w : text.split("(?<=\\s)")) { Text t = new Text(w); t.getStyleClass().add("verse"); t.setOpacity(.54); words.add(t); } row(to).getChildren().setAll(words);
         if (System.currentTimeMillis() >= holdUntil) center(true);
     }
     private void sing(int i, long ms) {
         String text = (String) row(i).getUserData(); long own = LyricFlow.length(times, i, text.length()); double sung = (ms - times[i] + 250) / (double) Math.max(1, own) * text.length(); int at = 0;
         for (Node n : row(i).getChildren()) { Text t = (Text) n; boolean lit = sung > at; at += t.getText().length(); boolean was = Boolean.TRUE.equals(t.getProperties().put("lit", lit)); if (lit == was) continue;
-            if (!lit) { t.setOpacity(.46); continue; } FadeTransition x = new FadeTransition(Duration.millis(200), t); x.setToValue(1); x.play(); }
+            if (!lit) { t.setOpacity(.54); continue; } FadeTransition x = new FadeTransition(Duration.millis(200), t); x.setToValue(1); x.play(); }
     }
     /** Põe o verso em curso um pouco acima do meio. */
     void center(boolean smooth) {

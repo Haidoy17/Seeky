@@ -1,3 +1,9 @@
+## Seeky 5.103.1
+
+- Windows: o painel do botão Flash tem os cantos arredondados.
+- Windows: o leitor de música deixou o fundo escuro. Tem a cor do resto da janela, comandos em vidro e capas nítidas de cantos redondos.
+- Android: mesma versão, sem alterações.
+
 ## Seeky 5.103.0
 
 - Windows: música em duas partes, com a biblioteca de um lado e um leitor grande do outro: capas, letra grande a acompanhar, fila, equalizador, velocidade e temporizador.
