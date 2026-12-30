@@ -1,10 +1,10 @@
 {
-  "versionCode": 5013100,
-  "versionName": "5.103.1",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.103.1-app.zip",
-  "sha256": "d3c83e6e3b74fea88e328a9fec749458ba9c721fd309f02266cca3b84c28edc5",
-  "bytes": 9737180,
+  "versionCode": 5014000,
+  "versionName": "5.104.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.104.0-app.zip",
+  "sha256": "1dd58d3f128a3470c6f0aacc74342ed5e7702752654763e5a3fe4e9668be651f",
+  "bytes": 9739270,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações."
+  "notes": "Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows. Windows: capa da música sem quadrado, a desfazer-se no fundo como no telemóvel, e a letra com o espaço todo."
 }

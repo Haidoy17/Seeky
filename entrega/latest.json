@@ -1,8 +1,8 @@
 {
-  "versionCode": 5013100,
-  "versionName": "5.103.1",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.103.1.apk",
-  "sha256": "c47c7c5a5c542b7972731580a086c0a815aa6673285c71ffa9973a8d593c22ec",
-  "bytes": 14214742,
-  "notes": "Windows: leitor de música sem fundo escuro, com a cor do resto da janela, comandos em vidro e capas nítidas; o painel do botão Flash tem os cantos arredondados. Android: mesma versão, sem alterações."
+  "versionCode": 5014000,
+  "versionName": "5.104.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.104.0.apk",
+  "sha256": "6f64ee650ca3564606824cb31f9d94c37a8e3f3acc22d0764786f7e2a486ebc1",
+  "bytes": 14218838,
+  "notes": "Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows. Windows: capa da música sem quadrado, a desfazer-se no fundo como no telemóvel, e a letra com o espaço todo."
 }

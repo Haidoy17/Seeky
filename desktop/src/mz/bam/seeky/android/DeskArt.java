@@ -128,6 +128,37 @@ final class DeskArt {
     }
 
     // ---------------------------------------------------------------- leitor
+    static final float FEATHER = .16f;
+    /** A capa inteira, com os lados a desaparecer no fundo (a mesma parte que no telemóvel). */
+    static WritableImage feathered(javafx.scene.image.Image src) {
+        int w = (int) src.getWidth(), h = (int) src.getHeight(), edge = Math.max(1, Math.round(Math.min(w, h) * FEATHER)); int[] px = new int[w * h];
+        src.getPixelReader().getPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), px, 0, w); float[] fx = ramp(w, edge);
+        for (int y = 0, i = 0; y < h; y++) for (int x = 0; x < w; x++, i++) px[i] = Math.round((px[i] >>> 24) * fx[x]) << 24 | px[i] & 0xffffff;
+        WritableImage out = new WritableImage(w, h); out.getPixelWriter().setPixels(0, 0, w, h, PixelFormat.getIntArgbInstance(), px, 0, w); return out;
+    }
+    /** Em cima e em baixo, a capa e as cores à volta dela desaparecem juntas. */
+    static LinearGradient upright() { Stop[] s = new Stop[10]; for (int i = 0; i < 5; i++) { double t = i / 4.0, a = t * t * (3 - 2 * t); s[i] = new Stop(FEATHER * t, javafx.scene.paint.Color.gray(0, a)); s[9 - i] = new Stop(1 - FEATHER * t, javafx.scene.paint.Color.gray(0, a)); } return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE, s); }
+    static float[] ramp(int n, int edge) { float[] f = new float[n]; for (int i = 0; i < n; i++) { float t = Math.min(1, Math.min(i + .5f, n - i - .5f) / edge); f[i] = t * t * (3 - 2 * t); } return f; }
+    /**
+     * As cores da capa a continuar para lá das bordas dela, muito desfocadas, até se perderem no fundo: é o que faz a
+     * imagem encher o leitor sem se ver o quadrado. {@code side} é o que sobra de cada lado, em larguras da capa.
+     */
+    static WritableImage halo(javafx.scene.image.Image src, double side) {
+        int n = 64, sw = (int) src.getWidth(), sh = (int) src.getHeight(); PixelReader r = src.getPixelReader(); float[][] c = new float[3][n * n];
+        for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+            int cr = 0, cg = 0, cb = 0;
+            for (int k = 0; k < 9; k++) { double u = ((x + (k % 3 + .5) / 3) / n) * (1 + 2 * side) - side, v = (y + (k / 3 + .5) / 3) / n; int p = r.getArgb((int) Math.max(sw * .02, Math.min(sw * .98 - 1, u * sw)), Math.min(sh - 1, (int) (v * sh))); cr += p >> 16 & 255; cg += p >> 8 & 255; cb += p & 255; }
+            c[0][y * n + x] = cr / 9f; c[1][y * n + x] = cg / 9f; c[2][y * n + x] = cb / 9f;
+        }
+        for (float[] a : c) for (int pass = 0; pass < 3; pass++) { blur(a, n, 2, 1, n); blur(a, n, 2, n, 1); }
+        float[] fx = ramp(n, Math.max(1, (int) Math.round(n * Math.max(FEATHER, side / (1 + 2 * side) * 1.15))));
+        WritableImage out = new WritableImage(n, n); PixelWriter w = out.getPixelWriter();
+        for (int i = 0; i < n * n; i++) w.setArgb(i % n, i / n, Math.round(255 * fx[i % n]) << 24 | Math.round(c[0][i]) << 16 | Math.round(c[1][i]) << 8 | Math.round(c[2][i]));
+        return out;
+    }
+    static void blur(float[] a, int n, int radius, int step, int line) {
+        float[] o = new float[n]; for (int l = 0; l < n; l++) { for (int i = 0; i < n; i++) { float s = 0; for (int k = -radius; k <= radius; k++) s += a[l * line + Math.max(0, Math.min(n - 1, i + k)) * step]; o[i] = s / (2 * radius + 1); } for (int i = 0; i < n; i++) a[l * line + i * step] = o[i]; }
+    }
     static double luminance(int c) { double t = 0; double[] k = {.2126, .7152, .0722}; for (int i = 0; i < 3; i++) { double v = (c >> 16 - 8 * i & 255) / 255.0; t += k[i] * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); } return t; }
     static double contrast(int a, int b) { double x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
     /** Disco de vinil para quando não há capa. */

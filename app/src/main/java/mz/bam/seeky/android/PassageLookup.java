@@ -96,7 +96,7 @@ final class PassageLookup {
         });
         input.setOnEditorActionListener((v, id, e) -> { PlusUi.MAIN.removeCallbacks(later); lookup(); hideKeyboard(); return true; });
         clear.setVisibility(View.INVISIBLE);
-        Context app = a.getApplicationContext(); SEARCH.execute(() -> { try { BibleFind.finder(app); } catch (Exception ignored) {} }); // ready by the time the first words are typed
+        Context app = a.getApplicationContext(); BibleFind.warm(app, null); // ready by the time the first words are typed
         dialog.show();
         // the dialog gives every text box its own frame; this one already sits in the rounded field
         input.setBackground(null); input.setMinHeight(0); input.setTextSize(17); input.setPadding(dp(12), dp(14), dp(4), dp(14)); input.setOnFocusChangeListener(null);
@@ -141,9 +141,10 @@ final class PassageLookup {
         if (!BibleFinder.searchable(q)) { say("Continue a escrever: a passagem (Jo 3:16) ou um bocado do versículo."); return; }
         if (hits.getChildCount() < 2) say("A procurar o trecho…"); // while typing, the last results stay until the new ones come
         Context app = a.getApplicationContext();
+        if (!BibleFinder.ready) BibleFind.warm(app, () -> { if (token == serial && BibleFinder.ready) lookup(); });
         SEARCH.execute(() -> {
             if (token != serial) return;
-            List<BibleFinder.Hit> found = BibleFind.local(app, typed.replaceAll("^\\s+", ""), MOST); boolean none = found.isEmpty() && BibleFind.source(app) <= 0;
+            List<BibleFinder.Hit> found = BibleFind.now(app, typed.replaceAll("^\\s+", ""), MOST); boolean none = found.isEmpty() && BibleFind.source(app) <= 0;
             PlusUi.post(a, () -> { if (token != serial) return; if (none) say("Importe uma Bíblia uma vez (Estudo bíblico → Descarregar uma Bíblia) para ver aqui as palavras, sem internet."); else if (found.isEmpty()) say("Não há nada parecido nesta Bíblia. Experimente outras palavras do versículo."); else list(found, typed, FIRST); });
         });
     }

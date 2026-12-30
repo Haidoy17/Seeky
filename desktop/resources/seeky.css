@@ -415,8 +415,6 @@
 .player-pane { -fx-background-color: transparent; }
 /* 5.103.1: a mesma cor do resto da janela; os comandos num painel de vidro */
 .player-dock { -fx-background-color: linear-gradient(to bottom, -seeky-glass, transparent 70%), -seeky-surface; -fx-background-radius: 28; -fx-border-color: -seeky-rim -seeky-line -seeky-line -seeky-line; -fx-border-radius: 28; -fx-border-width: 1; -fx-padding: 12 20 14 20; -fx-effect: dropshadow(gaussian, -seeky-shade, 18, 0.05, 0, 4); }
-.cover-frame { -fx-effect: dropshadow(gaussian, -seeky-shade, 20, 0.08, 0, 5); }
-.cover-rim { -fx-fill: transparent; -fx-stroke: rgba(255,255,255,0.34); -fx-stroke-width: 1; }
 .player-pane .label, .player-pane .heading { -fx-text-fill: -seeky-ink; }
 .player-pane .muted { -fx-text-fill: -seeky-muted; }
 .player-pane .player-title { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: -seeky-ink; }

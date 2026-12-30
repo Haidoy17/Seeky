@@ -1,5 +1,14 @@
 # Registo de alterações
 
+## 5.104.0 — 2026-12-30
+
+- **Flash: a escritura pela frase, logo (Android).** Escrever um bocado de um versículo no botão Flash mostra a passagem de
+  imediato, como no computador, com até três passagens. Antes a Bíblia inteira só começava a ser preparada à primeira frase,
+  sem nada no ecrã; agora a base de dados responde logo, a preparação começa ao abrir o Flash e é cerca de 4 vezes mais leve
+  (resultados iguais). Diz também quando ainda não há nenhuma Bíblia no telemóvel. «Consultar passagem» ganha o mesmo.
+- **Capa como no telemóvel (Windows).** Sem quadrado: a imagem desfaz-se no fundo e as cores dela continuam até aos lados.
+- **Letra e fila com o espaço todo (Windows).** A capa já não aparece ao lado da letra nem da fila.
+
 ## 5.103.1 — 2026-12-30 (Windows; Android só o número)
 
 - **Flash com cantos redondos (Windows).** O painel que o botão Flash abre tem agora os quatro cantos arredondados. É o

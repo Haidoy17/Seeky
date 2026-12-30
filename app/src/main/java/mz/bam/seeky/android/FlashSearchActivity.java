@@ -8,7 +8,7 @@ public final class FlashSearchActivity extends Activity {
  void openApp(boolean folders){startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("open_explorer",folders));finish();}
  public void onCreate(Bundle b){
   super.onCreate(b);AppPalette p=AppPalette.of(this);db=new Catalog(getApplicationContext());SystemBars.paint(this,p.surface,p.surface);getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);getWindow().getDecorView().setSystemUiVisibility(p.light?View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0);
-  panel=new FlashPanelView(this,new FlashPanelView.Actions(){
+  BibleFind.warm(this,null);panel=new FlashPanelView(this,new FlashPanelView.Actions(){
    public void close(){finish();}public void open(){openApp(false);}public void stop(){getSharedPreferences("seeky",0).edit().putBoolean("float_enabled",false).apply();if(QuickSearchService.running)startService(new Intent(FlashSearchActivity.this,QuickSearchService.class).setAction(QuickSearchService.STOP));finish();}
    public void sizesChanged(){if(list!=null)((BaseAdapter)list.getAdapter()).notifyDataSetChanged();}
    public void folders(){openApp(true);}public void mode(boolean flash){getSharedPreferences("seeky",0).edit().putBoolean("flash_mode",flash).apply();panel.setMode(flash,false);search();}

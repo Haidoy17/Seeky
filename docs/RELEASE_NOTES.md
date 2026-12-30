@@ -1,3 +1,8 @@
+## Seeky 5.104.0
+
+- Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows.
+- Windows: a capa da música desfaz-se no fundo, como no telemóvel, e a letra fica sozinha com o espaço todo.
+
 ## Seeky 5.103.1
 
 - Windows: o painel do botão Flash tem os cantos arredondados.
