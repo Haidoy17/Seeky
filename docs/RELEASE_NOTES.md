@@ -1,3 +1,9 @@
+## Seeky 5.103.0
+
+- Windows: música em duas partes, com a biblioteca de um lado e um leitor grande do outro: capas, letra grande a acompanhar, fila, equalizador, velocidade e temporizador.
+- Windows: transcrever com IA a letra de músicas, pregações e aulas, com a sua chave gratuita do Gemini.
+- Android: mesma versão, sem alterações visíveis.
+
 ## Seeky 5.102.0
 
 - Android e Windows: nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico e o texto do versículo fica direito.

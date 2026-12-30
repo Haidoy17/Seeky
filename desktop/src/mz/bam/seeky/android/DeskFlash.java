@@ -206,10 +206,10 @@ final class DeskFlash {
         else if (DeskLibrary.playable(f.getName())) { d.bringToFront(); d.media.playFiles(Collections.singletonList(f), 0); }
         else DeskFiles.system(f);
     }
-    static String iconOf(String category) { switch (category) { case "PDF": return "reader"; case "Documentos": return "note"; case "Imagens": return "image"; case "Vídeos": return "video"; case "Áudio": return "music"; default: return "folder"; } }
+    static String iconOf(String category) { switch (category) { case "PDF": return "reader"; case "Documentos": return "note"; case "Imagens": return "image"; case "Vídeos": return "video"; case "Áudio": return "music"; default: return "file"; } }
     Result file(File f, String category, long size, long modified) {
         String sub = (f.getParent() == null ? "" : f.getParentFile().getName()) + " · " + Rules.bytes(size) + " · " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(modified));
-        return new Result(iconOf(category), f.getName(), sub, f, () -> openFile(f));
+        return new Result(f.isDirectory() ? "folder" : iconOf(category), f.getName(), sub, f, () -> openFile(f));
     }
 
     void search() {

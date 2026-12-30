@@ -42,8 +42,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.102", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.103", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("audio", "Leitor de música novo no Windows", "No computador, a biblioteca fica de um lado e o leitor do outro, com capas, letra grande, transcrição com IA, fila e equalizador", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));
+        panel.section("Da 5.102");
         panel.action("note", "Citações mais fáceis de ler", "Nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico; o texto do versículo fica direito", false, () -> NotepadActivity.open(a));
         panel.section("Da 5.101");
         panel.action("audio", "Leitor de música renovado", "A capa aparece inteira, a toda a largura, e desfaz-se no fundo; deslize-a para mudar de faixa", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));

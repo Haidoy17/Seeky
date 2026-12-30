@@ -43,17 +43,28 @@ final class DeskSelfTest {
         return file;
     }
     /** An MP3 with an ID3v2.3 tag (no sound: enough for the library and the tests). */
-    static File mp3(File dir, String name, String title, String artist, String album, String year, String genre, String track) throws IOException {
+    static File mp3(File dir, String name, String title, String artist, String album, String year, String genre, String track) throws IOException { return mp3(dir, name, title, artist, album, year, genre, track, null); }
+    static File mp3(File dir, String name, String title, String artist, String album, String year, String genre, String track, byte[] cover) throws IOException {
         ByteArrayOutputStream frames = new ByteArrayOutputStream();
         String[][] f = {{"TIT2", title}, {"TPE1", artist}, {"TALB", album}, {"TYER", year}, {"TCON", genre}, {"TRCK", track}};
         for (String[] x : f) {
             if (x[1] == null) continue; byte[] v = x[1].getBytes(StandardCharsets.UTF_16); int len = v.length + 1;
             frames.write(x[0].getBytes(StandardCharsets.ISO_8859_1)); frames.write(new byte[]{(byte) (len >> 24), (byte) (len >> 16), (byte) (len >> 8), (byte) len, 0, 0, 1}); frames.write(v);
         }
+        if (cover != null) { int len = cover.length + 14; frames.write("APIC".getBytes(StandardCharsets.ISO_8859_1)); frames.write(new byte[]{(byte) (len >> 24), (byte) (len >> 16), (byte) (len >> 8), (byte) len, 0, 0, 0}); frames.write("image/jpeg\0".getBytes(StandardCharsets.ISO_8859_1)); frames.write(new byte[]{3, 0}); frames.write(cover); }
         byte[] body = frames.toByteArray(); int n = body.length;
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(new byte[]{'I', 'D', '3', 3, 0, 0, (byte) ((n >> 21) & 0x7f), (byte) ((n >> 14) & 0x7f), (byte) ((n >> 7) & 0x7f), (byte) (n & 0x7f)}); out.write(body); out.write(new byte[64]);
         File file = new File(dir, name); Files.write(file.toPath(), out.toByteArray()); return file;
+    }
+    /** Uma capa inventada (sol, montes e água) para os testes e as capturas. */
+    static byte[] art(int seed) {
+        try {
+            java.awt.image.BufferedImage b = new java.awt.image.BufferedImage(600, 600, java.awt.image.BufferedImage.TYPE_INT_RGB); java.awt.Graphics2D g = b.createGraphics(); g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON); float h = (seed * .23f + .02f) % 1;
+            g.setPaint(new java.awt.GradientPaint(0, 0, java.awt.Color.getHSBColor(h, .55f, .95f), 0, 600, java.awt.Color.getHSBColor((h + .12f) % 1, .75f, .45f))); g.fillRect(0, 0, 600, 600); g.setColor(new java.awt.Color(255, 244, 214, 230)); g.fillOval(180 + seed * 37 % 120, 120, 200, 200);
+            for (int k = 0; k < 3; k++) { g.setColor(java.awt.Color.getHSBColor((h + .5f + k * .03f) % 1, .5f, .5f - k * .14f)); java.awt.geom.Path2D p = new java.awt.geom.Path2D.Double(); p.moveTo(0, 600); for (int x = 0; x <= 600; x += 10) p.lineTo(x, 380 + k * 70 - 60 * Math.sin((x + seed * 90 + k * 170) / (95.0 + 20 * k))); p.lineTo(600, 600); g.fill(p); }
+            g.dispose(); ByteArrayOutputStream o = new ByteArrayOutputStream(); javax.imageio.ImageIO.write(b, "jpg", o); return o.toByteArray();
+        } catch (IOException e) { return new byte[0]; }
     }
     /** An M4A with title, artist, album and year in moov/udta/meta/ilst. */
     static File m4a(File dir, String name, String title, String artist, String album, String year) throws IOException {
@@ -418,6 +429,31 @@ final class DeskSelfTest {
             File txt = new File(home, "livro.txt"); Files.write(txt.toPath(), "Capítulo um.\n\nTexto do livro.".getBytes(StandardCharsets.UTF_8)); check(DeskReader.chapters(txt).texts.size() == 1, "ler livro TXT");
             Class.forName("org.apache.pdfbox.pdmodel.PDDocument"); check(true, "PDFBox presente");
             Class.forName("javafx.scene.media.MediaPlayer"); check(true, "JavaFX Media presente");
+            // 5.103: capas, letras, transcrição e equalizador do leitor de música
+            { File with = mp3(home, "com-capa.mp3", "Com capa", "A", "B", "2020", "", "1", art(1)), without = mp3(home, "sem-capa.mp3", "Sem capa", "A", "C", "2020", "", "1");
+              File jpg = DeskArt.file(with); java.awt.image.BufferedImage big = jpg == null ? null : javax.imageio.ImageIO.read(jpg);
+              check(big != null && big.getWidth() == 600 && DeskArt.file(without) == null && DeskArt.sized(jpg, -20) == null && DeskArt.sized(jpg, 92).getWidth() == 92, "capa dentro da música, e música sem capa");
+              boolean clear = true; for (DeskThemes.Theme th : DeskThemes.ALL) { DeskThemes.Theme n = DeskArt.night(th); clear &= DeskArt.contrast(n.accent, n.bg) >= 4.5 && DeskArt.contrast(n.muted, n.bg) >= 4.5 && DeskArt.contrast(n.onAccent, n.accent) >= 3; } check(clear, "leitor legível em todos os temas"); }
+            { File song = mp3(home, "letra.mp3", "Letra", "A", "B", "2020", "", "1"); boolean[] gone = {false}; check(!DeskMedia.lyrics(song, gone).found() && !gone[0], "música sem letra");
+              Files.write(new File(home, "letra.lrc").toPath(), "[00:01.00] Do lado\n[00:05.00] do ficheiro".getBytes(StandardCharsets.UTF_8)); LyricsCore.Result side = DeskMedia.lyrics(song, gone);
+              DeskMedia.store(song, "[00:02.00] Minha letra", "Editada por si"); LyricsCore.Result mine = DeskMedia.lyrics(song, gone); boolean ok = side.isSynced() && side.synced.size() == 2 && mine.source.equals("Editada por si") && mine.synced.size() == 1 && mine.synced.get(0).time == 2000 && !gone[0];
+              DeskMedia.store(song, "", ""); LyricsCore.Result none = DeskMedia.lyrics(song, gone); check(ok && !none.found() && gone[0], "letra: a guardada vence o ficheiro ao lado, e a apagada fica apagada"); }
+            { File wav = new File(home, "canto.wav"); int rate = 8000, seconds = 300; byte[] pcm = new byte[rate * seconds * 2]; for (int i = 0; i < pcm.length / 2; i++) { int v = (int) (6000 * Math.sin(i * .35)); pcm[2 * i] = (byte) v; pcm[2 * i + 1] = (byte) (v >> 8); }
+              try (javax.sound.sampled.AudioInputStream in = new javax.sound.sampled.AudioInputStream(new ByteArrayInputStream(pcm), new javax.sound.sampled.AudioFormat(rate, 16, 1, true, false), pcm.length / 2)) { javax.sound.sampled.AudioSystem.write(in, javax.sound.sampled.AudioFileFormat.Type.WAVE, wav); }
+              SeekyAiClient.Transport real = DeskTranscribe.transport; int[] waits = DeskTranscribe.waits; DeskTranscribe.waits = new int[]{0, 0}; File state = DeskTranscribe.state(wav); int[] calls = {0}; boolean[] quota = {true}; List<List<LyricsText.Timed>> shown = new ArrayList<>(); String[] finish = {"STOP"};
+              try {
+                  DeskTranscribe.transport = (provider, key, body, call) -> { calls[0]++; if (!key.equals("chave") || !body.toString().contains("inlineData") && !body.toString().contains("inline_data")) throw new IOException("pedido errado"); if (calls[0] == 2) throw new SeekyAiClient.HttpFailure(503, "ocupado"); if (calls[0] == 3 && quota[0]) throw new SeekyAiClient.HttpFailure(429, "quota");
+                      return new org.json.JSONObject().put("candidates", new org.json.JSONArray().put(new org.json.JSONObject().put("finishReason", finish[0]).put("content", new org.json.JSONObject().put("parts", new org.json.JSONArray().put(new org.json.JSONObject().put("text", finish[0].equals("STOP") ? "[00:02.00] Verso " + calls[0] : "")))))).toString(); };
+                  String stopped = ""; try { DeskTranscribe.run(wav, "Canto", "chave", state, () -> false, (s, p) -> {}, c -> {}, (all, done) -> shown.add(all)); } catch (IOException e) { stopped = e.getMessage(); }
+                  check(stopped.startsWith("Quota do Gemini") && state.isFile() && shown.size() == 1, "transcrição: a quota acabou e o que já estava feito ficou");
+                  quota[0] = false; DeskTranscribe.Outcome o = DeskTranscribe.run(wav, "Canto", "chave", state, () -> false, (s, p) -> {}, c -> {}, (all, done) -> shown.add(all)); List<LyricsText.Timed> last = shown.get(shown.size() - 1); boolean later = false; for (LyricsText.Timed x : last) later |= x.time >= 240000;
+                  check(calls[0] == 5 && o.lines >= 3 && later && !state.isFile(), "transcrição: continua de onde parou, com os tempos da música inteira (" + calls[0] + " pedidos)");
+                  finish[0] = "RECITATION"; o = DeskTranscribe.run(wav, "Canto", "chave", state, () -> false, (s, p) -> {}, c -> {}, (all, done) -> {}); check(o.lines == 0 && o.message.contains("direitos de autor"), "transcrição: música protegida explicada");
+                  boolean halted = false; try { DeskTranscribe.run(wav, "Canto", "chave", state, () -> true, (s, p) -> {}, c -> {}, (all, done) -> {}); } catch (InterruptedIOException e) { halted = true; } check(halted, "transcrição: parar");
+              } finally { DeskTranscribe.transport = real; DeskTranscribe.waits = waits; state.delete(); } }
+            { EqCurve.Settings eq = new EqCurve.Settings(); eq.enabled = true; eq.level = true; Arrays.fill(eq.gains, 12); eq.treble = 12; float[] g = DeskEqualizer.gains(eq); boolean in = true; for (float v : g) in &= v >= -24 && v <= 12; double room = DeskEqualizer.room(eq); eq.enabled = false; float sum = 0; for (float v : DeskEqualizer.gains(eq)) sum += Math.abs(v);
+              check(in && room < 1 && room > 0 && sum == 0 && DeskEqualizer.room(eq) == 1, "equalizador dentro do que o leitor aceita, sem distorção"); }
+            check(DeskPlayer.moved(2, 2, 5) == 5 && DeskPlayer.moved(2, 0, 4) == 1 && DeskPlayer.moved(2, 5, 1) == 3 && DeskPlayer.moved(2, 3, 5) == 2, "mudar a ordem da fila sem perder a música que toca");
             // 5.57: passagens num PDF reconhecidas com o sítio na página (como no telemóvel).
             { File pp = new File(home, "passagens.pdf"); try (OutputStream o = new FileOutputStream(pp)) { DeskPdf.note("Estudo", "# Estudo\nLeia João 3:16 com atenção e depois Romanos 8:28.", home, o); }
               try (org.apache.pdfbox.pdmodel.PDDocument pd = org.apache.pdfbox.pdmodel.PDDocument.load(pp)) {
