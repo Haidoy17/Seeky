@@ -145,4 +145,43 @@ final class DeskTags {
         }
         return null;
     }
+
+    // ---- 5.103: a capa dentro do ficheiro ----
+    /** A imagem de capa guardada na música (ID3 APIC/PIC ou MP4 «covr»), ou null. */
+    static byte[] picture(File f) {
+        try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
+            byte[] head = new byte[10]; if (in.read(head) != 10) return null;
+            if (head[0] == 'I' && head[1] == 'D' && head[2] == '3') return id3Picture(in, head);
+            if (head[4] == 'f' && head[5] == 't' && head[6] == 'y' && head[7] == 'p') return mp4Picture(in);
+        } catch (Exception | OutOfMemoryError ignored) {}
+        return null;
+    }
+    static byte[] id3Picture(RandomAccessFile in, byte[] head) throws IOException {
+        int major = head[3], size = syncsafe(head, 6); if (size <= 0 || size > 64 << 20 || major < 2 || major > 4) return null;
+        byte[] tag = new byte[(int) Math.min(size, in.length() - 10)]; in.seek(10); in.readFully(tag);
+        if ((head[5] & 0x80) != 0 && major < 4) tag = unsync(tag);
+        int at = (head[5] & 0x40) != 0 && major >= 3 ? Math.max(0, major == 4 ? syncsafe(tag, 0) : int32(tag, 0) + 4) : 0, headLen = major == 2 ? 6 : 10; byte[] first = null;
+        while (at + headLen <= tag.length && tag[at] != 0) {
+            String id = new String(tag, at, major == 2 ? 3 : 4, StandardCharsets.ISO_8859_1);
+            int len = major == 2 ? (tag[at + 3] & 255) << 16 | (tag[at + 4] & 255) << 8 | tag[at + 5] & 255 : major == 4 ? syncsafe(tag, at + 4) : int32(tag, at + 4), body = at + headLen;
+            if (len <= 0 || body + len > tag.length || body + len < 0) break;
+            if (id.equals("APIC") || id.equals("PIC")) {
+                byte[] b = Arrays.copyOfRange(tag, body, body + len);
+                if (major == 4) { int flags = tag[at + 9]; if ((flags & 1) != 0 && b.length > 4) b = Arrays.copyOfRange(b, 4, b.length); if ((flags & 2) != 0) b = unsync(b); }
+                int p = 1; if (major == 2) p = 4; else { while (p < b.length && b[p] != 0) p++; p++; }
+                if (p + 1 < b.length) {
+                    int kind = b[p++] & 255; p = LyricsCore.skipString(b, p, b.length, b[0]);
+                    if (b.length - p > 64) { byte[] image = Arrays.copyOfRange(b, p, b.length); if (kind == 3) return image; if (first == null) first = image; }
+                }
+            }
+            at = body + len;
+        }
+        return first;
+    }
+    static byte[] mp4Picture(RandomAccessFile in) throws IOException {
+        long[] at = {0, in.length()};
+        for (String box : new String[]{"moov", "udta", "meta", "ilst", "covr", "data"}) { at = find(in, at[0], at[1], box); if (at == null) return null; if (box.equals("meta")) at[0] += 4; }
+        long size = at[1] - at[0] - 8; if (size < 64 || size > 32 << 20) return null;
+        byte[] b = new byte[(int) size]; in.seek(at[0] + 8); in.readFully(b); return b;
+    }
 }

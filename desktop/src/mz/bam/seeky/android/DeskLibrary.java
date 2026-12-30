@@ -51,8 +51,11 @@ final class DeskLibrary {
 
     // ================================================================ dados
     static final class Track { String path = "", title = "", artist = "", album = "", genre = "", folder = ""; int year, track, plays; boolean favorite; long added, last; }
-    static final class Group { final String value, label; final int count; String detail = ""; Group(String v, String l, int c) { value = v; label = l; count = c; } }
+    static final class Group { final String value, label; final int count; String detail = ""; List<String> songs = Collections.emptyList(); Group(String v, String l, int c) { value = v; label = l; count = c; } }
     static final class Section { final String title, action; final Runnable run; Section(String t, String a, Runnable r) { title = t; action = a; run = r; } }
+    /** 5.103: uma fila de álbuns ou artistas, com as capas lado a lado. */
+    static final class Tiles { final List<Group> groups; Tiles(List<Group> g) { groups = g; } }
+    static List<Object> tiles(List<Group> groups, int across) { List<Object> out = new ArrayList<>(); for (int i = 0; i < groups.size(); i += across) out.add(new Tiles(new ArrayList<>(groups.subList(i, Math.min(groups.size(), i + across))))); return out; }
     static final Object PERIOD_ROW = new Object();
 
     static String ext(String name) { int i = name.lastIndexOf('.'); return i < 0 ? "" : name.substring(i + 1).toLowerCase(Locale.ROOT); }
@@ -96,7 +99,7 @@ final class DeskLibrary {
         String order = column.equals("year") ? column + " DESC" : column + " COLLATE NOCASE";
         try {
             String extra = column.equals("album") ? "MAX(artist)" : column.equals("artist") ? "COUNT(DISTINCT album)" : "''";
-            for (Object[] r : d.store.rows("SELECT " + column + ",COUNT(*)," + extra + " FROM tracks WHERE kind=?" + q + " GROUP BY " + column + " ORDER BY " + order, args.toArray())) {
+            for (Object[] r : d.store.rows("SELECT " + column + ",COUNT(*)," + extra + ",MIN(path),MAX(path) FROM tracks WHERE kind=?" + q + " GROUP BY " + column + " ORDER BY " + order, args.toArray())) {
                 String v = r[0] + ""; String label = v;
                 if (column.equals("year")) label = v.equals("0") ? "Sem ano" : v;
                 else if (column.equals("folder")) label = v.isEmpty() ? "Sem pasta" : new File(v).getName().isEmpty() ? v : new File(v).getName();
@@ -104,7 +107,7 @@ final class DeskLibrary {
                 Group g = new Group(v, label, ((Number) r[1]).intValue());
                 if (column.equals("album") && r[2] != null && !(r[2] + "").isEmpty()) g.detail = r[2] + "";
                 if (column.equals("artist") && r[2] instanceof Number && ((Number) r[2]).intValue() > 0) { int n = ((Number) r[2]).intValue(); g.detail = n + (n == 1 ? " álbum" : " álbuns"); }
-                out.add(g);
+                if (!video()) g.songs = Arrays.asList(r[3] + "", r[4] + ""); out.add(g);
             }
         } catch (SQLException ignored) {}
         return out;
@@ -157,8 +160,40 @@ final class DeskLibrary {
     }
 
     // ================================================================ ecrã
-    Node view() {
-        VBox page = new VBox(12); page.setPadding(new Insets(20, 28, 14, 28)); page.getStyleClass().add("page");
+    Node view() { if (video()) return page(); if (room == null) room = new Room(); room.library(); return room; }
+
+    /** 5.103: a música em duas partes: a biblioteca à esquerda e o leitor grande à direita. Numa janela estreita mostra
+     *  uma de cada vez, com um pequeno leitor por baixo da lista. */
+    Room room;
+    final class Room extends StackPane {
+        static final double BOTH = 820; final VBox left = new VBox(); final SplitPane both = new SplitPane(); final DeskPlayer player = d.media.screen; boolean alone, wide = true; HBox mini; DeskArt.Thumb miniArt;
+        Room() {
+            getStyleClass().add("page"); setMinSize(0, 0); left.setMinWidth(330); both.getStyleClass().add("music-split"); player.onBack = () -> { alone = false; arrange(); };
+            widthProperty().addListener((o, a, b) -> { boolean now = b.doubleValue() >= BOTH; if (now != wide || getChildren().isEmpty()) { wide = now; arrange(); } });
+            d.media.changedToo = () -> { if (mini != null) { Track t = d.media.track(); miniArt.show(t == null ? Collections.emptyList() : Collections.singletonList(t.path), "music"); mini.setVisible(t != null); mini.setManaged(t != null); } }; arrange();
+        }
+        void library() { left.getChildren().setAll(page()); }
+        void arrange() {
+            player.leave.setVisible(!wide); player.leave.setManaged(!wide); both.getItems().clear(); getChildren().clear(); bottom();
+            if (!wide) { left.setMinWidth(0); player.pane.setMinWidth(0); getChildren().setAll(alone ? player.pane : left); return; }
+            alone = false; left.setMinWidth(330); player.pane.setMinWidth(420); both.getItems().setAll(left, player.pane); getChildren().setAll(both); double at = .36; try { at = Double.parseDouble(d.store.get("music_split", "0.36")); } catch (NumberFormatException ignored) {}
+            both.setDividerPositions(Math.max(.2, Math.min(.6, at))); both.getDividers().get(0).positionProperty().addListener((o, a, b) -> { if (both.getScene() != null && both.lookupAll(".split-pane-divider").stream().anyMatch(Node::isPressed)) d.store.put("music_split", String.format(Locale.ROOT, "%.3f", b.doubleValue())); });
+        }
+        /** O pequeno leitor por baixo da lista, só na janela estreita. */
+        void bottom() {
+            if (mini == null) {
+                miniArt = new DeskArt.Thumb(44, 12); Label name = DeskUi.heading(""), by = DeskUi.muted(""); name.setWrapText(false); name.textProperty().bind(d.media.now.textProperty()); by.textProperty().bind(d.media.who.textProperty()); VBox words = new VBox(1, name, by); words.setMinWidth(0); HBox.setHgrow(words, Priority.ALWAYS);
+                Button play = DeskUi.iconButton("play", "Tocar / pausa", d.media::toggle); DeskMedia.follow(play, d.media.playing, 20); mini = new HBox(12, miniArt, words, play, DeskUi.iconButton("next", "Seguinte", d.media::next), DeskUi.iconButton("lyrics", "Abrir o leitor e a letra", () -> { alone = true; arrange(); }));
+                mini.setAlignment(Pos.CENTER_LEFT); mini.getStyleClass().add("now-playing"); mini.setPadding(new Insets(8, 14, 8, 14)); mini.setCursor(javafx.scene.Cursor.HAND); mini.setOnMouseClicked(e -> { alone = true; arrange(); }); d.media.changedToo.run();
+            }
+            if (left.getChildren().size() == 1 && left.getChildren().get(0) instanceof VBox) { VBox page = (VBox) left.getChildren().get(0); page.getChildren().remove(mini); if (!wide) page.getChildren().add(mini); }
+        }
+    }
+    /** Abre um álbum, artista, género… a partir de outro sítio (menu do leitor). */
+    void group(String column, String value) { tab = column.equals("album") ? "Álbuns" : "Artistas"; groupColumn = column; groupValue = value; groupLabel = value; special = null; query = ""; if (room != null) { room.alone = false; room.arrange(); } reopen(); }
+
+    Node page() {
+        VBox page = new VBox(video() ? 12 : 10); page.setPadding(video() ? new Insets(20, 28, 14, 28) : new Insets(18, 14, 10, 20)); VBox.setVgrow(page, Priority.ALWAYS); page.setMinWidth(0); page.getStyleClass().add("page");
         TextField search = new DeskSearch(query); search.setPromptText(video() ? "Pesquisar vídeos ou pastas" : "Pesquisar músicas, artistas ou álbuns"); search.setPrefWidth(300);
         MenuButton more = new MenuButton("Mais");
         MenuItem files = new MenuItem(video() ? "Adicionar vídeos…" : "Adicionar músicas…"); files.setOnAction(e -> addFiles());
@@ -166,17 +201,22 @@ final class DeskLibrary {
         MenuItem rescan = new MenuItem("Procurar de novo nas pastas"); rescan.setOnAction(e -> rescan(true));
         more.getItems().addAll(files, managed, rescan);
         HBox head = DeskUi.row(DeskUi.title(video() ? "Vídeos" : "Música"), DeskUi.grow(), search, DeskUi.button("Adicionar pasta", true, this::addFolder), more);
+        if (!video()) { HBox.setHgrow(search, Priority.ALWAYS); search.setMaxWidth(Double.MAX_VALUE); Button add = DeskUi.iconButton("plus", "Adicionar pasta com música", this::addFolder); head.getChildren().setAll(DeskUi.title("Música"), DeskUi.grow(), add, more); }
         // Tabs like on the phone
         HBox tabs = new HBox(2); tabs.setAlignment(Pos.CENTER_LEFT); tabs.setPadding(new Insets(4));
         java.util.List<ToggleButton> tabButtons = new java.util.ArrayList<>(); int chosenTab = -1;
         for (String t : video() ? VIDEO_TABS : AUDIO_TABS) {
             ToggleButton b = new ToggleButton(t); b.getStyleClass().add("chip"); b.setSelected(t.equals(tab) && groupValue == null && special == null);
             if (b.isSelected()) chosenTab = tabButtons.size(); tabButtons.add(b);
-            b.setOnAction(e -> { tab = t; groupColumn = null; groupValue = null; special = null; d.open(kind.equals(AUDIO) ? "music" : "videos"); });
+            b.setOnAction(e -> { tab = t; groupColumn = null; groupValue = null; special = null; reopen(); });
             tabs.getChildren().add(b);
         }
         /* 5.87: separadores em vidro líquido; a lente desliza entre eles, como no telemóvel */
-        DeskGlass.tabs(tabs, video() ? "videos" : "music", tabButtons, chosenTab);
+        GridPane grid = new GridPane(); grid.setHgap(4); grid.setVgap(4); if (video()) DeskGlass.tabs(tabs, "videos", tabButtons, chosenTab);
+        if (!video()) { // duas filas de quatro, sempre todas à vista
+            tabs.getChildren().clear(); tabs.getStyleClass().remove("glass-tabs"); grid.getStyleClass().add("tab-grid"); for (int i = 0; i < 4; i++) { ColumnConstraints c = new ColumnConstraints(); c.setPercentWidth(25); c.setHgrow(Priority.ALWAYS); grid.getColumnConstraints().add(c); }
+            for (int i = 0; i < tabButtons.size(); i++) { ToggleButton b = tabButtons.get(i); b.setMaxWidth(Double.MAX_VALUE); b.setMinWidth(0); grid.add(b, i % 4, i / 4); }
+        }
         ScrollPane tabScroll = new ScrollPane(tabs); tabScroll.setFitToHeight(true); tabScroll.getStyleClass().add("page-scroll"); tabScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER); tabScroll.setMinHeight(44);
         ListView<Object> list = new ListView<>(); list.getStyleClass().add("library-list"); VBox.setVgrow(list, Priority.ALWAYS);
         Label info = DeskUi.muted("");
@@ -196,17 +236,24 @@ final class DeskLibrary {
         selection.getStyleClass().add("selection-row"); selection.setVisible(false); selection.setManaged(false);
         list.getSelectionModel().getSelectedItems().addListener((javafx.collections.ListChangeListener<Object>) c -> {
             int n = selected(list, null).size(); selection.setVisible(n > 0); selection.setManaged(n > 0);
-            chosen.setText(n == 0 ? "" : (n == 1 ? (video() ? "1 vídeo seleccionado" : "1 música seleccionada") : n + (video() ? " vídeos seleccionados" : " músicas seleccionadas")) + " · duplo clique toca");
+            chosen.setText(n == 0 ? "" : (n == 1 ? (video() ? "1 vídeo seleccionado" : "1 música seleccionada") : n + (video() ? " vídeos seleccionados" : " músicas seleccionadas")) + (video() ? " · duplo clique toca" : ""));
         });
         d.media.changed = list::refresh;
-        page.getChildren().addAll(head, tabScroll);
+        if (video()) page.getChildren().addAll(head, tabScroll);
+        else {
+            page.getChildren().addAll(head, search, grid); int[] was = {0};
+            list.widthProperty().addListener((o, a, b) -> { int now = across(list); if (was[0] != now) { was[0] = now; if ("album".equals(list.getUserData()) || "artist".equals(list.getUserData())) javafx.application.Platform.runLater(fill); } });
+        }
         if (groupValue != null || special != null) {
             String title = groupValue != null ? groupLabel : special.equals("recent") ? (video() ? "Adicionados recentemente" : "Adicionadas recentemente") : special.equals("history") ? (video() ? "Vistos recentemente" : "Ouvidas recentemente") : (video() ? "Mais vistos" : "Mais ouvidas");
-            page.getChildren().add(DeskUi.row(DeskUi.iconButton("back", "Voltar", () -> { groupValue = null; special = null; d.open(kind.equals(AUDIO) ? "music" : "videos"); }), DeskUi.heading(title), DeskUi.grow(), DeskUi.button(video() ? "Ver tudo" : "Tocar tudo", false, () -> playAll(list))));
+            page.getChildren().add(DeskUi.row(DeskUi.iconButton("back", "Voltar", () -> { groupValue = null; special = null; reopen(); }), DeskUi.heading(title), DeskUi.grow(), DeskUi.button(video() ? "Ver tudo" : "Tocar tudo", !video(), () -> playAll(list))));
+            if (!video() && groupValue != null && !groupColumn.equals("folder") && !groupColumn.equals("year") && !groupColumn.equals("genre")) {
+                HBox row = (HBox) page.getChildren().get(page.getChildren().size() - 1); DeskArt.Thumb art = new DeskArt.Thumb(64, groupColumn.equals("artist") ? 64 : 16); List<String> songs = new ArrayList<>(); for (Track t : tracks(d.store, kind, groupColumn + "=?", Collections.singletonList(groupValue), "track", 3)) songs.add(t.path); art.show(songs, groupColumn.equals("artist") ? "person" : "disc"); row.getChildren().add(1, art); ((Label) row.getChildren().get(2)).setMinWidth(0); HBox.setHgrow(row.getChildren().get(2), Priority.ALWAYS); row.getChildren().remove(3);
+            }
         }
         if (video() && d.media.isVideo()) page.getChildren().add(d.media.videoCard());
         page.getChildren().addAll(info, selection, list);
-        page.getChildren().add(d.media.bar());
+        if (video()) page.getChildren().add(d.media.bar()); else { selection.getChildren().setAll(chosen, DeskUi.grow(), DeskUi.iconButton("play", "Tocar as seleccionadas", () -> { List<Track> sel = selected(list, null); if (!sel.isEmpty()) d.media.play(sel, 0); }), DeskUi.iconButton("queue", "Adicionar à fila", () -> d.media.enqueue(selected(list, null))), DeskUi.iconButton("close", "Limpar selecção", () -> list.getSelectionModel().clearSelection())); if (room != null && !room.wide) page.getChildren().add(room.mini); }
         shown = list; fill.run();
         if (wanted != null) { String path = wanted; wanted = null; javafx.application.Platform.runLater(() -> reveal(path)); }
         if (folders().isEmpty() && !scanning) countEmpty(list);
@@ -221,6 +268,7 @@ final class DeskLibrary {
         box.setMaxWidth(560); box.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane wrap = new StackPane(box); StackPane.setAlignment(box, Pos.TOP_CENTER); wrap.setPadding(new Insets(20, 0, 0, 0)); return wrap;
     }
+    static int across(ListView<Object> list) { return Math.max(2, Math.min(6, (int) ((list.getWidth() - 26) / 142))); }
     void playAll(ListView<Object> list) { List<Track> all = new ArrayList<>(); for (Object o : list.getItems()) if (o instanceof Track) all.add((Track) o); if (!all.isEmpty()) d.media.play(all, 0); }
 
     String groupColumnOf(String t) {
@@ -257,7 +305,7 @@ final class DeskLibrary {
             info.setText(all == 0 ? "" : count((int) all) + " na biblioteca");
             if (all == 0) out.clear();
         } else if (groupColumnOf(tab) != null) {
-            String column = groupColumnOf(tab); List<Group> groups = groups(column); out.addAll(groups);
+            String column = groupColumnOf(tab); List<Group> groups = groups(column); if (!video() && (column.equals("album") || column.equals("artist"))) out.addAll(tiles(groups, across(list))); else out.addAll(groups);
             list.setUserData(column); info.setText(groups.size() + " " + tab.toLowerCase(Locale.ROOT));
         } else {
             String where = q.isEmpty() ? "" : search(); List<Object> args = q.isEmpty() ? null : new ArrayList<>(searchArgs());
@@ -272,7 +320,8 @@ final class DeskLibrary {
         if (tracks.isEmpty()) return; out.add(new Section(title, "Ver todas", all)); for (Track t : tracks) { out.add(t); owners.put(t, tracks); }
     }
     String count(int n) { return video() ? n + (n == 1 ? " vídeo" : " vídeos") : n + (n == 1 ? " música" : " músicas"); }
-    void reopen() { d.open(kind.equals(AUDIO) ? "music" : "videos"); }
+    /** Desenha de novo só a biblioteca quando o ecrã já está aberto: o leitor ao lado não pisca nem perde o lugar da letra. */
+    void reopen() { if (room != null && room.getScene() != null && d.current.equals("music")) room.library(); else d.open(kind.equals(AUDIO) ? "music" : "videos"); }
 
     /** The selected tracks in list order; with {@code t} not among them, just {@code t}. */
     static List<Track> selected(ListView<Object> list, Track t) {
@@ -291,15 +340,16 @@ final class DeskLibrary {
         final Map<Object, List<Track>> owners; final Set<Object> showPlays;
         Cell(Map<Object, List<Track>> owners, Set<Object> showPlays) { this.owners = owners; this.showPlays = showPlays; }
         // 5.56: a track row is built once per cell and only its words change when scrolling (much lighter in long lists).
-        HBox trackRow; StackPane trackBadge; Label trackTitle, trackSub, trackPlays; Button trackFav; ContextMenu trackMenu; String badgeIcon = "";
+        HBox trackRow; StackPane trackBadge; DeskArt.Thumb trackArt, groupArt; HBox tileRow; int tileCount; double tileSize; final List<Tile> tileList = new ArrayList<>(); HBox groupRow; Label groupName, groupSub; Label trackTitle, trackSub, trackPlays; Button trackFav; ContextMenu trackMenu; String badgeIcon = "";
         Track track() { Object o = getItem(); return o instanceof Track ? (Track) o : null; }
         void buildTrack() {
             trackBadge = new StackPane(); trackBadge.getStyleClass().add("badge"); trackBadge.setMinSize(40, 40); trackBadge.setMaxSize(40, 40);
-            trackTitle = DeskUi.heading(""); trackTitle.setWrapText(false); trackSub = DeskUi.muted(""); trackPlays = DeskUi.muted("");
+            if (!video()) { trackArt = new DeskArt.Thumb(46, 14); prefWidthProperty().bind(getListView().widthProperty().subtract(24)); }
+            trackTitle = DeskUi.heading(""); trackTitle.setWrapText(false); trackPlaysWidth(); trackSub = DeskUi.muted(""); trackSub.setWrapText(false);
             VBox words = new VBox(2, trackTitle, trackSub); HBox.setHgrow(words, Priority.ALWAYS); words.setMinWidth(0);
             trackFav = new Button("♡"); trackFav.getStyleClass().add("heart"); trackFav.setTooltip(new Tooltip(video() ? "Favorito" : "Favorita"));
-            trackFav.setOnAction(e -> { Track t = track(); if (t == null) return; t.favorite = !t.favorite; try { d.store.update("UPDATE tracks SET favorite=? WHERE path=?", t.favorite ? 1 : 0, t.path); } catch (SQLException ignored) {} trackFav.setText(t.favorite ? "♥" : "♡"); });
-            trackRow = new HBox(14, trackBadge, words, trackPlays, trackFav); trackRow.setAlignment(Pos.CENTER_LEFT);
+            trackFav.setOnAction(e -> { Track t = track(); if (t == null) return; t.favorite = !t.favorite; try { d.store.update("UPDATE tracks SET favorite=? WHERE path=?", t.favorite ? 1 : 0, t.path); } catch (SQLException ignored) {} trackFav.setText(t.favorite ? "♥" : "♡"); if (!video()) d.media.screen.states(); });
+            trackRow = new HBox(video() ? 14 : 12, video() ? trackBadge : trackArt, words, trackPlays, trackFav); trackRow.setAlignment(Pos.CENTER_LEFT);
             MenuItem play = new MenuItem("Tocar"); play.setOnAction(e -> { Track t = track(); if (t != null) playFrom(getListView(), owners, t); });
             MenuItem next = new MenuItem("Tocar a seguir"); next.setOnAction(e -> { Track t = track(); if (t != null) d.media.playNext(selected(getListView(), t)); });
             MenuItem queue = new MenuItem("Adicionar à fila"); queue.setOnAction(e -> { Track t = track(); if (t != null) d.media.enqueue(selected(getListView(), t)); });
@@ -308,12 +358,27 @@ final class DeskLibrary {
             MenuItem remove = new MenuItem("Remover da biblioteca"); remove.setOnAction(e -> { List<Track> gone = new ArrayList<>(selected(getListView(), track())); ListView<Object> lv = getListView(); for (Track t : gone) { try { d.store.update("DELETE FROM tracks WHERE path=?", t.path); } catch (SQLException ignored) {} lv.getItems().remove(t); } });
             trackMenu = new ContextMenu(play, next, queue, new SeparatorMenuItem(), folder, external, remove);
         }
+        void trackPlaysWidth() { trackPlays = DeskUi.muted(""); trackPlays.setMinWidth(Region.USE_PREF_SIZE); }
+        void buildGroup() {
+            groupArt = new DeskArt.Thumb(46, 14); groupName = DeskUi.heading(""); groupName.setWrapText(false); groupSub = DeskUi.muted(""); groupSub.setWrapText(false); VBox words = new VBox(2, groupName, groupSub); words.setMinWidth(0); HBox.setHgrow(words, Priority.ALWAYS); groupRow = new HBox(12, groupArt, words); groupRow.setAlignment(Pos.CENTER_LEFT);
+            prefWidthProperty().unbind(); prefWidthProperty().bind(getListView().widthProperty().subtract(24));
+        }
+        /** Uma capa grande com o nome por baixo. */
+        final class Tile extends Button {
+            final DeskArt.Thumb art; final Label name = DeskUi.heading(""), more = DeskUi.muted(""); Group group; final String column;
+            Tile(double size, String column) { this.column = column; art = new DeskArt.Thumb(size, column.equals("artist") ? size : 22); name.setWrapText(false); more.setWrapText(false); name.setMaxWidth(size); more.setMaxWidth(size); VBox v = new VBox(1, art, name, more); VBox.setMargin(name, new Insets(7, 0, 0, 0)); if (column.equals("artist")) v.setAlignment(Pos.TOP_CENTER); setGraphic(v); getStyleClass().add("cover-tile"); setOnAction(e -> { groupColumn = column; groupValue = group.value; groupLabel = group.label; reopen(); }); }
+            void set(Group g) { group = g; setVisible(g != null); if (g == null) return; art.show(g.songs, column.equals("artist") ? "person" : "disc"); name.setText(g.label); more.setText(column.equals("album") && !g.detail.isEmpty() ? g.detail : count(g.count)); setAccessibleText(g.label + ", " + count(g.count)); }
+        }
+        void tiles(Tiles row) {
+            String column = (String) getListView().getUserData(); int n = across(getListView()); double size = Math.max(60, Math.floor((getListView().getWidth() - 30 - (n - 1) * 12) / n)); if (tileRow == null || tileCount != n || tileSize != size || !tileList.get(0).column.equals(column)) { tileCount = n; tileSize = size; tileList.clear(); tileRow = new HBox(12); for (int i = 0; i < n; i++) tileList.add(new Tile(size, column)); tileRow.getChildren().addAll(tileList); }
+            for (int i = 0; i < n; i++) tileList.get(i).set(i < row.groups.size() ? row.groups.get(i) : null); setGraphic(tileRow); setOnMouseClicked(null); setContextMenu(null); getStyleClass().add("section-cell");
+        }
         @Override protected void updateItem(Object item, boolean empty) {
             super.updateItem(item, empty); setText(null); getStyleClass().removeAll("section-cell", "track-cell", "playing");
             if (empty || item == null) { setGraphic(null); setOnMouseClicked(null); setContextMenu(null); return; }
             if (item == PERIOD_ROW) {
                 HBox row = new HBox(6); row.setPadding(new Insets(2, 0, 6, 0));
-                for (int i = 0; i < PERIODS.length; i++) { final int p = i; ToggleButton b = new ToggleButton(PERIODS[i]); b.getStyleClass().add("chip"); b.setSelected(period == i); b.setOnAction(e -> { period = p; reopen(); }); row.getChildren().add(b); }
+                for (int i = 0; i < PERIODS.length; i++) { final int p = i; ToggleButton b = new ToggleButton(PERIODS[i]); b.getStyleClass().addAll("chip", video() ? "wide" : "small"); b.setSelected(period == i); b.setOnAction(e -> { period = p; reopen(); }); row.getChildren().add(b); }
                 setGraphic(row); setOnMouseClicked(null); setContextMenu(null); getStyleClass().add("section-cell"); return;
             }
             if (item instanceof Section) {
@@ -322,8 +387,13 @@ final class DeskLibrary {
                 if (s.action != null) { Hyperlink l = new Hyperlink(s.action); l.getStyleClass().add("link"); l.setOnAction(e -> s.run.run()); row.getChildren().add(l); }
                 setGraphic(row); setOnMouseClicked(null); setContextMenu(null); getStyleClass().add("section-cell"); return;
             }
+            if (item instanceof Tiles) { tiles((Tiles) item); return; }
             if (item instanceof Group) {
                 Group g = (Group) item; String column = (String) getListView().getUserData();
+                if (!video()) {
+                    if (groupRow == null) buildGroup(); groupArt.show(g.songs, "folder".equals(column) ? "folder" : "disc"); groupName.setText(g.label); groupSub.setText(count(g.count) + ("folder".equals(column) ? " · " + g.value : "")); setGraphic(groupRow); getStyleClass().add("track-cell"); setContextMenu(null);
+                    setOnMouseClicked(e -> { groupColumn = column; groupValue = g.value; groupLabel = g.label; reopen(); }); return;
+                }
                 String icon = "folder".equals(column) ? "folder" : "year".equals(column) ? "study" : "artist".equals(column) ? "person" : "genre".equals(column) ? "game" : "disc";
                 HBox row = new HBox(14, badge(icon), new VBox(2, DeskUi.heading(g.label), DeskUi.muted((g.detail.isEmpty() ? "" : g.detail + " · ") + count(g.count) + ("folder".equals(column) ? " · " + g.value : "")))); row.setAlignment(Pos.CENTER_LEFT);
                 setGraphic(row); getStyleClass().add("track-cell"); setContextMenu(null);
@@ -331,9 +401,10 @@ final class DeskLibrary {
                 return;
             }
             Track t = (Track) item; boolean current = t.path.equals(d.media.currentPath());
-            String sub = video() ? (t.album.isEmpty() ? "" : t.album) + (t.year > 0 ? " · " + t.year : "") : (t.artist.isEmpty() ? "Artista desconhecido" : t.artist) + (t.album.isEmpty() ? "" : " · " + t.album) + (t.year > 0 ? " · " + t.year : "");
+            String sub = video() ? (t.album.isEmpty() ? "" : t.album) + (t.year > 0 ? " · " + t.year : "") : (t.artist.isEmpty() ? "Artista desconhecido" : t.artist) + (t.album.isEmpty() ? "" : " · " + t.album);
             if (!playable(t.path)) sub += " · abre no leitor do Windows";
             if (trackRow == null) buildTrack();
+            if (!video()) { trackArt.show(Collections.singletonList(t.path), "music"); trackArt.playing.setVisible(current); }
             String icon = current ? "play" : video() ? "video" : "music"; if (!icon.equals(badgeIcon)) { trackBadge.getChildren().setAll(DeskUi.icon(icon, 20)); badgeIcon = icon; }
             trackTitle.setText(t.title); trackSub.setText(sub);
             boolean plays = showPlays.contains(t) && t.plays > 0; trackPlays.setText(plays ? t.plays + (t.plays == 1 ? " vez" : " vezes") : ""); trackPlays.setVisible(plays); trackPlays.setManaged(plays);
@@ -384,7 +455,7 @@ final class DeskLibrary {
         scanning = true; d.store.put("scan_" + kind, System.currentTimeMillis() + "");
         d.run(asked ? (video() ? "A procurar vídeos…" : "A procurar música…") : null, () -> { try { return scan(d.store, kind, folders()); } finally { scanning = false; } }, r -> {
             if (asked) d.status(r[1] + (video() ? " vídeos" : " músicas") + " nas pastas" + (r[0] > 0 ? " · " + r[0] + " novas" : ""));
-            if (asked || r[0] > 0) { String current = d.current; if (current.equals(kind.equals(AUDIO) ? "music" : "videos")) reopen(); }
+            if (asked || r[0] > 0) { DeskArt.forget(); String current = d.current; if (current.equals(kind.equals(AUDIO) ? "music" : "videos")) reopen(); }
         });
     }
 }

@@ -406,3 +406,53 @@
 .flash-panel { -fx-border-color: -seeky-line; }
 .flash-panel .track-cell .badge, .root-pane.flash-panel .track-cell .button { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
 .root-pane.flash-panel .track-cell .button:hover, .root-pane.flash-panel .track-cell .button:focused { -fx-background-color: -seeky-line; }
+
+/* 5.103: música em duas partes. À direita o leitor, sempre uma sala escura com as suas cores */
+.root-pane .music-split, .root-pane .music-split > .split-pane-divider { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
+.root-pane .music-split > .split-pane-divider { -fx-padding: 0 5; }
+.root-pane .music-split > .split-pane-divider > .horizontal-grabber { -fx-background-color: -seeky-line; -fx-background-insets: 0; -fx-background-radius: 2; -fx-padding: 22 1.5; }
+.player-pane { -fx-background-color: -seeky-bg; }
+.player-pane .label, .player-pane .heading { -fx-text-fill: -seeky-ink; }
+.player-pane .muted { -fx-text-fill: -seeky-muted; }
+.player-pane .player-title { -fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: -seeky-ink; }
+.player-pane .player-verse { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: -seeky-ink; }
+.player-pane .verses { -fx-background-color: transparent; }
+.player-pane .verse { -fx-fill: -seeky-ink; -fx-font-weight: bold; }
+.player-pane .verses .label { -fx-font-size: 13px; }
+.root-pane .clear-scroll, .root-pane .clear-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent; -fx-padding: 0; }
+.root-pane .player-pane .button.round, .root-pane .now-playing .button.round, .root-pane .button.round.quiet { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane .player-pane .button.round:hover { -fx-background-color: -seeky-line; }
+.root-pane .player-pane .button.round:focused { -fx-border-color: -seeky-accent; }
+.root-pane .player-pane .button.round .icon { -fx-stroke: -seeky-ink; }
+.root-pane .player-pane .button.round.on .icon, .root-pane .player-pane .button.flat.on .icon { -fx-stroke: -seeky-accent; }
+.root-pane .player-pane .button.round.letter { -fx-text-fill: -seeky-ink; -fx-font-weight: bold; -fx-font-size: 14px; -fx-min-width: 36; }
+.root-pane .player-pane .button.round.play-big { -fx-background-color: -seeky-accent; -fx-background-radius: 32; -fx-border-radius: 32; -fx-padding: 14; }
+.root-pane .player-pane .button.round.play-big:hover { -fx-background-color: derive(-seeky-accent, 14%); }
+.root-pane .player-pane .button.round.play-big:focused { -fx-border-color: -seeky-ink; -fx-border-width: 2; }
+.root-pane .player-pane .button.round.play-big .icon { -fx-stroke: -seeky-on-accent; }
+.root-pane .player-pane .button.flat { -fx-border-color: transparent; -fx-text-fill: -seeky-ink; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 6 9; -fx-background-radius: 14; }
+.root-pane .player-pane .button.flat:hover { -fx-background-color: -seeky-line; }
+.root-pane .player-pane .button.flat.on { -fx-text-fill: -seeky-accent; }
+.root-pane .player-pane .button.flat .icon { -fx-stroke: -seeky-ink; }
+.root-pane .player-pane .button.heart { -fx-font-size: 24px; }
+.root-pane .player-pane .glass-tabs { -fx-background-color: transparent; -fx-border-color: transparent; }
+.root-pane .player-pane .glass-lens { -fx-background-color: -seeky-line; -fx-border-color: transparent; -fx-effect: null; }
+.root-pane .player-pane .toggle-button.chip { -fx-text-fill: -seeky-muted; }
+.root-pane .player-pane .toggle-button.chip:hover, .root-pane .player-pane .toggle-button.chip:selected { -fx-text-fill: -seeky-ink; }
+.root-pane .player-pane .toggle-button.chip.small { -fx-background-color: transparent; -fx-border-color: -seeky-line; -fx-effect: null; }
+.root-pane .player-pane .toggle-button.chip.small:selected { -fx-background-color: -seeky-accent; -fx-text-fill: -seeky-on-accent; -fx-border-color: transparent; }
+.root-pane .player-pane .check-box { -fx-text-fill: -seeky-ink; }
+.root-pane .player-pane .list-view.library-list .list-cell.track-cell:filled:hover, .root-pane .player-pane .list-view.library-list .list-cell.playing:filled, .root-pane .player-pane .list-view.library-list .list-cell.track-cell:filled:selected { -fx-background-color: -seeky-line; -fx-background-insets: 0; -fx-background-radius: 14; }
+.root-pane .slider.filled .track { -fx-background-insets: 0; -fx-background-radius: 4; -fx-padding: 2.5; }
+.root-pane .slider.filled .thumb { -fx-background-color: -seeky-ink; -fx-background-insets: 0; -fx-background-radius: 8; -fx-padding: 7; -fx-effect: null; }
+.root-pane .slider.filled:focused .thumb { -fx-background-color: -seeky-accent, -seeky-ink; -fx-background-insets: -3, 0; -fx-background-radius: 11, 8; }
+.cover-thumb { -fx-background-color: -seeky-raised; }
+.cover-thumb .icon { -fx-stroke: -seeky-muted; }
+.cover-playing { -fx-background-color: rgba(0,0,0,0.46); }
+.cover-playing .icon { -fx-stroke: white; }
+.root-pane .button.cover-tile { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; -fx-padding: 0 0 8 0; -fx-cursor: hand; -fx-content-display: graphic-only; -fx-alignment: top-left; }
+.root-pane .button.cover-tile:hover .cover-thumb { -fx-opacity: 0.86; }
+.root-pane .button.cover-tile:focused .heading { -fx-text-fill: -seeky-accent; }
+.root-pane .tab-grid .toggle-button.chip { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; -fx-padding: 7 4; -fx-alignment: center; }
+.root-pane .tab-grid .toggle-button.chip:hover { -fx-background-color: -seeky-raised; }
+.root-pane .tab-grid .toggle-button.chip:selected { -fx-background-color: -seeky-raised; -fx-text-fill: -seeky-ink; -fx-font-weight: bold; }

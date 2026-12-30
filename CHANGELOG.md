@@ -1,5 +1,20 @@
 # Registo de alterações
 
+## 5.103.0 — 2026-12-30 (Windows; Android sem alterações visíveis)
+
+- **Música em duas partes (Windows).** À esquerda a biblioteca (Início, Faixas, Álbuns, Artistas, Pastas, Géneros, Anos e
+  Favoritas); à direita o leitor, sempre à vista. A divisão arrasta-se. Numa janela estreita aparece uma parte de cada vez.
+- **Capas.** Da própria música (ID3 ou M4A) ou da imagem na pasta (cover.jpg, folder.jpg…): nas faixas, nos álbuns, nos
+  artistas, na fila e em grande no leitor, sobre uma cópia desfocada dela. Sem capa, um disco que roda enquanto toca.
+- **Letra em grande.** O verso cantado acende palavra a palavra e fica ao centro; um clique num verso salta para lá; A− e
+  A+ mudam o tamanho. Procura-se no Seeky, no ficheiro .lrc ao lado, dentro da música e na internet; pode escolher-se outra
+  versão, colar, editar ou procurar no Google.
+- **Transcrever com IA (Windows).** Como no telemóvel, com a chave Gemini da pessoa e depois de ela autorizar: o som vai em
+  partes de 2 minutos, os versos aparecem aos poucos, já com os tempos, e continua-se de onde parou.
+- **Equalizador (Windows).** Curva de dez bandas que se arrasta, predefinições, graves, agudos, balanço e protecção contra
+  distorção. Também velocidade, temporizador, fila que se ordena a arrastar e teclas (espaço, setas, Ctrl+setas).
+- Letras, curva do equalizador e transcrição passam a ser o mesmo código no Android e no Windows.
+
 ## 5.102.0 — 2026-12-30 (Android e Windows)
 
 - **Citações da Bíblia nas notas.** Só o livro, o capítulo, os versículos e a versão ficam em negrito e itálico; o texto do

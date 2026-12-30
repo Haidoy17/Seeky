@@ -94,6 +94,8 @@ public final class DeskMain extends Application {
         boolean flashOnly = getParameters().getUnnamed().contains("--flash");
         Platform.setImplicitExit(false);
         scene.getAccelerators().put(new javafx.scene.input.KeyCodeCombination(javafx.scene.input.KeyCode.K, javafx.scene.input.KeyCombination.SHORTCUT_DOWN), () -> flash.open(""));
+        // 5.103: espaço, setas e Ctrl+setas comandam a música quando o ecrã dela está aberto
+        scene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> { if (current.equals("music") && media.screen.key(e, scene.getFocusOwner())) e.consume(); });
         if (!flashOnly) stage.show();
         worker.execute(() -> { try { DeskAi.load(store); SeekyAiService.refresh(DeskAi.serviceStore(store)); } catch (Exception ignored) {} });
         worker.execute(() -> { try { DeskFindPassage.finder(this); } catch (Exception ignored) {} }); // 5.60: ready for the Flash
@@ -102,7 +104,7 @@ public final class DeskMain extends Application {
         stage.setOnHidden(e -> store.put("maximized", window.maximized ? "1" : "0"));
         String shots = getParameters().getNamed().get("screenshots");
         if (shots != null && getParameters().getNamed().get("theme") != null) theme(getParameters().getNamed().get("theme")); // 5.87: capturas num tema escolhido
-        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(Arrays.asList("home", "nav-wide", "nav-pinned", "nav-min", "bible", "bible-study", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-player", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog", "music-locate"))); return; }
+        if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(getParameters().getNamed().get("only") != null ? Arrays.asList(getParameters().getNamed().get("only").split(",")) : Arrays.asList("home", "nav-wide", "nav-pinned", "nav-min", "bible", "bible-study", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-p-lyrics", "music-p-cover", "music-p-queue", "music-p-eq", "music-p-vinyl", "music-p-empty", "music-p-mini", "music-p-narrow", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog", "music-check", "music-locate"))); return; }
         worker.execute(() -> DeskUpdates.check(this, false));
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
@@ -144,7 +146,7 @@ public final class DeskMain extends Application {
             if (store.count("SELECT COUNT(*) FROM tracks") == 0) {
                 java.io.File m = DeskStore.folder("exemplo/musica"); List<java.io.File> songs = new ArrayList<>();
                 String[][] demoSongs = {{"Grande é o Senhor", "Coro Seeky", "Louvores", "2019", "Gospel"}, {"Rocha eterna", "Coro Seeky", "Louvores", "2019", "Gospel"}, {"Aleluia", "Banda da Fé", "Ao vivo em Maputo", "2021", "Gospel"}, {"Graça", "Ana Mabunda", "Caminho", "2023", "Pop"}, {"Luz do mundo", "Ana Mabunda", "Caminho", "2023", "Pop"}, {"Salmo 23", "Banda da Fé", "Ao vivo em Maputo", "2021", "Gospel"}};
-                for (int i = 0; i < demoSongs.length; i++) songs.add(DeskSelfTest.mp3(m, "faixa" + i + ".mp3", demoSongs[i][0], demoSongs[i][1], demoSongs[i][2], demoSongs[i][3], demoSongs[i][4], (i % 2 + 1) + ""));
+                for (int i = 0; i < demoSongs.length; i++) songs.add(DeskSelfTest.mp3(m, "faixa" + i + ".mp3", demoSongs[i][0], demoSongs[i][1], demoSongs[i][2], demoSongs[i][3], demoSongs[i][4], (i % 2 + 1) + "", i == 5 ? null : DeskSelfTest.art(new int[]{0, 0, 1, 2, 2, 1}[i])));
                 DeskLibrary.addFiles(store, DeskLibrary.AUDIO, songs);
                 for (int i = 0; i < 5; i++) DeskLibrary.played(store, songs.get(0).getAbsolutePath()); for (int i = 0; i < 3; i++) DeskLibrary.played(store, songs.get(3).getAbsolutePath()); DeskLibrary.played(store, songs.get(2).getAbsolutePath());
                 store.update("UPDATE tracks SET favorite=1 WHERE path=?", songs.get(3).getAbsolutePath());
@@ -211,18 +213,34 @@ public final class DeskMain extends Application {
         else if (id.equals("topics")) { topics.chosen = BibleTopics.named("Agradecimento"); open("topics"); }
         else if (id.equals("ai")) { ai.tab = "Perguntar"; open("ai"); }
         else if (id.equals("ai-plan")) { ai.tab = "Plano de estudo"; open("ai"); ai.tab = "Perguntar"; }
-        else if (id.equals("music-player")) { List<DeskLibrary.Track> t = DeskLibrary.tracks(store, DeskLibrary.AUDIO, "", new ArrayList<>(), "title", 20); media.queue.clear(); media.queue.addAll(t); media.index = t.isEmpty() ? -1 : 0; if (!t.isEmpty()) { media.now.setText(t.get(0).title); media.who.setText(t.get(0).artist + " · " + t.get(0).album); } media.shuffle = true; media.repeat = 1; media.lyricsOpen = true; media.show("[00:05.00] Grande é o Senhor\n[00:09.50] e mui digno de louvor\n[00:14.00] na cidade do nosso Deus"); media.lyricLine.set(1); open("music"); }
+        else if (id.startsWith("music-p-")) { // o leitor grande: capa, letra, fila, equalizador, sem capa, estreito
+            String what = id.substring(8); if (media.queue.isEmpty() || media.queue.size() < 3) { media.queue.clear(); media.queue.addAll(DeskLibrary.tracks(store, DeskLibrary.AUDIO, "path NOT LIKE '/demo%'", null, "album DESC,track", 20)); }
+            String lrc = "[00:05.00] Grande é o Senhor\n[00:09.50] e mui digno de louvor\n[00:14.00] na cidade do nosso Deus\n[00:19.00] no seu monte santo\n[00:24.00] Formoso de sítio e alegria de toda a terra\n[00:30.00] é o monte de Sião\n[00:35.00] Grande é o Senhor\n[00:40.00] em quem nós temos a vitória\n[00:45.00] que nos ajuda contra o inimigo";
+            int at = 0; for (int i = 0; i < media.queue.size(); i++) if (media.queue.get(i).title.equals(what.equals("vinyl") ? "Salmo 23" : what.equals("empty") ? "Graça" : "Grande é o Senhor")) at = i; music.tab = what.equals("mini") ? "Artistas" : "Faixas"; music.query = "";
+            media.shuffle = true; media.repeat = 1; media.show(at); media.playing.set(true); media.total.set(214000);
+            if (what.equals("eq")) { media.equalizer.s.enabled = true; float[] g = {5, 4, 2, 0, -2, -1, 1, 3, 4.5f, 5}; System.arraycopy(g, 0, media.equalizer.s.gains, 0, 10); media.equalizer.s.preset = ""; for (int i = 0; i < 40; i++) media.equalizer.heard[i] = (float) (.25 + .35 * Math.abs(Math.sin(i * .7)) * (1 - i / 60.0)); media.equalizer.fill(); }
+            if (what.equals("mini") || what.equals("narrow")) stage.setWidth(780); media.screen.choose(what.equals("cover") || what.equals("vinyl") ? 0 : what.equals("queue") ? 2 : what.equals("eq") ? 3 : 1); open("music"); if (music.room != null) { music.room.alone = what.equals("narrow"); music.room.arrange(); }
+            javafx.animation.PauseTransition later = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500)); later.setOnFinished(e -> { if (!what.equals("empty")) { LyricsCore.Result r = LyricsCore.result(lrc, "Guardada no Seeky"); media.lyrics.serial++; media.lyrics.removed = false; media.lyrics.set(r); } media.at.set(26200); }); later.play();
+        }
         else if (id.equals("music")) { open("music"); javafx.application.Platform.runLater(() -> { javafx.scene.Node n = scene.lookup(".library-list"); if (n instanceof javafx.scene.control.ListView) { javafx.scene.control.ListView<?> l = (javafx.scene.control.ListView<?>) n; int picked = 0; for (int i = 0; i < l.getItems().size() && picked < 2; i++) if (l.getItems().get(i) instanceof DeskLibrary.Track) { l.getSelectionModel().select(i); picked++; } } }); }
         else if (id.equals("music-locate")) { try { for (int i = 0; i < 80; i++) store.update("INSERT OR REPLACE INTO tracks(path,kind,title,artist,album,album_artist,genre,year,track,folder,size,modified,added) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", "/demo/faixa" + i + ".mp3", "audio", String.format("Faixa %02d", i), "Coro Seeky", "Colectânea", "", "", 2024, i, "/demo", 1, 1, 1); } catch (java.sql.SQLException e) { throw new RuntimeException(e); }
-            List<DeskLibrary.Track> t = DeskLibrary.tracks(store, DeskLibrary.AUDIO, "path=?", Arrays.asList((Object) "/demo/faixa60.mp3"), "title", 1); media.queue.clear(); media.queue.addAll(t); media.index = 0; media.now.setText(t.get(0).title); media.who.setText(t.get(0).artist); media.lyricsOpen = false; music.tab = "Álbuns"; music.query = "graça"; open("music"); media.locate();
+            List<DeskLibrary.Track> t = DeskLibrary.tracks(store, DeskLibrary.AUDIO, "path=?", Arrays.asList((Object) "/demo/faixa60.mp3"), "title", 1); media.queue.clear(); media.queue.addAll(t); media.show(0); music.tab = "Álbuns"; music.query = "graça"; open("music"); media.locate();
             javafx.application.Platform.runLater(() -> javafx.application.Platform.runLater(() -> { boolean seen = false; for (javafx.scene.Node n : music.shown.lookupAll(".playing")) seen |= n.isVisible(); System.out.println((seen && music.tab.equals("Faixas") && music.query.isEmpty() ? "PASS " : "FAIL ") + "ir para a música que está a tocar, a partir de outro separador e pesquisa"); })); }
-        else if (id.equals("music-albums")) { music.tab = "Álbuns"; open("music"); music.tab = "Início"; }
+        else if (id.equals("music-check")) { // o que só se vê com o ecrã aberto
+            media.queue.clear(); media.queue.addAll(DeskLibrary.tracks(store, DeskLibrary.AUDIO, "path NOT LIKE '/demo%'", null, "title", 20)); media.refreshList(); media.show(2); media.screen.choose(1); open("music"); Node player = media.screen.pane, room = music.room; String playing = media.track().path;
+            media.lyrics.serial++; media.lyrics.set(LyricsCore.result("[00:01.00] Um verso\n[00:05.00] Outro verso\n[00:09.00] Fim", "Teste")); media.at.set(5200); boolean verse = media.lyrics.current == 1 && media.lyrics.verse.get().equals("Outro verso");
+            root.applyCss(); root.layout(); music.tab = "Álbuns"; music.reopen(); boolean kept = room == music.room && player.getScene() != null && media.lyrics.current == 1; music.group("album", media.track().album); int rows = 0; for (Object o : music.shown.getItems()) if (o instanceof DeskLibrary.Track) rows++;
+            media.screen.move(2, 0); boolean moved = media.index == 0 && media.track().path.equals(playing); media.screen.remove(1); media.screen.remove(0); boolean stays = media.queue.size() == 5 && media.track().path.equals(playing); boolean was = media.track().favorite; media.screen.favorite(); boolean liked = !media.screen.heart.getText().equals(was ? "♥" : "♡"); media.screen.favorite();
+            media.sleep(30); media.screen.states(); boolean timer = media.screen.timer.getText().equals("30 min"); media.sleep(0); media.rate(1.25); media.screen.states(); timer &= media.screen.speed.getText().equals("1,25×"); media.rate(1);
+            System.out.println((verse ? "PASS " : "FAIL ") + "verso certo ao tempo certo"); System.out.println((kept && rows > 0 ? "PASS " : "FAIL ") + "mudar de separador não mexe no leitor"); System.out.println((moved && stays ? "PASS " : "FAIL ") + "ordenar e tirar da fila sem parar a música"); System.out.println((liked && timer ? "PASS " : "FAIL ") + "favorita, temporizador e velocidade no leitor"); }
+        else if (id.equals("music-albums")) { music.tab = "Álbuns"; music.query = ""; open("music"); }
         else if (id.equals("notes-edit")) notes.edit(0, "Estudo: o amor de Deus", "# O amor de Deus\nLer **João 3:16** e Romanos 5:8.\n\n- Deus amou o mundo\n- Deu o seu Filho\n\n[ ] Orar pela família\n[x] Ler 1 João 4\n\n> Porque Deus amou o mundo de tal maneira…");
         else if (id.startsWith("nav-")) { nav.pin(id.equals("nav-pinned")); open("topics"); if (id.equals("nav-wide")) nav.widen(true); if (id.equals("nav-min")) stage.setHeight(stage.getMinHeight()); }
         else open(id);
         javafx.animation.PauseTransition wait = new javafx.animation.PauseTransition(javafx.util.Duration.millis(1500));
         wait.setOnFinished(e -> {
             try { javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage((id.startsWith("flash") ? flash.panelScene : shown[0] != null ? shown[0].getDialogPane().getScene() : scene).snapshot(null), null), "png", new java.io.File(dir, "desktop-" + id + ".png")); if (id.startsWith("flash")) flash.panel.hide(); if (shown[0] != null) shown[0].close(); } catch (Exception x) { System.out.println("screenshot " + id + ": " + x); }
+            if (id.endsWith("mini") || id.endsWith("narrow")) stage.setWidth(1280);
             if (id.equals("nav-min")) { nav.pin(false); stage.setHeight(Math.min(800, javafx.stage.Screen.getPrimary().getVisualBounds().getHeight())); }
             if (id.equals("notes")) left.add(0, "notes-edit");
             screenshots(dir, left);
@@ -334,6 +352,6 @@ public final class DeskMain extends Application {
     void theme(String name) {
         DeskThemes.current = DeskThemes.find(name);
         root.getStyleClass().removeAll("dark", "light"); root.getStyleClass().add(DeskThemes.current.light ? "light" : "dark");
-        root.setStyle(DeskThemes.current.css()); store.put("theme", name);
+        root.setStyle(DeskThemes.current.css()); store.put("theme", name); if (media != null) media.screen.theme();
     }
 }
