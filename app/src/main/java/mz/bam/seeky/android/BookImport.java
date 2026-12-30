@@ -82,7 +82,7 @@ final class BookImport {
     void open(){
         dir=startFolder();
         LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout tabs=new LinearLayout(a);tabs.setPadding(dp(4),dp(4),dp(4),dp(4));GradientDrawable track=new GradientDrawable();track.setColor(pal.tint);track.setCornerRadius(dp(22));tabs.setBackground(track);
+        LinearLayout tabs=new LinearLayout(a);tabs.setPadding(dp(4),dp(4),dp(4),dp(4));GradientDrawable track=new LiquidShape();track.setColor(pal.tint);track.setCornerRadius(dp(22));tabs.setBackground(track);
         tabFolder=tab("Uma pasta",()->mode(true));tabFiles=tab("Escolher ficheiros",()->mode(false));tabs.addView(tabFolder,new LinearLayout.LayoutParams(0,dp(40),1));tabs.addView(tabFiles,new LinearLayout.LayoutParams(0,dp(40),1));body.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
         folderBox=new LinearLayout(a);folderBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout where=new LinearLayout(a);where.setGravity(Gravity.CENTER_VERTICAL);where.setPadding(dp(4),dp(14),0,0);
@@ -90,7 +90,7 @@ final class BookImport {
         path=new TextView(a);path.setTextSize(16);path.setTextColor(pal.ink);path.setSingleLine(true);path.setEllipsize(android.text.TextUtils.TruncateAt.START);path.setPadding(dp(4),dp(10),dp(6),dp(8));path.setOnClickListener(v->browse());Motion.touch(path);
         LinearLayout pathBox=new LinearLayout(a);pathBox.setOrientation(LinearLayout.VERTICAL);pathBox.addView(path,new LinearLayout.LayoutParams(-1,-2));View rule=new View(a);rule.setBackgroundColor(pal.accent);pathBox.addView(rule,new LinearLayout.LayoutParams(-1,dp(2)));
         LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(8);where.addView(pathBox,wp);
-        FrameLayout places=new FrameLayout(a);GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setStroke(dp(2),(pal.muted&0xffffff)|0x99000000);places.setBackground(ring);Icons down=new Icons(a,"chevron",pal.muted);down.setRotation(90);places.addView(down,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));places.setContentDescription(tr("Pastas sugeridas e recentes"));places.setOnClickListener(v->places());Motion.touch(places);
+        FrameLayout places=new FrameLayout(a);GradientDrawable ring=new LiquidShape();ring.setShape(GradientDrawable.OVAL);ring.setStroke(dp(2),(pal.muted&0xffffff)|0x99000000);places.setBackground(ring);Icons down=new Icons(a,"chevron",pal.muted);down.setRotation(90);places.addView(down,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));places.setContentDescription(tr("Pastas sugeridas e recentes"));places.setOnClickListener(v->places());Motion.touch(places);
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(40),dp(40));pp.leftMargin=dp(8);where.addView(places,pp);folderBox.addView(where);
         sub=check("Incluir subpastas",prefs.getBoolean("import_recursive",true));folderBox.addView(sub);
         body.addView(folderBox);
@@ -106,7 +106,7 @@ final class BookImport {
         LinearLayout tagRow=new LinearLayout(a);tagRow.setGravity(Gravity.CENTER_VERTICAL);tagRow.setPadding(0,dp(10),0,0);
         favorite=check("Favorito",false);tagRow.addView(favorite,new LinearLayout.LayoutParams(-2,-2));
         collection=new EditText(a);collection.setSingleLine(true);collection.setHint(tr("Colecção (opcional)"));collection.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(100)});LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.leftMargin=dp(8);tagRow.addView(collection,cp);
-        FrameLayout pick=new FrameLayout(a);GradientDrawable ring2=new GradientDrawable();ring2.setShape(GradientDrawable.OVAL);ring2.setStroke(dp(2),(pal.muted&0xffffff)|0x99000000);pick.setBackground(ring2);Icons down2=new Icons(a,"chevron",pal.muted);down2.setRotation(90);pick.addView(down2,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));pick.setContentDescription(tr("Escolher colecção"));pick.setOnClickListener(v->collections());Motion.touch(pick);
+        FrameLayout pick=new FrameLayout(a);GradientDrawable ring2=new LiquidShape();ring2.setShape(GradientDrawable.OVAL);ring2.setStroke(dp(2),(pal.muted&0xffffff)|0x99000000);pick.setBackground(ring2);Icons down2=new Icons(a,"chevron",pal.muted);down2.setRotation(90);pick.addView(down2,new FrameLayout.LayoutParams(dp(18),dp(18),Gravity.CENTER));pick.setContentDescription(tr("Escolher colecção"));pick.setOnClickListener(v->collections());Motion.touch(pick);
         LinearLayout.LayoutParams kp=new LinearLayout.LayoutParams(dp(40),dp(40));kp.leftMargin=dp(8);tagRow.addView(pick,kp);body.addView(tagRow);
         note=new TextView(a);note.setTextSize(12);note.setLineSpacing(dp(2),1f);body.addView(note);
         grant=new TextView(a);grant.setText(tr("Autorizar acesso geral para escolher a pasta aqui"));grant.setTextSize(14);grant.setTextColor(pal.accent);grant.setPadding(dp(2),dp(10),dp(2),dp(6));grant.setOnClickListener(v->{dialog.dismiss();a.requestGlobal();});Motion.touch(grant);body.addView(grant);
@@ -118,7 +118,7 @@ final class BookImport {
     CheckBox check(String label,boolean on){CheckBox c=new CheckBox(a);c.setText(tr(label));c.setTextSize(15);c.setTextColor(pal.ink);c.setChecked(on);c.setMinHeight(dp(40));c.setMinimumHeight(dp(40));c.setPadding(c.getPaddingLeft(),0,c.getPaddingRight(),0);c.setButtonTintList(new android.content.res.ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},new int[]{pal.accent,pal.muted}));return c;}
     void mode(boolean folder){
         folderMode=folder;
-        for(TextView t:new TextView[]{tabFolder,tabFiles}){boolean on=(t==tabFolder)==folder;GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(18));g.setColor(on?pal.accent:0);t.setBackground(g);t.setTextColor(on?pal.onAccent:pal.ink);t.setSelected(on);}
+        for(TextView t:new TextView[]{tabFolder,tabFiles}){boolean on=(t==tabFolder)==folder;GradientDrawable g=new LiquidShape();g.setCornerRadius(dp(18));g.setColor(on?pal.accent:0);t.setBackground(g);t.setTextColor(on?pal.onAccent:pal.ink);t.setSelected(on);}
         folderBox.setVisibility(folder?View.VISIBLE:View.GONE);sizeRow.setVisibility(folder?View.VISIBLE:View.GONE);refresh();
     }
     void refresh(){

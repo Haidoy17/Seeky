@@ -45,7 +45,7 @@ public final class BibleGameActivity extends Activity {
         LinearLayout content=s.page();
         content.addView(s.header("Jogo da Bíblia","10 perguntas · 4 níveis · 60 s por pergunta · recordes",this::finish));
         LinearLayout hero=s.column();hero.setPadding(s.dp(20),s.dp(20),s.dp(20),s.dp(20));
-        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(24));hero.setBackground(g);
+        GradientDrawable g=new LiquidShape(GradientDrawable.Orientation.TL_BR,new int[]{s.p.heroStart,s.p.heroEnd});g.setCornerRadius(s.dp(24));hero.setBackground(g);
         int ink=AppPalette.contrast(0xffffffff,s.p.heroStart)>=3?0xffffffff:0xff141820;
         TextView t=s.text("Quanto conhece a Bíblia?",24,ink,true);t.setTypeface(Screens.serif());hero.addView(t);
         TextView d=s.text("Descubra o livro de cada passagem, a passagem de cada referência, histórias, a ordem dos livros e muito mais. Responda depressa: o tempo vale pontos.",14,ink,false);d.setPadding(0,s.dp(6),0,0);hero.addView(d);
@@ -65,7 +65,7 @@ public final class BibleGameActivity extends Activity {
     }
     View levelCard(int l,int best){
         LinearLayout c=s.row();c.setPadding(s.dp(14),s.dp(14),s.dp(14),s.dp(14));c.setBackground(s.round(s.p.surface,20));c.setElevation(s.dp(1));
-        TextView badge=s.text(""+(l+1),20,0xffffffff,true);badge.setGravity(Gravity.CENTER);GradientDrawable o=new GradientDrawable();o.setShape(GradientDrawable.OVAL);o.setColor(LEVEL_COLORS[l]);badge.setBackground(o);
+        TextView badge=s.text(""+(l+1),20,0xffffffff,true);badge.setGravity(Gravity.CENTER);GradientDrawable o=new LiquidShape();o.setShape(GradientDrawable.OVAL);o.setColor(LEVEL_COLORS[l]);badge.setBackground(o);
         c.addView(badge,new LinearLayout.LayoutParams(s.dp(48),s.dp(48)));
         LinearLayout col=s.column();col.setPadding(s.dp(14),0,s.dp(6),0);
         col.addView(s.text(BibleGame.LEVELS[l],18,s.p.ink,true));
@@ -145,7 +145,7 @@ public final class BibleGameActivity extends Activity {
     }
     TextView option(char letter,String text){
         TextView b=s.text(letter+"   "+text,16,s.p.ink,true);b.setMinHeight(s.dp(56));b.setGravity(Gravity.CENTER_VERTICAL);b.setPadding(s.dp(16),s.dp(12),s.dp(16),s.dp(12));
-        GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(s.dp(16));bg.setColor(s.p.surface);bg.setStroke(s.dp(2),s.p.line);b.setBackground(bg);
+        GradientDrawable bg=new LiquidShape();bg.setCornerRadius(s.dp(16));bg.setColor(s.p.surface);bg.setStroke(s.dp(2),s.p.line);b.setBackground(bg);
         b.setTag(text);b.setOnClickListener(v->answer(text));Motion.touch(b);return b;
     }
     void tick(){
@@ -170,7 +170,7 @@ public final class BibleGameActivity extends Activity {
         View root=getWindow().getDecorView();root.performHapticFeedback(right?HapticFeedbackConstants.VIRTUAL_KEY:HapticFeedbackConstants.LONG_PRESS);
         for(TextView b:optionViews){
             String text=(String)b.getTag();b.setOnClickListener(null);
-            GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(s.dp(16));
+            GradientDrawable bg=new LiquidShape();bg.setCornerRadius(s.dp(16));
             if(text.equals(q.answer)){bg.setColor(0xff2e9d57);b.setTextColor(0xffffffff);b.setText("✓   "+text);}
             else if(text.equals(given)){bg.setColor(0xffd9534f);b.setTextColor(0xffffffff);b.setText("✗   "+text);}
             else{bg.setColor(s.p.surface);bg.setStroke(s.dp(2),s.p.line);b.setAlpha(.55f);}

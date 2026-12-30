@@ -38,7 +38,7 @@ final class FlashBubbleView extends FrameLayout {
 
   // Anel de destaque, visível apenas enquanto o botão está "levantado".
   halo=new View(c);
-  GradientDrawable ring=new GradientDrawable();
+  GradientDrawable ring=new LiquidShape();
   ring.setShape(GradientDrawable.OVAL);
   ring.setColor((p.accent&0x00ffffff)|0x40000000);
   ring.setStroke(PlusUi.dp(c,2),ThemeColors.blend(p.accent,Color.WHITE,.35f));
@@ -52,10 +52,10 @@ final class FlashBubbleView extends FrameLayout {
   circle=new FrameLayout(c);
   circle.setDuplicateParentStateEnabled(true);
   // Degradê com brilho no topo: lê-se como um botão, não como uma mancha plana.
-  GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{ThemeColors.blend(p.accent,Color.WHITE,.12f),p.accent,ThemeColors.blend(p.accent,Color.BLACK,.18f)});
+  GradientDrawable fill=new LiquidShape(GradientDrawable.Orientation.TL_BR,new int[]{ThemeColors.blend(p.accent,Color.WHITE,.12f),p.accent,ThemeColors.blend(p.accent,Color.BLACK,.18f)});
   fill.setShape(GradientDrawable.OVAL);
   fill.setStroke(PlusUi.dp(c,1),ThemeColors.blend(p.accent,Color.WHITE,.32f));
-  GradientDrawable mask=new GradientDrawable();
+  GradientDrawable mask=new LiquidShape();
   mask.setColor(Color.WHITE);
   mask.setShape(GradientDrawable.OVAL);
   circle.setBackground(new RippleDrawable(ColorStateList.valueOf(0x38ffffff),fill,mask));

@@ -13,7 +13,7 @@ final class Screens {
     final Activity a;final AppPalette p;
     Screens(Activity a){this.a=a;p=AppPalette.of(a);}
     int dp(float n){return PlusUi.dp(a,n);}
-    GradientDrawable round(int color,float radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
+    GradientDrawable round(int color,float radius){GradientDrawable g=new LiquidShape();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
     TextView text(String s,float size,int color,boolean bold){
         TextView t=new TextView(a);t.setText(AppLanguage.text(a,s));t.setTextSize(size);t.setTextColor(color);
         if(bold)t.setTypeface(ThemeStyle.BOLD);t.setLineSpacing(dp(2),1.05f);return t;
@@ -22,9 +22,9 @@ final class Screens {
     LinearLayout row(){LinearLayout l=new LinearLayout(a);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     /** Scrolling page with the app background; content is returned for adding sections. */
     LinearLayout page(){
-        ScrollView scroll=new ScrollView(a);scroll.setBackground(GlassBackdrop.of(a));scroll.setFillViewport(true);
+        ScrollView scroll=new ScrollView(a);scroll.setFillViewport(true);FrameLayout back=new FrameLayout(a);back.setBackground(GlassBackdrop.of(a));back.addView(scroll,new FrameLayout.LayoutParams(-1,-1));/* 5.105: o fundo fica quieto atrás, para o que sobe se desfazer nele */
         LinearLayout content=column();content.setPadding(dp(16),dp(10),dp(16),dp(28));scroll.addView(content);
-        a.setContentView(scroll);SystemBars.paint(a,p.bg,p.bg);
+        a.setContentView(back);SystemBars.paint(a,p.bg,p.bg);
         return content;
     }
     View header(String title,String subtitle,Runnable back){

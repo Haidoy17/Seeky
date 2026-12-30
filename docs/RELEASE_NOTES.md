@@ -1,3 +1,9 @@
+## Seeky 5.105.0
+
+- Ao rolar, o conteúdo desfaz-se como fumo no topo e no fundo, em todos os ecrãs e janelas.
+- Android: vidro líquido em toda a aplicação: botões, cartões, campos e janelas que ainda eram lisos.
+- «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky».
+
 ## Seeky 5.104.0
 
 - Android: escreva um bocado de um versículo no botão Flash e a passagem aparece logo, como no Windows.

@@ -40,8 +40,8 @@ final class UiSpacing {
     }
     static void watch(View root){if(root==null||watched.containsKey(root))return;watched.put(root,true);
         /* 5.90: no máximo uma passagem por cada 80 ms (e uma no fim): rever a árvore em cada disposição prendia os telefones modestos */
-        final long[] last={0};final boolean[] queued={false};final Runnable late=()->{queued[0]=false;last[0]=android.os.SystemClock.uptimeMillis();apply(root);};
-        root.getViewTreeObserver().addOnGlobalLayoutListener(()->{long now=android.os.SystemClock.uptimeMillis();if(now-last[0]>=80){last[0]=now;apply(root);}else if(!queued[0]){queued[0]=true;root.postDelayed(late,80);}});apply(root);}
+        final long[] last={0};final boolean[] queued={false};final Runnable late=()->{queued[0]=false;last[0]=android.os.SystemClock.uptimeMillis();apply(root);EdgeSmoke.scan(root);};
+        root.getViewTreeObserver().addOnGlobalLayoutListener(()->{long now=android.os.SystemClock.uptimeMillis();if(now-last[0]>=80){last[0]=now;apply(root);EdgeSmoke.scan(root);}else if(!queued[0]){queued[0]=true;root.postDelayed(late,80);}});apply(root);EdgeSmoke.scan(root);}
     static void install(Application app){app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
         public void onActivityResumed(Activity a){watch(a.getWindow().getDecorView());}
         public void onActivityCreated(Activity a,Bundle b){WorkLeases.created(a);}public void onActivityStarted(Activity a){SystemBars.install(a);}public void onActivityPaused(Activity a){}public void onActivityStopped(Activity a){}public void onActivitySaveInstanceState(Activity a,Bundle b){}public void onActivityDestroyed(Activity a){WorkLeases.destroyed(a);}

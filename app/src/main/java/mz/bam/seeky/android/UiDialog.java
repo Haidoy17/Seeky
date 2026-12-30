@@ -19,7 +19,7 @@ final class UiDialog extends AlertDialog {
  volatile boolean blocked;TextView closeControl;LinearLayout root,footer;View body;ListView choiceList;int surface,ink,muted,accent,tint,line,desired=0;
  int dp(float n){return (int)(n*host.getResources().getDisplayMetrics().density+.5f);}
  UiDialog(Builder spec){super(spec.host);this.spec=spec;host=spec.host;setCancelable(spec.cancelable);setCanceledOnTouchOutside(spec.cancelable);if(spec.cancelAction!=null)setOnCancelListener(spec.cancelAction);if(spec.dismissAction!=null)setOnDismissListener(spec.dismissAction);}
- GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+ GradientDrawable shape(int color,int radius){GradientDrawable d=new LiquidShape();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
  TextView text(CharSequence value,int size,int color){TextView t=new TextView(host);t.setText(AppLanguage.text(host,value));t.setTextSize(size);t.setTextColor(color);return t;}
  @Override protected void onCreate(Bundle state){super.onCreate(state);AppPalette palette=AppPalette.of(host);surface=palette.surface;ink=palette.ink;muted=palette.muted;accent=palette.accent;tint=palette.tint;line=palette.line;
   root=new LinearLayout(host);root.setOrientation(1);root.setPadding(dp(17),dp(10),dp(17),dp(14));root.setBackground(GlassDrawable.sheet(host,26,GlassDrawable.blurs(host)));root.setClipToOutline(true);

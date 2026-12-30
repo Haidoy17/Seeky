@@ -169,7 +169,7 @@ public final class PhotoEditorActivity extends Activity {
     }
 
     GradientDrawable round(int color, float radius) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new LiquidShape();
         g.setColor(color);
         g.setCornerRadius(dp(radius));
         return g;

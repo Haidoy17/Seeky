@@ -155,13 +155,13 @@ public final class BibleReaderActivity extends Activity {
     void paint(View root) {
         int paper = paper(); root.setBackgroundColor(paper); if (topBar != null) topBar.setBackgroundColor(paper); SystemBars.paint(this,paper,paper);
         int soft = ThemeColors.blend(paper, ink(), .07f);
-        GradientDrawable cap = new GradientDrawable(); cap.setCornerRadius(dp(21)); cap.setColor(soft); capsule.setBackground(cap);
+        GradientDrawable cap = new LiquidShape(); cap.setCornerRadius(dp(21)); cap.setColor(soft); capsule.setBackground(cap);
         for (TextView t : new TextView[]{bookChip, chapterChip}) { t.setBackground(null); t.setTextColor(ink()); t.setPadding(dp(10), 0, dp(8), 0); }
         bookChip.setTextSize(15); versionChip.setPadding(dp(10), 0, dp(10), 0); chapterChip.setTextColor(accent());
-        GradientDrawable ver = new GradientDrawable(); ver.setCornerRadius(dp(19)); ver.setColor(Color.TRANSPARENT); ver.setStroke(dp(1.4f), ThemeColors.blend(paper, ink(), .25f)); versionChip.setBackground(ver); versionChip.setTextColor(ink()); versionChip.setTextSize(13); versionChip.setLetterSpacing(.06f);
-        if (dock != null) { GradientDrawable d = new GradientDrawable(); d.setCornerRadius(dp(26)); d.setColor(ThemeColors.blend(paper, ink(), night() ? .14f : .05f)); d.setStroke(dp(1), ThemeColors.blend(paper, ink(), .12f)); dock.setBackground(d); where.setTextColor(ink()); }
+        GradientDrawable ver = new LiquidShape(); ver.setCornerRadius(dp(19)); ver.setColor(Color.TRANSPARENT); ver.setStroke(dp(1.4f), ThemeColors.blend(paper, ink(), .25f)); versionChip.setBackground(ver); versionChip.setTextColor(ink()); versionChip.setTextSize(13); versionChip.setLetterSpacing(.06f);
+        if (dock != null) { GradientDrawable d = new LiquidShape(); d.setCornerRadius(dp(26)); d.setColor(ThemeColors.blend(paper, ink(), night() ? .14f : .05f)); d.setStroke(dp(1), ThemeColors.blend(paper, ink(), .12f)); dock.setBackground(d); where.setTextColor(ink()); }
         for (View v : new View[]{before, after}) { v.setBackground(null); ((TextView) v).setTextColor(accent()); v.setElevation(0); }
-        if (track != null) { GradientDrawable tr = new GradientDrawable(); tr.setCornerRadius(dp(2)); tr.setColor(ThemeColors.blend(paper, ink(), .08f)); track.setBackground(tr); GradientDrawable pr = new GradientDrawable(); pr.setCornerRadius(dp(2)); pr.setColor(accent()); progress.setBackground(pr); }
+        if (track != null) { GradientDrawable tr = new LiquidShape(); tr.setCornerRadius(dp(2)); tr.setColor(ThemeColors.blend(paper, ink(), .08f)); track.setBackground(tr); GradientDrawable pr = new LiquidShape(); pr.setCornerRadius(dp(2)); pr.setColor(accent()); progress.setBackground(pr); }
         for (TextView t : new TextView[]{firstText, secondText}) {
             t.setTextColor(ink()); t.setTextSize(size()); t.setTypeface(face());
             int align = prefs.getInt("align", 0);
@@ -184,7 +184,7 @@ public final class BibleReaderActivity extends Activity {
         t.setOnClickListener(v -> action.run()); Motion.touch(t);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(38)); lp.rightMargin = dp(8); row.addView(t, lp); return t;
     }
-    void styleChip(TextView t) { if (t == null) return; GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(19)); g.setColor(ThemeColors.blend(paper(), ink(), .09f)); t.setBackground(g); t.setTextColor(ink()); }
+    void styleChip(TextView t) { if (t == null) return; GradientDrawable g = new LiquidShape(); g.setCornerRadius(dp(19)); g.setColor(ThemeColors.blend(paper(), ink(), .09f)); t.setBackground(g); t.setTextColor(ink()); }
 
     // ---- data
     void load() {
@@ -312,7 +312,7 @@ public final class BibleReaderActivity extends Activity {
                 boolean here = name.equals(book);
                 TextView t = new TextView(this); t.setText(name); t.setTextSize(13.5f); t.setGravity(Gravity.CENTER); t.setSingleLine(true); t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setPadding(dp(6), 0, dp(6), 0);
                 t.setTypeface(here ? ThemeStyle.BOLD : Typeface.DEFAULT); t.setTextColor(here ? colors.onAccent : colors.ink);
-                GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(12)); g.setColor(here ? colors.accent : colors.tint); t.setBackground(g);
+                GradientDrawable g = new LiquidShape(); g.setCornerRadius(dp(12)); g.setColor(here ? colors.accent : colors.tint); t.setBackground(g);
                 t.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); book = name; chapter = 1; target = 0; load(); PlusUi.MAIN.postDelayed(this::chooseChapter, 250); }); Motion.touch(t);
                 GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = w; lp.height = dp(44); lp.setMargins(dp(4), dp(4), dp(4), dp(4)); grid.addView(t, lp);
             }
@@ -331,7 +331,7 @@ public final class BibleReaderActivity extends Activity {
         final UiDialog[] dialog = new UiDialog[1];
         for (int n = 1; n <= lastChapter; n++) {
             final int c = n; TextView t = new TextView(this); t.setText(String.valueOf(n)); t.setGravity(Gravity.CENTER); t.setTextSize(16); t.setTextColor(n == chapter ? colors.onAccent : colors.ink);
-            GradientDrawable g = new GradientDrawable(); g.setCornerRadius(dp(12)); g.setColor(n == chapter ? colors.accent : colors.tint); t.setBackground(g);
+            GradientDrawable g = new LiquidShape(); g.setCornerRadius(dp(12)); g.setColor(n == chapter ? colors.accent : colors.tint); t.setBackground(g);
             t.setOnClickListener(v -> { if (dialog[0] != null) dialog[0].dismiss(); chapter = c; target = 0; load(); }); Motion.touch(t);
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams(); lp.width = cell; lp.height = cell; lp.setMargins(dp(4), dp(4), dp(4), dp(4)); grid.addView(t, lp);
         }

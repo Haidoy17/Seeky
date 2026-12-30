@@ -29,6 +29,7 @@ final class BrandSurface extends Drawable {
   String st=colors.style;float d=density;RectF all=new RectF(b);
   boolean stacked=st.equals("aurora")||st.equals("ouro");
   if(kind==BACKGROUND){
+   GlassBackdrop light=new GlassBackdrop(colors.bg,colors.accent,0);light.setBounds(b);light.draw(c);/* 5.105: as mesmas luzes dos outros ecrãs, para o vidro ter o que deixar passar */
    if(st.equals("neon"))ThemeStyle.grid(c,new RectF(b.left,b.bottom-b.height()*.42f,b.right,b.bottom),d,0x0dffffff);
    else if(st.equals("carvao"))ThemeStyle.squares(c,all,d,0x07ffffff);
    else if(stacked)ThemeStyle.paper(c,all,7,d);

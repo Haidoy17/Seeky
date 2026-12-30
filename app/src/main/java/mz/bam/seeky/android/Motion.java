@@ -42,7 +42,7 @@ final class Motion {
         v.animate().cancel();v.setScaleX(.8f);v.setScaleY(.8f);v.animate().scaleX(1).scaleY(1).setStartDelay(0).setDuration(150).withEndAction(null).start();
     }
     static void touch(View v){
-        GradientDrawable mask=new GradientDrawable();mask.setColor(Color.WHITE);mask.setCornerRadius(20*v.getResources().getDisplayMetrics().density);
+        GradientDrawable mask=new LiquidShape();mask.setColor(Color.WHITE);mask.setCornerRadius(20*v.getResources().getDisplayMetrics().density);
         v.setBackground(new RippleDrawable(ColorStateList.valueOf((AppPalette.of(v.getContext()).accent&0xffffff)|0x22000000),v.getBackground(),mask));
         v.setFocusable(true);
     }

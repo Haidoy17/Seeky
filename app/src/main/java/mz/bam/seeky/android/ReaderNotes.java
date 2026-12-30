@@ -77,8 +77,9 @@ final class ReaderNotes {
             else NotepadActivity.start(a, new android.content.Intent(a, NotepadActivity.class).putExtra("material", material(a)).putExtra("book_uri", uri(a)).putExtra("book_title", title(a)).putExtra("segment", at).putExtra("body", text).putExtra("new", true));
         });
         Motion.touch(save); Motion.touch(full);
-        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, (int) (48 * d), 1); left.rightMargin = (int) (10 * d);
-        actions.addView(save, left); actions.addView(full, new LinearLayout.LayoutParams(0, (int) (48 * d), 1));
+        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -1, 1); left.rightMargin = (int) (10 * d);
+        actions.addView(save, left); actions.addView(full, new LinearLayout.LayoutParams(0, -1, 1));
+        PlusUi.pair(actions, save, full);
         panel.content.addView(actions);
         // This book's notes
         LinearLayout list = new LinearLayout(a); list.setOrientation(LinearLayout.VERTICAL);

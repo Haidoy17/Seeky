@@ -147,6 +147,10 @@ public class Notepad539Test {
         assertNotNull(input);assertTrue(input.getText().toString().startsWith("> um fardo às costas"));
         input.append("O fardo é o pecado; a cruz tira-o. Ver Mateus 11:28.");
         capture(panel.root,"leitor-notas",800);
+        // 5.105: os dois botões têm a mesma altura e o texto cabe inteiro, mesmo em duas linhas
+        TextView keep=null,full=null;for(View v:all(panel.content))if(v instanceof TextView){String s=((TextView)v).getText().toString();if(s.equals("Guardar nota"))keep=(TextView)v;if(s.equals("Abrir no Bloco de notas"))full=(TextView)v;}
+        assertEquals(keep.getHeight(),full.getHeight());assertEquals(keep.getTop(),full.getTop());
+        assertTrue("texto inteiro",full.getLayout().getHeight()+full.getPaddingTop()+full.getPaddingBottom()<=full.getHeight());assertTrue(full.getLineCount()>1);
         View save=null;for(View v:all(panel.content))if(v instanceof TextView&&((TextView)v).getText().toString().equals("Guardar nota"))save=v;
         save.performClick();
         for(int i=0;i<4;i++){r.worker.submit(()->{}).get(20,TimeUnit.SECONDS);shadowOf(Looper.getMainLooper()).idle();}

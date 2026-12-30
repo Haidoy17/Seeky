@@ -40,12 +40,12 @@ public final class LockActivity extends Activity {
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER);
-        column.setBackgroundColor(p.bg);
+        column.setBackground(GlassBackdrop.of(this));
         int pad = dp(32);
         column.setPadding(pad, pad, pad, pad);
 
         FrameLayout badge = new FrameLayout(this);
-        GradientDrawable circle = new GradientDrawable();
+        GradientDrawable circle = new LiquidShape();
         circle.setShape(GradientDrawable.OVAL);
         circle.setColor(p.tint);
         circle.setStroke(dp(1), p.line);
@@ -66,7 +66,7 @@ public final class LockActivity extends Activity {
 
         TextView unlock = text("Desbloquear", 16, p.onAccent);
         unlock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        GradientDrawable pill = new GradientDrawable();
+        GradientDrawable pill = new LiquidShape();
         pill.setColor(p.accent);
         pill.setCornerRadius(dp(28));
         unlock.setBackground(pill);

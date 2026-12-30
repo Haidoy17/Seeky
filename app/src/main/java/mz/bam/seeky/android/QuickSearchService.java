@@ -42,7 +42,7 @@ public final class QuickSearchService extends Service {
     final BroadcastReceiver screenReceiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){if(Intent.ACTION_SCREEN_OFF.equals(i.getAction())&&expanded)try{bubble();}catch(Exception e){overlayProblem(e);}}};
 
     int dp(float n){return(int)(n*getResources().getDisplayMetrics().density+.5f);}
-    GradientDrawable background(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+    GradientDrawable background(int color,int radius){GradientDrawable d=new LiquidShape();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(AppLanguage.text(this,s));t.setTextSize(size);t.setTextColor(color);return t;}
     LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
     LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setGravity(Gravity.CENTER_VERTICAL);return l;}

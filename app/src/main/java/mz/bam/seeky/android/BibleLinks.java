@@ -269,7 +269,7 @@ final class BibleLinks {
         }
         TextView chip(LinearLayout row,String icon,String label,boolean selected,Runnable action){
             LinearLayout c=new LinearLayout(a);c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(icon==null?14:11),0,dp(14),0);
-            GradientDrawable bg=new GradientDrawable();bg.setCornerRadius(dp(19));bg.setColor(selected?colors.accent:colors.tint);c.setBackground(bg);
+            GradientDrawable bg=new LiquidShape();bg.setCornerRadius(dp(19));bg.setColor(selected?colors.accent:colors.tint);c.setBackground(bg);
             if(icon!=null)c.addView(new Icons(a,icon,selected?colors.onAccent:colors.accent),new LinearLayout.LayoutParams(dp(18),dp(18)));
             TextView t=new TextView(a);t.setText(AppLanguage.text(a,label));t.setTextSize(14);t.setTypeface(ThemeStyle.BOLD);t.setTextColor(selected?colors.onAccent:colors.ink);t.setSingleLine(true);
             t.setPadding(icon==null?0:dp(7),0,0,0);c.addView(t,new LinearLayout.LayoutParams(-2,-2));

@@ -210,7 +210,7 @@ final class CoverArt extends View {
     /** Barra de posição com o caminho por andar à vista: fio de 5 dp e bola pequena. */
     static void slider(android.widget.SeekBar bar, AppPalette look) {
         float d = bar.getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable rest = new android.graphics.drawable.GradientDrawable(), done = new android.graphics.drawable.GradientDrawable(), knob = new android.graphics.drawable.GradientDrawable();
+        android.graphics.drawable.GradientDrawable rest = new LiquidShape(), done = new LiquidShape(), knob = new LiquidShape();
         rest.setColor(look.ink & 0xffffff | 0x3d000000);
         rest.setCornerRadius(3 * d);
         done.setColor(look.accent);

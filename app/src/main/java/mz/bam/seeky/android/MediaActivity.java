@@ -154,16 +154,16 @@ public final class MediaActivity extends Activity implements TextureView.Surface
     }
 
     android.graphics.drawable.Drawable ripple(int color, int radius) {
-        GradientDrawable shape = new GradientDrawable();
+        GradientDrawable shape = new LiquidShape();
         shape.setColor(color);
         shape.setCornerRadius(dp(radius));
-        GradientDrawable mask = new GradientDrawable();
+        GradientDrawable mask = new LiquidShape();
         mask.setColor(Color.WHITE);
         mask.setCornerRadius(dp(radius));
         return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf((palette.accent & 0xffffff) | 0x33000000), shape, mask);
     }
 
-    GradientDrawable round(int color, int radius) { GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(radius)); return g; }
+    GradientDrawable round(int color, int radius) { GradientDrawable g = new LiquidShape(); g.setColor(color); g.setCornerRadius(dp(radius)); return g; }
 
     protected void attachBaseContext(Context c) { super.attachBaseContext(AppLanguage.wrap(c)); }
 
@@ -328,7 +328,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         repeatBadge = text("1", 9, palette.onAccent);
         repeatBadge.setGravity(Gravity.CENTER);
         repeatBadge.setTypeface(ThemeStyle.BOLD);
-        GradientDrawable badge = new GradientDrawable();
+        GradientDrawable badge = new LiquidShape();
         badge.setShape(GradientDrawable.OVAL);
         badge.setColor(palette.accent);
         repeatBadge.setBackground(badge);
@@ -436,8 +436,8 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         /* 5.87: botão principal como lente de vidro (ícone escuro), como no iOS */
         Drawable circle;
         if (isVideo) circle = new GlassDrawable(this, true, true, -1).contained();
-        else { GradientDrawable solid = new GradientDrawable(); solid.setShape(GradientDrawable.OVAL); solid.setColor(palette.accent); circle = new android.graphics.drawable.InsetDrawable(solid, dp(3)); }
-        GradientDrawable mask = new GradientDrawable();
+        else { GradientDrawable solid = new LiquidShape(); solid.setShape(GradientDrawable.OVAL); solid.setColor(palette.accent); circle = new android.graphics.drawable.InsetDrawable(solid, dp(3)); }
+        GradientDrawable mask = new LiquidShape();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(Color.WHITE);
         play.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40ffffff), circle, new android.graphics.drawable.InsetDrawable(mask, dp(3))));
@@ -525,7 +525,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(4), dp(8), dp(4), dp(18));
-        top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xcc000000, 0x00000000}));
+        top.setBackground(new LiquidShape(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xcc000000, 0x00000000}));
         top.addView(iconButton("back", "Voltar", 22, this::finish), new LinearLayout.LayoutParams(dp(48), dp(48)));
         titleView = text("", 16, Color.WHITE);
         titleView.setText(clean(name));
@@ -566,7 +566,7 @@ public final class MediaActivity extends Activity implements TextureView.Surface
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
         bottom.setPadding(0, dp(18), 0, dp(10));
-        bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xdd000000, 0x00000000}));
+        bottom.setBackground(new LiquidShape(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xdd000000, 0x00000000}));
         buildSeek(bottom, 0x55ffffff);
         LinearLayout actions = new LinearLayout(this);
         actions.setPadding(dp(8), dp(4), dp(8), dp(4));

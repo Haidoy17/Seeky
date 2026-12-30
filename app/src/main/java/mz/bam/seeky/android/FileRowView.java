@@ -13,7 +13,7 @@ import java.util.Locale;
 final class FileRowView extends LinearLayout {
     interface Favorite {void toggle(Catalog.Entry e,View target);}
     final ImageView appIcon;final TextView name,path,meta,star;final FrameLayout iconBox;final Icons icon,arrow;
-    final GradientDrawable background=new GradientDrawable(),iconBackground=new GradientDrawable();
+    final GradientDrawable background=new LiquidShape(),iconBackground=new LiquidShape();
     Catalog.Entry entry;
     /** 5.89: linha fina do Flash (ícone menor e só a pasta por baixo do nome). */
     boolean dense;

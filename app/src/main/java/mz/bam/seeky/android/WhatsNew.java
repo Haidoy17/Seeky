@@ -42,8 +42,11 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.104", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.105", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("sparkle", "Tudo desliza sem cortes", "Ao rolar, o que sobe ou desce desfaz-se como fumo nas pontas, em todos os ecrãs e janelas", false, a::moreNavigation);
+        panel.action("palette", "Vidro líquido em todo o lado", "Botões, cartões, campos e janelas que ainda eram lisos têm agora o mesmo vidro da barra de navegação", false, () -> a.startActivity(new android.content.Intent(a, ToolsActivity.class)));
+        panel.section("Da 5.104");
         panel.action("book", "Escritura pela frase, logo no Flash", "Escreva no botão Flash um bocado do versículo («Porque Deus amou o mundo»): a passagem aparece logo, com outras parecidas", false, () -> a.startActivity(new android.content.Intent(a, FlashSearchActivity.class)));
         panel.section("Da 5.103");
         panel.action("audio", "Leitor de música novo no Windows", "No computador, a biblioteca fica de um lado e o leitor do outro, com capas, letra grande, transcrição com IA, fila e equalizador", false, () -> LibraryActivity.open(a, MediaLibrary.AUDIO));

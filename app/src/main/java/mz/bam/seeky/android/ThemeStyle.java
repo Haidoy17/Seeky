@@ -43,7 +43,7 @@ final class ThemeStyle {
     /** Fundo da caixa de um ícone (menus, painéis, ferramentas, categorias). */
     static Drawable tile(Context c, AppPalette p, int sizeDp) {
         float d = c.getResources().getDisplayMetrics().density;
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new LiquidShape();
         switch (p.tile) {
             case AppPalette.TILE_OUTLINE:
                 g.setColor(p.surface);
@@ -68,7 +68,7 @@ final class ThemeStyle {
     static GradientDrawable soft(Context c, float radiusDp) {
         AppPalette p = AppPalette.of(c);
         int top = p.light ? ThemeColors.blend(p.surface, Color.WHITE, .5f) : ThemeColors.blend(p.surface, Color.WHITE, .06f);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top & 0xffffff | 0xe6000000, p.surface & 0xffffff | 0x8c000000});
+        GradientDrawable g = new LiquidShape(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top & 0xffffff | 0xe6000000, p.surface & 0xffffff | 0x8c000000});
         g.setCornerRadius(radiusDp * c.getResources().getDisplayMetrics().density);
         return g;
     }
@@ -76,7 +76,7 @@ final class ThemeStyle {
     static GradientDrawable pill(Context c) {
         AppPalette p = AppPalette.of(c);
         int body = p.light ? ThemeColors.blend(p.surface, p.ink, .11f) : ThemeColors.blend(p.surface, Color.WHITE, .07f);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ThemeColors.blend(body, Color.WHITE, p.light ? .35f : .07f) | 0xff000000, body | 0xff000000});
+        GradientDrawable g = new LiquidShape(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{ThemeColors.blend(body, Color.WHITE, p.light ? .35f : .07f) | 0xff000000, body | 0xff000000});
         g.setCornerRadius(24 * c.getResources().getDisplayMetrics().density);
         return g;
     }
@@ -85,7 +85,7 @@ final class ThemeStyle {
     static Drawable card(Context c, AppPalette p, int sizeDp) {
         /* 5.86: caixa lisa, sem sombra, fundo neutro muito leve e contorno fino — o ícone de linha fala por si. */
         float d = c.getResources().getDisplayMetrics().density;
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new LiquidShape();
         if (p.tile == AppPalette.TILE_CIRCLE) g.setShape(GradientDrawable.OVAL);
         else g.setCornerRadius(sizeDp * .30f * d);
         g.setColor(p.light ? ThemeColors.blend(p.surface, Color.WHITE, .5f) : p.tile == AppPalette.TILE_NONE ? p.surface : p.well());
