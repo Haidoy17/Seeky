@@ -1,10 +1,10 @@
 {
-  "versionCode": 5012900,
-  "versionName": "5.102.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.102.0-app.zip",
-  "sha256": "f1e05c4b6967b7a0058a2d4a8c62ec2ea69c74cf2d17ea27404f8f8a041926df",
-  "bytes": 9615180,
+  "versionCode": 5013000,
+  "versionName": "5.103.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.103.0-app.zip",
+  "sha256": "cee838709a950b7a9863ae5919d7ddf9a2ab5b27cb231b258c167f3fbfb4afa0",
+  "bytes": 9733686,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Nas notas, a passagem e a versão da Bíblia ficam em negrito e itálico, e o texto do versículo fica direito, para se distinguirem melhor."
+  "notes": "Windows: o leitor de música tem agora duas partes, a biblioteca de um lado e um leitor grande do outro, com capas, letra grande, transcrição com IA, fila e equalizador. Android: mesma versão, sem alterações visíveis."
 }
