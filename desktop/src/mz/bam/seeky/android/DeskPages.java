@@ -76,8 +76,21 @@ final class DeskPages {
         final PageDeck deck; final boolean picking; final Runnable changed; int columns = 5, anchor = -1, drop = -1; int[] dragged;
         Grid(PageDeck deck, boolean picking, Runnable changed) {
             this.deck = deck; this.picking = picking; this.changed = changed; getStyleClass().add("page-grid"); setFocusTraversable(true); setCellFactory(l -> new Row());
-            widthProperty().addListener((o, a, b) -> { int c = Math.max(2, (int) ((b.doubleValue() - 28) / CELL)); if (c != columns) { columns = c; fill(); } }); fill();
+            widthProperty().addListener((o, a, b) -> { int c = Math.max(2, (int) ((b.doubleValue() - 28) / CELL)); if (c != columns) { columns = c; fill(); } }); fill(); listen();
             setOnKeyPressed(e -> { if (e.isShortcutDown() && e.getCode() == KeyCode.A) { deck.every(); again(); e.consume(); } else if (e.getCode() == KeyCode.ESCAPE && deck.count() > 0) { deck.none(); again(); e.consume(); } });
+        }
+        int pressed = -1;
+        /** The page under the mouse. The grid listens, not each page: a page may be drawn again between press and release. */
+        int under(MouseEvent e) { Node n = e.getPickResult().getIntersectedNode(); while (n != null && n != this) { if (n.getUserData() instanceof Integer) return (Integer) n.getUserData(); n = n.getParent(); } return -1; }
+        void listen() {
+            addEventFilter(MouseEvent.MOUSE_PRESSED, e -> pressed = under(e));
+            addEventFilter(MouseEvent.MOUSE_CLICKED, e -> {
+                int i = under(e); if (i < 0 || i != pressed || i >= deck.size()) return; requestFocus(); if (e.getButton() == MouseButton.SECONDARY) { if (!deck.chosen(i)) { deck.none(); deck.toggle(i); again(); } if (!picking) actions().show(this, e.getScreenX(), e.getScreenY()); return; } if (e.getButton() != MouseButton.PRIMARY || !e.isStillSincePress()) return;
+                if (e.getClickCount() == 2 && !picking) { deck.none(); deck.toggle(i); again(); preview(i); return; }
+                if (e.isShiftDown() && anchor >= 0) deck.choose(anchor, i, true); else if (e.isShortcutDown() || picking) { deck.toggle(i); anchor = i; } else { boolean only = deck.chosen(i) && deck.count() == 1; deck.none(); if (!only) deck.toggle(i); anchor = i; } again();
+            });
+            if (!picking) addEventFilter(MouseEvent.DRAG_DETECTED, e -> { int i = pressed; if (i < 0 || i >= deck.size() || e.getButton() != MouseButton.PRIMARY) return; if (!deck.chosen(i)) { deck.none(); deck.toggle(i); } Image look = deck.get(i).blank() ? null : thumbs.done.get(thumbs.key(deck.get(i))); dragged = new int[]{i}; Dragboard b = startDragAndDrop(TransferMode.MOVE); ClipboardContent x = new ClipboardContent(); x.putString("seeky-paginas"); b.setContent(x); if (look != null) b.setDragView(look, 40, 40); again(); e.consume(); });
+            setOnDragDone(e -> { dragged = null; drop = -1; again(); });
         }
         void fill() { int n = (deck.size() + columns - 1) / columns; List<Integer> rows = new ArrayList<>(); for (int i = 0; i < n; i++) rows.add(i); getItems().setAll(rows); changed.run(); }
         void again() { if (getItems().size() != (deck.size() + columns - 1) / columns) fill(); else { refresh(); changed.run(); } }
@@ -95,16 +108,10 @@ final class DeskPages {
             Label number = new Label(String.valueOf(i + 1)); number.getStyleClass().add("page-number"); Label from = DeskUi.muted(p.blank() ? "" : p.source > 0 ? sources.get(p.source).name : p.page != i ? "era a " + (p.page + 1) : ""); from.setWrapText(false); from.setMaxWidth(CELL - 74);
             HBox foot = new HBox(6, number, from); foot.setAlignment(Pos.CENTER_LEFT); VBox c = new VBox(6, sheet, foot); c.setPadding(new Insets(8)); c.getStyleClass().add("page-cell"); if (deck.chosen(i)) c.getStyleClass().add("chosen"); if (drop == i) c.getStyleClass().add("drop-before"); else if (drop == deck.size() && i == deck.size() - 1) c.getStyleClass().add("drop-after");
             HBox.setMargin(c, new Insets(4, 2, 4, 6)); c.setMinWidth(CELL - 8); c.setMaxWidth(CELL - 8); c.setAccessibleText("Página " + (i + 1));
-            c.setOnMouseClicked(e -> {
-                requestFocus(); if (e.getButton() == MouseButton.SECONDARY) { if (!deck.chosen(i)) { deck.none(); deck.toggle(i); again(); } if (!picking) actions().show(this, e.getScreenX(), e.getScreenY()); return; } if (e.getButton() != MouseButton.PRIMARY || !e.isStillSincePress()) return;
-                if (e.getClickCount() == 2 && !picking) { preview(i); return; }
-                if (e.isShiftDown() && anchor >= 0) deck.choose(anchor, i, true); else if (e.isShortcutDown() || picking) { deck.toggle(i); anchor = i; } else { boolean only = deck.chosen(i) && deck.count() == 1; deck.none(); if (!only) deck.toggle(i); anchor = i; } again();
-            });
-            if (picking) return c;
-            c.setOnDragDetected(e -> { if (!deck.chosen(i)) { deck.none(); deck.toggle(i); } Dragboard b = c.startDragAndDrop(TransferMode.MOVE); ClipboardContent x = new ClipboardContent(); x.putString("seeky-paginas"); b.setContent(x); dragged = new int[]{i}; if (!sheet.getChildren().isEmpty()) b.setDragView(sheet.snapshot(null, null), 40, 40); e.consume(); });
+            c.setUserData(i); if (picking) return c;
             c.setOnDragOver(e -> { boolean files = e.getDragboard().hasFiles(); if (dragged == null && !files) return; e.acceptTransferModes(files ? TransferMode.COPY : TransferMode.MOVE); int at = e.getX() > c.getWidth() / 2 ? i + 1 : i; if (at != drop) { drop = at; refresh(); } edge(e.getSceneY()); e.consume(); });
             c.setOnDragDropped(e -> { int at = Math.max(0, drop); drop = -1; if (dragged != null) { deck.moveChosen(at); e.setDropCompleted(true); again(); } else if (e.getDragboard().hasFiles()) { List<File> l = new ArrayList<>(e.getDragboard().getFiles()); e.setDropCompleted(true); Platform.runLater(() -> bring(l, false, at)); } e.consume(); });
-            c.setOnDragDone(e -> { dragged = null; drop = -1; again(); }); return c;
+            return c;
         }
         long last; /** Near the top or the bottom, the list goes on while dragging. */
         void edge(double sceneY) { Bounds b = localToScene(getBoundsInLocal()); int way = sceneY < b.getMinY() + 60 ? -1 : sceneY > b.getMaxY() - 60 ? 1 : 0; long now = System.currentTimeMillis(); if (way == 0 || now - last < 220) return; last = now; for (Node n : lookupAll(".scroll-bar")) if (n instanceof ScrollBar && ((ScrollBar) n).getOrientation() == Orientation.VERTICAL) { ScrollBar s = (ScrollBar) n; s.setValue(Math.max(s.getMin(), Math.min(s.getMax(), s.getValue() + way * .6 / Math.max(1, getItems().size())))); } }
@@ -158,10 +165,13 @@ final class DeskPages {
     }
     /** The pages of the other PDF, to choose with the mouse; null when cancelled. */
     List<PageDeck.Page> pick(String name, List<PageDeck.Page> all, boolean replace) {
-        PageDeck other = new PageDeck(); other.insert(0, all); other.none(); Dialog<ButtonType> box = new Dialog<>(); box.initOwner(d.stage); box.setTitle("Seeky"); ButtonType use = new ButtonType("Usar", ButtonBar.ButtonData.OK_DONE); box.getDialogPane().getButtonTypes().addAll(use, ButtonType.CANCEL); Button ok = (Button) box.getDialogPane().lookupButton(use);
+        PageDeck other = new PageDeck(); other.insert(0, all); other.none(); return picker(name, other, replace).showAndWait().filter(b -> b.getButtonData() == ButtonBar.ButtonData.OK_DONE).isPresent() ? other.selection() : null;
+    }
+    Alert picker(String name, PageDeck other, boolean replace) {
+        Alert box = new Alert(Alert.AlertType.NONE); box.initOwner(d.stage); box.setTitle("Seeky"); ButtonType use = new ButtonType("Usar", ButtonBar.ButtonData.OK_DONE); box.getDialogPane().getButtonTypes().addAll(use, ButtonType.CANCEL); Button ok = (Button) box.getDialogPane().lookupButton(use);
         box.setHeaderText((replace ? "Páginas que entram" : "Páginas a inserir") + " · " + name); Grid g = new Grid(other, true, () -> { ok.setDisable(other.count() == 0); ok.setText(other.count() == 0 ? "Usar" : "Usar " + other.count() + (other.count() == 1 ? " página" : " páginas")); }); g.setPrefSize(Math.min(900, d.stage.getWidth() - 160), Math.min(560, d.stage.getHeight() - 260));
         TextField which = new TextField(); which.setPromptText("1-3, 7"); which.textProperty().addListener((o, x, t) -> { if (other.choose(t)) g.again(); }); Button every = DeskUi.button("Todas", false, () -> { other.every(); g.again(); });
-        box.getDialogPane().setContent(new VBox(10, DeskUi.row(DeskUi.text("Páginas"), which, every), g)); DeskUi.style(box.getDialogPane()); return box.showAndWait().filter(b -> b == use).isPresent() ? other.selection() : null;
+        box.getDialogPane().setContent(new VBox(10, DeskUi.row(DeskUi.text("Páginas"), which, every), g)); DeskUi.style(box.getDialogPane()); return box;
     }
 
     // ---- guardar ----
