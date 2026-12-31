@@ -42,8 +42,10 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.106", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.107", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("pages", "Organizar e substituir páginas", "Arraste as páginas de um PDF para as pôr por ordem; rode, apague, duplique, substitua por páginas de outro PDF ou por fotografias, e guarde um PDF novo", false, () -> PdfTools.pick(a, PdfTools.PAGES, "application/pdf", false));
+        panel.section("Da 5.106");
         panel.action("edit", "Marcações iguais no computador", "O que destaca, sublinha ou comenta num livro, e os versículos coloridos na Bíblia, passam entre o telemóvel e o Seeky para Windows", false, () -> PhoneSync.show(a));
         panel.section("Da 5.105");
         panel.action("sparkle", "Tudo desliza sem cortes", "Ao rolar, o que sobe ou desce desfaz-se como fumo nas pontas, em todos os ecrãs e janelas", false, a::moreNavigation);
@@ -297,7 +299,7 @@ final class WhatsNew {
         panel.action("refresh", "Actualizações sem erro de assinatura", "A actualização dentro da aplicação já reconhece a assinatura do Seeky em todos os Android", false, () -> AppUpdates.settings(a));
         panel.section("Ficheiros e PDF");
         panel.action("wifi", "Transferir por Wi-Fi", "Enviar e receber ficheiros do computador pelo navegador, sem cabo", false, () -> WifiTransfer.show(a));
-        panel.action("pdf", "Ferramentas de PDF", "Juntar, extrair, rodar, comprimir e fotos para PDF", false, () -> PdfTools.show(a));
+        panel.action("pdf", "Ferramentas de PDF", "Organizar páginas, juntar, comprimir e fotos para PDF", false, () -> PdfTools.show(a));
         panel.action("scan", "Digitalizar documento", "Câmara com recorte automático e filtro de documento", false, () -> ScanActivity.open(a));
         panel.action("storage", "Mapa do armazenamento", "Pastas que ocupam mais espaço e ficheiros grandes antigos", false, () -> StorageMap.show(a));
         panel.action("lock", "Pasta privada", "Esconda ficheiros com a impressão digital ou o PIN", false, () -> PrivateFolder.show(a));

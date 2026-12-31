@@ -1,5 +1,21 @@
 # Registo de alterações
 
+## 5.107.0 — 2026-12-31
+
+- **Organizar as páginas de um PDF (Android e Windows).** Miniaturas de todas as páginas: arrastar para mudar a ordem, mover
+  para uma posição, rodar, duplicar, apagar, pôr pela ordem contrária, com anular e refazer. Escolhem-se à mão, por
+  intervalo (1-3, 7), ímpares ou pares.
+- **Substituir e inserir páginas.** Por páginas de outro PDF (escolhidas nas miniaturas), por fotografias ou por uma página
+  em branco. No Windows também se podem largar ficheiros na janela.
+- **Extrair, dividir e numerar.** As páginas escolhidas para um PDF novo, o documento em vários ficheiros, e números de
+  página ao guardar.
+- **O original nunca é alterado.** Guarda-se sempre um PDF novo, montado só com as páginas que ficam: o conteúdo de uma página
+  apagada não fica escondido no ficheiro. O índice e as ligações acompanham as páginas; os formulários ficam preenchidos como
+  estão, sem campos para escrever.
+- **Digitalizador (Android).** «Fotografar de novo» substitui uma página já digitalizada, no mesmo lugar.
+- **Onde está.** Android: Ferramentas de PDF, menu do ficheiro e menu do leitor. Windows: Ficheiros, menu do livro e barra do
+  leitor de PDF. Só PDF: um documento do Word tem de ser guardado primeiro como PDF.
+
 ## 5.106.0 — 2026-12-30
 
 - **Marcações sincronizadas (Android e Windows).** Destaques, sublinhados, riscados e notas dos livros (PDF, EPUB, Word e

@@ -70,6 +70,8 @@ public final class ScanActivity extends Activity {
     final Handler main = new Handler(Looper.getMainLooper());
     final String hold = "scan-" + UUID.randomUUID();
     Page current;
+    /** 5.107: page to replace with the next photo, or -1. */
+    int retake = -1;
     int editing = -1, state = PAGES, shots, generation, format, pageSize, quality = 1;
     Bitmap photo, preview;
     File shot, pendingOutput;
@@ -136,6 +138,7 @@ public final class ScanActivity extends Activity {
         } catch (Exception ignored) {}
         out.putInt("state", state);
         out.putInt("editing", editing);
+        out.putInt("retake", retake);
         out.putInt("shots", shots);
         if (shot != null) out.putString("shot", shot.getPath());
     }
@@ -143,6 +146,7 @@ public final class ScanActivity extends Activity {
     void restore(Bundle saved) {
         shots = saved.getInt("shots");
         editing = saved.getInt("editing", -1);
+        retake = saved.getInt("retake", -1);
         if (saved.getString("shot") != null) shot = new File(saved.getString("shot"));
         try {
             JSONArray list = new JSONArray(saved.getString("pages", "[]"));
@@ -563,6 +567,7 @@ public final class ScanActivity extends Activity {
         p.action("fit", "Recortar de novo", "Ajustar os cantos da folha", false, () -> editPage(index, CROP));
         if (index > 0) p.action("arrow", "Mover para trás", AppLanguage.text(this, "Passa a ser a página") + " " + index, false, () -> { Collections.swap(pages, index, index - 1); show(PAGES); });
         if (index < pages.size() - 1) p.action("arrow", "Mover para a frente", AppLanguage.text(this, "Passa a ser a página") + " " + (index + 2), false, () -> { Collections.swap(pages, index, index + 1); show(PAGES); });
+        p.action("scan", "Fotografar de novo", "A fotografia nova entra no lugar desta página", false, () -> { retake = index; capture(); });
         p.action("copy", "Duplicar página", "Útil para guardar com outro efeito", false, () -> {
             Page src = pages.get(index), copy = new Page();
             copy.photo = src.photo; copy.corners = src.corners.clone(); copy.settings = src.settings.copy();
@@ -611,6 +616,8 @@ public final class ScanActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        int again = retake < pages.size() ? retake : -1;
+        retake = -1;
         if (request == SAVE) { saved(result, data); return; }
         if (result != RESULT_OK) { if (state != PAGES && current == null) show(PAGES); return; }
         if (request == CAMERA) {
@@ -618,7 +625,7 @@ public final class ScanActivity extends Activity {
             Page p = newPage(shot);
             if (p == null) { PlusUi.toast(this, "Não foi possível abrir a fotografia."); return; }
             current = p;
-            editing = -1;
+            editing = again;
             show(CROP);
         } else if (request == GALLERY && data != null) {
             List<Uri> uris = new ArrayList<>();

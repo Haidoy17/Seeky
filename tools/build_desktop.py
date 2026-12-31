@@ -33,7 +33,7 @@ RUNTIME = ('zulu21.54.109-ca-fx-jre21.0.13.0.3-win_x64.zip', 'https://cdn.azul.c
 # Bibliotecas do Android que o núcleo também usa (Java puro, já no repositório).
 SHARED_LIBS = ['jump3r-1.0.5.jar', 'commons-compress-1.26.2.jar', 'commons-io-2.16.1.jar', 'commons-codec-1.17.0.jar', 'commons-lang3-3.17.0.jar', 'xz-1.9.jar']
 # Classes sem imports Android que ainda dependem de ecrãs Android, ou do PDF do Android.
-EXCLUDE = {'WebSpeechHighlight', 'WebMarks', 'StudyReading', 'PdfGlyphs', 'PdfIndexText', 'PdfTextSource'}
+EXCLUDE = {'PageWriter', 'WebSpeechHighlight', 'WebMarks', 'StudyReading', 'PdfGlyphs', 'PdfIndexText', 'PdfTextSource'}
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def fetch(cache, name, url, digest):

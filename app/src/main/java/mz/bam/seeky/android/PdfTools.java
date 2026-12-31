@@ -36,7 +36,7 @@ import java.util.concurrent.Executors;
  * Download/Seeky/PDF (com acesso geral) ou no local escolhido pelo utilizador.
  */
 final class PdfTools {
-    static final int MERGE = 7101, IMAGES = 7102, EXTRACT = 7103, ROTATE = 7104, COMPRESS = 7105, SAVE = 7110;
+    static final int MERGE = 7101, IMAGES = 7102, EXTRACT = 7103, ROTATE = 7104, COMPRESS = 7105, PAGES = 7106, SAVE = 7110;
     static final ExecutorService work = Executors.newSingleThreadExecutor();
     static File pendingSave;
 
@@ -180,6 +180,7 @@ final class PdfTools {
 
     static void show(MainActivity a) {
         UiPanel p = new UiPanel(a, "Ferramentas de PDF", AppLanguage.text(a, "Os originais nunca são alterados"), "pdf");
+        p.action("pages", "Organizar páginas", "Ordem, substituir, inserir, rodar e apagar", false, () -> pick(a, PAGES, "application/pdf", false));
         p.action("copy", "Juntar PDFs", "Vários PDFs num só, pela ordem escolhida", false, () -> pick(a, MERGE, "application/pdf", true));
         p.action("image", "Fotos para PDF", "Uma página por foto, em tamanho A4", false, () -> pick(a, IMAGES, "image/*", true));
         p.action("scan", "Digitalizar documento", "Câmara com recorte e correcção da folha", false, () -> ScanActivity.open(a));
@@ -193,6 +194,7 @@ final class PdfTools {
     static void forFile(MainActivity a, Catalog.Entry e) {
         Uri uri = Uri.parse(e.uri);
         UiPanel p = new UiPanel(a, "Ferramentas de PDF", e.name, "pdf");
+        p.action("pages", "Organizar páginas", "Ordem, substituir, inserir, rodar e apagar", false, () -> PagesActivity.open(a, uri, e.name));
         p.action("pdf", "Extrair páginas", "Guardar só um intervalo de páginas", false, () -> prepare(a, EXTRACT, Collections.singletonList(uri)));
         p.action("rotate", "Rodar páginas", "Todas as páginas 90° ou 180°", false, () -> prepare(a, ROTATE, Collections.singletonList(uri)));
         p.action("storage", "Comprimir PDF", "Reduz o tamanho das imagens", false, () -> prepare(a, COMPRESS, Collections.singletonList(uri)));
@@ -226,6 +228,7 @@ final class PdfTools {
             } else if (f != null) f.delete();
             return true;
         }
+        if (request == PAGES) { if (result == Activity.RESULT_OK && data != null && data.getData() != null) PagesActivity.open(a, data.getData(), baseName(a, data.getData())); return true; }
         if (request < MERGE || request > COMPRESS) return false;
         if (result != Activity.RESULT_OK || data == null) { first = null; return true; }
         List<Uri> uris = new ArrayList<>();

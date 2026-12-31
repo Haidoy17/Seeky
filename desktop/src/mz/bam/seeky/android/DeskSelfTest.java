@@ -471,7 +471,7 @@ final class DeskSelfTest {
             check(DeskFocus.hours(75).equals("1 h 15 min") && DeskFocus.mmss(1500).equals("25:00"), "foco (Pomodoro)");
             check(SeekyAiModels.current().startsWith("gemini-"), "modelo Gemini " + SeekyAiModels.current());
             File txt = new File(home, "livro.txt"); Files.write(txt.toPath(), "Capítulo um.\n\nTexto do livro.".getBytes(StandardCharsets.UTF_8)); check(DeskReader.chapters(txt).texts.size() == 1, "ler livro TXT");
-            Class.forName("org.apache.pdfbox.pdmodel.PDDocument"); check(true, "PDFBox presente");
+            Class.forName("org.apache.pdfbox.pdmodel.PDDocument"); check(true, "PDFBox presente"); DeskPagesTest.run(home);
             Class.forName("javafx.scene.media.MediaPlayer"); check(true, "JavaFX Media presente");
             // 5.103.1: a ligação ao Windows que recorta os cantos do Flash
             { boolean win = DeskSecret.windows(); int got = 0; try { got = (Integer) (win ? DeskCorners.call("user32.dll", "GetSystemMetrics", "ii", 0) : DeskCorners.call("libc.so.6", "abs", "ii", -7)); Object[] m = DeskCorners.memory(16); if ((Long) m[0] == 0 || ((java.nio.ByteBuffer) m[1]).capacity() != 16) got = -1; } catch (Throwable e) { System.out.println("  " + e); } check(win ? got > 0 : got == 7, "funções do sistema chamadas pelo Java (cantos do Flash): " + got); }

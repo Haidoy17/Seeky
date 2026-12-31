@@ -166,7 +166,8 @@ final class DeskReader {
         MenuItem sum = new MenuItem("Resumir o livro inteiro (Seeky IA)"); sum.setOnAction(e -> { d.ai.tab = "Resumir livro"; d.open("ai"); d.ai.summarise(f); });
         MenuItem mp3 = new MenuItem("Gravar em MP3…"); mp3.setOnAction(e -> DeskAudio.exportBook(d, f));
         MenuItem ask = new MenuItem("Perguntar a este livro (Seeky IA)"); ask.setOnAction(e -> { d.ai.tab = "Perguntar"; d.ai.addDocs(Collections.singletonList(f)); });
-        ContextMenu menu = new ContextMenu(o, dir, new SeparatorMenuItem(), read, unread, title, new SeparatorMenuItem(), sum, ask, mp3, new SeparatorMenuItem(), out); n.setOnContextMenuRequested(e -> menu.show(n, e.getScreenX(), e.getScreenY()));
+        MenuItem org = new MenuItem("Organizar páginas…"); org.setOnAction(e -> d.pages.open(f, Collections.emptyList()));
+        ContextMenu menu = new ContextMenu(o, dir, new SeparatorMenuItem(), read, unread, title, new SeparatorMenuItem(), sum, ask, mp3, new SeparatorMenuItem(), out); if (DeskPages.pdf(f)) menu.getItems().add(2, org); n.setOnContextMenuRequested(e -> menu.show(n, e.getScreenX(), e.getScreenY()));
         n.setCursor(javafx.scene.Cursor.HAND); DeskUi.lift(n);
     }
     /** Kept as a picture (redrawn only when it changes): scrolling a long shelf no longer redraws every shadow. */
@@ -562,7 +563,7 @@ final class DeskReader {
         Button selListen = DeskUi.iconButton("speaker", "Ouvir a selecção", () -> DeskSpeech.say(d, selectedText.get()));
         Button selExplain = DeskUi.button("Explicar", true, () -> { String t = selectedText.get(); selBar.setVisible(false); ask("Explicar a selecção", prompt("explicar", ""), t, title + " · página " + (at[0] + 1)); }); selExplain.setGraphic(DeskUi.icon("sparkle", 16));
         selBar.getChildren().addAll(DeskMarks.dots(c -> markSel.accept(c, "")), new Separator(javafx.geometry.Orientation.VERTICAL), selNote, selCopy, selListen, selExplain);
-        HBox top = bar(title, where, prev, next, () -> listen(at, pages, "página", textOf, p -> { at[0] = p; draw.run(); }), zoomBar, fitWidth, markPage, DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
+        HBox top = bar(title, where, prev, next, () -> listen(at, pages, "página", textOf, p -> { at[0] = p; draw.run(); }), zoomBar, fitWidth, markPage, DeskUi.iconButton("pages", "Organizar páginas: ordem, substituir, inserir, apagar", () -> d.pages.open(f, Collections.emptyList())), DeskUi.iconButton("export", "Gravar em MP3", () -> DeskAudio.exportBook(d, f)));
         DeskBookSearch search = new DeskBookSearch(d, new DeskBookSearch.Source() {
             public int count() { return pages; }
             public String text(int i) { return textOf.apply(i); }
