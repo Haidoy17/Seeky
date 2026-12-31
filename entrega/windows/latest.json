@@ -1,10 +1,10 @@
 {
-  "versionCode": 5016000,
-  "versionName": "5.106.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.106.0-app.zip",
-  "sha256": "4270265be72c24c4bee7d85d206be6d18ef57effd3aec7f26ab7a7ca0564316e",
-  "bytes": 9776053,
+  "versionCode": 5017000,
+  "versionName": "5.107.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.107.0-app.zip",
+  "sha256": "273b3fb38a1250b161eb32abee8b3e9772433d380010e3e2186a9df4e8b61ea0",
+  "bytes": 9828541,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "As marcações dos livros (destaques, sublinhados e notas) e os versículos coloridos na Bíblia passam agora entre o telemóvel e o computador, na mesma rede Wi-Fi. No Windows já pode colorir versículos. As músicas mais ouvidas deixam de ser contadas a mais."
+  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
 }

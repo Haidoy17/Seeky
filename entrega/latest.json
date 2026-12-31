@@ -1,8 +1,8 @@
 {
-  "versionCode": 5016000,
-  "versionName": "5.106.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.106.0.apk",
-  "sha256": "3f21cc7612b7c115af55fc91aeceae242647cfdbb5d95cfbf72dced42779a36b",
-  "bytes": 14239318,
-  "notes": "As marcações dos livros (destaques, sublinhados e notas) e os versículos coloridos na Bíblia passam agora entre o telemóvel e o computador, na mesma rede Wi-Fi. No Windows já pode colorir versículos. As músicas mais ouvidas deixam de ser contadas a mais."
+  "versionCode": 5017000,
+  "versionName": "5.107.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.107.0.apk",
+  "sha256": "f0d5332b472da2f5df8b1250d87d57fe7a478a2736885e93a42348952602b8a9",
+  "bytes": 14267990,
+  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
 }
