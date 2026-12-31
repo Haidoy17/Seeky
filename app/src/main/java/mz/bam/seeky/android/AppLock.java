@@ -101,6 +101,7 @@ final class AppLock implements Application.ActivityLifecycleCallbacks {
             started = Math.max(0, started - 1);
             if (started == 0 && unlockedAt != 0) lastActive = SystemClock.elapsedRealtime();
         }
+        if (started == 0 && !a.isChangingConfigurations()) PhoneSync.leaving(a); // 5.106: the last changes go to the computer
     }
 
     @Override public void onActivityCreated(Activity a, Bundle b) {}

@@ -16,17 +16,31 @@ import java.util.*;
  */
 final class DeskMarks {
     private DeskMarks() {}
-    static final int[] COLORS = {0xf6d365, 0x9be3b1, 0x8fd3f4, 0xf7a8b8, 0xc7b3f5};
-    static final String[] NAMES = {"Amarelo", "Verde", "Azul", "Rosa", "Lilás"};
+    static final int[] COLORS = {0xf6d365, 0x9be3b1, 0x8fd3f4, 0xf7a8b8, 0xc7b3f5, 0xffc48a};
+    static final String[] NAMES = {"Amarelo", "Verde", "Azul", "Rosa", "Lilás", "Laranja"};
+    /** 5.106: the same colours by name, as the phone calls them. */
+    static final String[] KEYS = {"yellow", "green", "blue", "pink", "purple", "orange"};
+    static int index(int color) { for (int i = 0; i < COLORS.length; i++) if (COLORS[i] == (color & 0xffffff)) return i; return 0; }
+    /** The colour a kind of mark has here ("underline" alone is blue, "strike" and "squiggle" pink, "note" blue). */
+    static int color(String kind) {
+        int dash = kind.indexOf('-'); if (dash > 0) return COLORS[Math.max(0, Arrays.asList(KEYS).indexOf(kind.substring(dash + 1)))];
+        return kind.equals("highlight") ? COLORS[0] : kind.equals("underline") || kind.equals("note") ? COLORS[2] : COLORS[3];
+    }
+    /** What the mark is for the phone: as it came, or with the colour chosen here since. */
+    static String kind(String kind, int color) {
+        if (!kind.isEmpty() && color(kind) == (color & 0xffffff)) return kind;
+        String style = kind.isEmpty() || kind.equals("note") ? "highlight" : MarkSync.style(kind), key = KEYS[index(color)];
+        return style.equals("highlight") && key.equals("yellow") ? "highlight" : style + "-" + key;
+    }
 
-    static final class Mark { long id; String path = "", title = "", place = "", text = "", note = ""; int chapter, color; long created; }
+    static final class Mark { long id; String path = "", title = "", place = "", text = "", note = "", kind = ""; int chapter, color; long created; }
 
     static List<Mark> list(DeskStore s, String path, int chapter) {
         List<Mark> out = new ArrayList<>();
         try {
-            String sql = "SELECT id,path,title,chapter,place,text,color,note,created FROM marks" + (path == null ? " ORDER BY created DESC" : chapter < 0 ? " WHERE path=? ORDER BY chapter,id" : " WHERE path=? AND chapter=? ORDER BY id");
+            String sql = "SELECT id,path,title,chapter,place,text,color,note,created,kind FROM marks" + (path == null ? " ORDER BY created DESC" : chapter < 0 ? " WHERE path=? ORDER BY chapter,id" : " WHERE path=? AND chapter=? ORDER BY id");
             List<Object[]> rows = path == null ? s.rows(sql) : chapter < 0 ? s.rows(sql, path) : s.rows(sql, path, chapter);
-            for (Object[] r : rows) { Mark m = new Mark(); m.id = ((Number) r[0]).longValue(); m.path = r[1] + ""; m.title = r[2] + ""; m.chapter = ((Number) r[3]).intValue(); m.place = r[4] + ""; m.text = r[5] + ""; m.color = ((Number) r[6]).intValue(); m.note = r[7] + ""; m.created = ((Number) r[8]).longValue(); out.add(m); }
+            for (Object[] r : rows) { Mark m = new Mark(); m.id = ((Number) r[0]).longValue(); m.path = r[1] + ""; m.title = r[2] + ""; m.chapter = ((Number) r[3]).intValue(); m.place = r[4] + ""; m.text = r[5] + ""; m.color = ((Number) r[6]).intValue(); m.note = r[7] + ""; m.created = ((Number) r[8]).longValue(); m.kind = r[9] + ""; out.add(m); }
         } catch (SQLException ignored) {}
         return out;
     }
@@ -42,7 +56,26 @@ final class DeskMarks {
             String p = DeskNotesHtml.esc(piece.trim()); if (p.length() < 2) continue;
             int at = out.indexOf(p); if (at < 0 || inside(out, at)) continue;
             String title = m.note.isEmpty() ? "" : " title='" + DeskNotesHtml.esc(m.note).replace("'", "&#39;") + "'";
-            out = out.substring(0, at) + "<mark id='m" + m.id + "'" + title + " onclick=\"alert('seekymark:" + m.id + "')\" style='background:" + DeskThemes.hex(m.color) + ";color:#111;border-radius:3px;padding:0 1px;cursor:pointer" + (m.note.isEmpty() ? "" : ";border-bottom:2px dotted #333") + "'>" + p + "</mark>" + out.substring(at + p.length());
+            out = out.substring(0, at) + "<mark id='m" + m.id + "'" + title + " onclick=\"alert('seekymark:" + m.id + "')\" style='" + css(m) + "border-radius:3px;padding:0 1px;cursor:pointer" + (m.note.isEmpty() ? "" : ";border-bottom:2px dotted #333") + "'>" + p + "</mark>" + out.substring(at + p.length());
+        }
+        return out;
+    }
+    static String css(Mark m) {
+        String style = MarkSync.style(m.kind), hex = DeskThemes.hex(m.color);
+        return style.equals("underline") ? "background:none;color:inherit;border-bottom:3px solid " + hex + ";" : style.equals("squiggle") ? "background:none;color:inherit;text-decoration:underline wavy " + hex + ";" : style.equals("strike") ? "background:" + hex + "33;color:inherit;text-decoration:line-through;" : "background:" + hex + ";color:#111;";
+    }
+    /** 5.106: the part of each mark in each paragraph of a chapter, found by its words (the phone's line breaks, hyphens
+     *  and spaces are not this computer's, and a mark may run over several paragraphs). */
+    static List<List<Mark>> byParagraph(List<String> paragraphs, List<Mark> marks) {
+        List<List<Mark>> out = new ArrayList<>(); int[] start = new int[paragraphs.size() + 1]; StringBuilder all = new StringBuilder();
+        for (int i = 0; i < paragraphs.size(); i++) { out.add(new ArrayList<>()); start[i] = all.length(); all.append(paragraphs.get(i)).append('\n'); }
+        start[paragraphs.size()] = all.length(); if (marks.isEmpty()) return out; String text = all.toString();
+        for (Mark m : marks) {
+            int[] at = MarkSync.find(text, m.text); if (at == null) continue;
+            for (int i = 0; i < paragraphs.size(); i++) {
+                int a = Math.max(at[0], start[i]), b = Math.min(at[1], start[i] + paragraphs.get(i).length()); if (b <= a) continue;
+                Mark p = new Mark(); p.id = m.id; p.path = m.path; p.title = m.title; p.place = m.place; p.note = m.note; p.kind = m.kind; p.chapter = m.chapter; p.color = m.color; p.created = m.created; p.text = text.substring(a, b); out.get(i).add(p);
+            }
         }
         return out;
     }

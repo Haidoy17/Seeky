@@ -1,3 +1,15 @@
+## Seeky 5.107.0
+
+- Organizar as páginas de um PDF, no telemóvel e no computador: mudar a ordem, rodar, duplicar, apagar e numerar.
+- Substituir ou inserir páginas de outro PDF, fotografias ou páginas em branco; extrair páginas e dividir em vários ficheiros.
+- O original fica sempre como está: guarda-se um PDF novo.
+
+## Seeky 5.106.0
+
+- As marcações dos livros e os versículos coloridos na Bíblia ficam iguais no telemóvel e no computador, pela rede Wi-Fi. O livro tem de estar nos dois.
+- Windows: já pode colorir versículos na Bíblia; sublinhados e riscados aparecem como no telemóvel.
+- As músicas mais ouvidas deixam de ser contadas a mais em cada sincronização.
+
 ## Seeky 5.105.0
 
 - Ao rolar, o conteúdo desfaz-se como fumo no topo e no fundo, em todos os ecrãs e janelas.

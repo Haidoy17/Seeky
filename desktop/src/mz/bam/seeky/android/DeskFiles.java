@@ -23,7 +23,7 @@ final class DeskFiles {
 
     Node view() {
         VBox page = DeskUi.page();
-        page.getChildren().add(DeskUi.row(DeskUi.title("Ficheiros"), DeskUi.grow(), DeskUi.button("Escolher pasta", false, () -> { DirectoryChooser c = new DirectoryChooser(); File f = c.showDialog(d.stage); if (f != null) { folder = f; d.open("files"); } })));
+        page.getChildren().add(DeskUi.row(DeskUi.title("Ficheiros"), DeskUi.grow(), DeskUi.button("Organizar páginas de um PDF…", false, this::organize), DeskUi.button("Escolher pasta", false, () -> { DirectoryChooser c = new DirectoryChooser(); File f = c.showDialog(d.stage); if (f != null) { folder = f; d.open("files"); } })));
         // Places
         FlowPane places = new FlowPane(8, 8);
         Object[][] spots = {{"Ambiente de trabalho", user("Desktop", "Ambiente de trabalho", "OneDrive/Desktop")}, {"Documentos", user("Documents", "Documentos", "OneDrive/Documents")}, {"Transferências", user("Downloads", "Transferências")}, {"Imagens", user("Pictures", "Imagens")}, {"Música", user("Music", "Música")}, {"Vídeos", user("Videos", "Vídeos")}};
@@ -68,6 +68,7 @@ final class DeskFiles {
         else system(f);
     }
     static void system(File f) { try { Desktop.getDesktop().open(f); } catch (Exception e) { DeskUi.info("Não foi possível abrir", e.getMessage()); } }
+    void organize() { javafx.stage.FileChooser c = new javafx.stage.FileChooser(); c.setTitle("Escolher o PDF"); if (folder != null && folder.isDirectory()) c.setInitialDirectory(folder); c.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("PDF", "*.pdf")); File f = c.showOpenDialog(d.stage); if (f != null) d.pages.open(f, Collections.emptyList()); }
     ContextMenu menu(TableView<File> t) {
         List<File> sel = new ArrayList<>(t.getSelectionModel().getSelectedItems());
         MenuItem open = new MenuItem("Abrir"); open.setOnAction(e -> { if (!sel.isEmpty()) open(sel.get(0)); });
@@ -78,7 +79,10 @@ final class DeskFiles {
         MenuItem rename = new MenuItem("Mudar o nome"); rename.setOnAction(e -> { if (sel.size() == 1) rename(sel.get(0)); });
         MenuItem phone = new MenuItem("Enviar para o telemóvel"); phone.setOnAction(e -> d.sync.send(sel));
         MenuItem trash = new MenuItem("Enviar para a Reciclagem"); trash.setOnAction(e -> trash(sel));
-        return new ContextMenu(open, windows, show, new SeparatorMenuItem(), phone, copy, move, rename, new SeparatorMenuItem(), trash);
+        ContextMenu all = new ContextMenu(open, windows, show, new SeparatorMenuItem(), phone, copy, move, rename, new SeparatorMenuItem(), trash);
+        List<File> pdf = new ArrayList<>(); for (File f : sel) if (DeskPages.pdf(f)) pdf.add(f); // 5.107
+        if (!pdf.isEmpty() && pdf.size() == sel.size()) { MenuItem pages = new MenuItem(pdf.size() == 1 ? "Organizar páginas…" : "Juntar e organizar páginas…"); pages.setOnAction(e -> d.pages.open(pdf.get(0), pdf.subList(1, pdf.size()))); all.getItems().add(1, pages); }
+        return all;
     }
     void transfer(List<File> files, boolean move) {
         if (files.isEmpty()) return; DirectoryChooser c = new DirectoryChooser(); c.setTitle(move ? "Mover para" : "Copiar para"); File to = c.showDialog(d.stage); if (to == null) return;

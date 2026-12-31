@@ -44,7 +44,7 @@ public final class DeskMain extends Application {
         resume.setVisible(show); resume.setManaged(show);
         if (show) { resume.setText(open ? "Voltar à leitura" : "Continuar a ler"); resume.setTooltip(new Tooltip(open ? reader.openTitle : last[1] + "")); }
     }
-    DeskBible bible; DeskStudy study; DeskNotes notes; DeskReader reader; DeskFiles files; DeskMedia media; DeskFocus focus; DeskLibrary music, videos; DeskFlash flash; DeskSync sync; DeskStudies studies; DeskAiHub ai; DeskTopics topics;
+    DeskPages pages; DeskBible bible; DeskStudy study; DeskNotes notes; DeskReader reader; DeskFiles files; DeskMedia media; DeskFocus focus; DeskLibrary music, videos; DeskFlash flash; DeskSync sync; DeskStudies studies; DeskAiHub ai; DeskTopics topics;
 
 
     @Override public void start(Stage stage) throws Exception {
@@ -52,7 +52,7 @@ public final class DeskMain extends Application {
         // 5.71: an error in any part of the Seeky is written down and shown, and the window stays open
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> { DeskMain.log(t.getName(), e); if (!(e instanceof OutOfMemoryError)) Platform.runLater(() -> { try { status("Ocorreu um erro (" + e.getClass().getSimpleName() + "). O Seeky continua aberto; o registo está em erros.txt."); } catch (Exception ignored) {} }); });
         store = new DeskStore();
-        bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this); topics = new DeskTopics(this);
+        pages = new DeskPages(this); bible = new DeskBible(this); study = new DeskStudy(this); notes = new DeskNotes(this); reader = new DeskReader(this); files = new DeskFiles(this); media = new DeskMedia(this); focus = new DeskFocus(this); music = new DeskLibrary(this, DeskLibrary.AUDIO); videos = new DeskLibrary(this, DeskLibrary.VIDEO); flash = new DeskFlash(this); sync = new DeskSync(this, store); DeskSync.schema(store); studies = new DeskStudies(this); ai = new DeskAiHub(this); topics = new DeskTopics(this);
         root = new BorderPane();
         root.getStyleClass().add("root-pane"); theme(store.get("theme", DeskThemes.DEFAULT));
         nav = new DeskNav(store::get, store::put, this::open); nav.animate = !getParameters().getNamed().containsKey("screenshots");
@@ -126,7 +126,7 @@ public final class DeskMain extends Application {
     }
     /** Leaves for good: stops sound, timers and the Flash, closes the data. */
     void quit() {
-        try { sync.stop(); focus.stop(); DeskSpeech.stop(); if (DeskEdge.instance != null) DeskEdge.instance.close(); media.stop(); flash.hide(); DeskTray.remove(); store.close(); worker.shutdownNow(); } catch (Exception ignored) {}
+        try { sync.lastCall(stage); sync.stop(); focus.stop(); DeskSpeech.stop(); if (DeskEdge.instance != null) DeskEdge.instance.close(); media.stop(); flash.hide(); DeskTray.remove(); store.close(); worker.shutdownNow(); } catch (Exception ignored) {}
         Platform.exit(); System.exit(0);
     }
     /** Shows the main window (from the Flash, the tray icon or a second start). */
@@ -137,7 +137,7 @@ public final class DeskMain extends Application {
                 DeskBible.importFile(store, DeskSelfTest.myBible(DeskStore.folder("exemplo")), "Exemplo (teste)", () -> false);
                 bible.book = "Génesis"; bible.chapter = 1;
                 // 5.80: a few example verses (written for the screenshots) so Temas bíblicos shows words
-                long b = store.bible(); String[][] demo = {{"Salmos 92:1", "Bom é dar graças ao Senhor e cantar ao seu nome (exemplo)."}, {"Salmos 92:2", "Anunciar de manhã a sua bondade e de noite a sua fidelidade (exemplo)."}, {"Colossenses 3:15", "Que a paz de Cristo guie o coração; e sede agradecidos (exemplo)."}, {"Salmos 50:23", "Quem oferece louvor e gratidão honra a Deus (exemplo)."}};
+                DeskSync.schema(store); store.put("sync_devices", "[{\"id\":\"demo\",\"name\":\"Telemóvel\"}]"); store.put("online_url", "https://abcdefghijklmnopqrst.supabase.co"); store.put("online_key", "sb_publishable_exemplo-exemplo"); store.put("online_on_demo", "1"); store.put("online_theirs_demo", "1"); store.put("online_last_demo", "" + System.currentTimeMillis()); store.update("INSERT OR REPLACE INTO verse_marks(ref,color,created) VALUES(?,?,?)", "Génesis:1:2", DeskMarks.COLORS[1], 1L); store.update("INSERT OR REPLACE INTO verse_marks(ref,color,created) VALUES(?,?,?)", "Génesis:1:26", DeskMarks.COLORS[5], 1L); long b = store.bible(); String[][] demo = {{"Salmos 92:1", "Bom é dar graças ao Senhor e cantar ao seu nome (exemplo)."}, {"Salmos 92:2", "Anunciar de manhã a sua bondade e de noite a sua fidelidade (exemplo)."}, {"Colossenses 3:15", "Que a paz de Cristo guie o coração; e sede agradecidos (exemplo)."}, {"Salmos 50:23", "Quem oferece louvor e gratidão honra a Deus (exemplo)."}};
                 for (String[] v : demo) { BibleReferences.Reference r = BibleReferences.lookup(v[0]); store.update("INSERT OR REPLACE INTO verses(bible,book,chapter,verse,text) VALUES(?,?,?,?,?)", b, r.book, r.chapter, r.verse, v[1]); }
             }
             demoBook = new java.io.File(DeskStore.home(), "O caminho da fé.txt");
@@ -200,6 +200,11 @@ public final class DeskMain extends Application {
         javafx.scene.control.Alert[] shown = {null};
         if (id.equals("dialog")) { javafx.scene.control.Alert a = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.NONE, "A versão 5.55.0 já está no computador. Os seus dados ficam como estão.", new javafx.scene.control.ButtonType("Reiniciar agora", javafx.scene.control.ButtonBar.ButtonData.OK_DONE), new javafx.scene.control.ButtonType("Mais tarde", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE)); a.setTitle("Seeky"); a.setHeaderText("Actualização pronta · Seeky 5.55.0"); DeskUi.style(a.getDialogPane()); a.show(); shown[0] = a; }
         else if (id.equals("book-pdf")) { java.io.File pdf = new java.io.File(DeskStore.folder("exemplo/livros"), "Estudo de Romanos.pdf"); reader.open(pdf, 0, 0); javafx.animation.PauseTransition sel = new javafx.animation.PauseTransition(javafx.util.Duration.millis(1100)); sel.setOnFinished(e -> System.out.println("seleccionar no PDF: " + reader.demoSelect.test("Sabemos que todas as coisas contribuem"))); sel.play(); }
+        else if (id.startsWith("pages")) try { // 5.107
+            java.io.File ex = DeskStore.folder("exemplo"), a = DeskPagesTest.pdf(new java.io.File(ex, "Relatório de campo.pdf"), "Página", 14), b = DeskPagesTest.pdf(new java.io.File(ex, "Anexos.pdf"), "Anexo", 3); pages.open(a, Collections.emptyList());
+            if (id.equals("pages-pick")) { javafx.animation.PauseTransition t = new javafx.animation.PauseTransition(javafx.util.Duration.millis(400)); t.setOnFinished(e -> { pages.sources.add(DeskPagesTest.source(b, 3)); PageDeck o = new PageDeck(); o.insert(0, pages.pages(1)); o.choose("1, 3"); javafx.scene.control.Alert box = pages.picker("Anexos.pdf", o, true); box.show(); shown[0] = box; }); t.play(); }
+            if (id.equals("pages")) { javafx.animation.PauseTransition t = new javafx.animation.PauseTransition(javafx.util.Duration.millis(500)); t.setOnFinished(e -> { pages.sources.add(DeskPagesTest.source(b, 3)); pages.deck.choose("2"); pages.deck.replace(Collections.singletonList(new PageDeck.Page(1, 0, 0))); pages.deck.choose("5"); pages.deck.turn(90); pages.deck.insert(3, Collections.singletonList(new PageDeck.Page(-1, 0, 0))); pages.deck.choose("2, 6-7"); pages.grid.again(); }); t.play(); }
+        } catch (Exception e) { log("pages", e); }
         else if (id.equals("book-search")) { reader.inBook = true; open("reader"); reader.demoSearch.accept("Deus"); }
         else if (id.equals("ai-answer")) { javafx.scene.control.Alert a = DeskRich.dialog(this, "Explicar a selecção · Por que é difícil orar? — página 1", DeskRich.tidy("## Explicação do Excerto\n\n- O excerto [T1] refere-se à frase: \"Quando o coração quer falar com Deus mas a boca permanece em silêncio\".\n- Significa que muitas vezes existe uma vontade sincera e profunda de **comunicar com Deus**, mas a pessoa sente-se incapaz de exprimir em palavras o que vai no coração [T1].\n\n## Contexto Necessário\n\n- *Contexto Geral:* Na tradição cristã, a oração é vista como um diálogo essencial com Deus (Conhecimento Geral).\n\n## Passagens Bíblicas Relacionadas\n\n- *Romanos 8:26:* Da mesma forma o Espírito nos ajuda em nossa fraqueza (Conhecimento Geral).\n- *Salmos 39:2:* Fiquei em silêncio, calado.\n- *1 Samuel 1:12-13:* Ana falava no seu coração."), new javafx.scene.control.ButtonType("Guardar como nota", javafx.scene.control.ButtonBar.ButtonData.OK_DONE), new javafx.scene.control.ButtonType("Fechar", javafx.scene.control.ButtonBar.ButtonData.CANCEL_CLOSE)); a.show(); shown[0] = a; }
         else if (id.equals("reader-resume")) { reader.inBook = false; open("reader"); }

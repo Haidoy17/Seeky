@@ -120,6 +120,9 @@ final class Icons extends View {
             case "translate":line(canvas,3,6,13,6);line(canvas,8,4,8,6);line(canvas,5,6,7.5f,12,11,14);line(canvas,11,6,9,11,5,14);line(canvas,13,20,16.5f,11,20,20);line(canvas,14.2f,17,18.8f,17);break;
             case "clock":canvas.drawCircle(12,12,9,p);line(canvas,12,6,12,12,16,14);break;
             case "float":canvas.drawRoundRect(3,3,21,21,4,4,p);canvas.drawRoundRect(11,11,22,21,3,3,p);line(canvas,7,8,15,8);break;
+            case "swap":line(canvas,3,8,20,8);line(canvas,16,4,20,8,16,12);line(canvas,21,16,4,16);line(canvas,8,12,4,16,8,20);break;
+            case "move":line(canvas,12,2,12,22);line(canvas,2,12,22,12);line(canvas,9,5,12,2,15,5);line(canvas,9,19,12,22,15,19);line(canvas,5,9,2,12,5,15);line(canvas,19,9,22,12,19,15);break;
+            case "pages":canvas.drawRoundRect(3,3,10.5f,11,1.5f,1.5f,p);canvas.drawRoundRect(13.5f,3,21,11,1.5f,1.5f,p);canvas.drawRoundRect(3,14,10.5f,22,1.5f,1.5f,p);canvas.drawRoundRect(13.5f,14,21,22,1.5f,1.5f,p);break;
             case "copy":canvas.drawRoundRect(8,8,21,21,3,3,p);line(canvas,16,4,16,3,3,3,3,16,4,16);break;
             case "filters":line(canvas,4,6,20,6);line(canvas,4,12,20,12);line(canvas,4,18,20,18);canvas.drawCircle(9,6,2,p);canvas.drawCircle(16,12,2,p);canvas.drawCircle(8,18,2,p);break;
             case "arrow":line(canvas,4,12,20,12,14,6);line(canvas,20,12,14,18);break;

@@ -29,6 +29,9 @@ final class WebMarks {
         +"(function(id){span.onclick=function(ev){ev.preventDefault();ev.stopPropagation();location.href='seekymark://mark?id='+id;};})(m[0]);"
         +"range.surroundContents(span);count++;}catch(x){}}}return count;})(__DATA__)";
 
+    /** The text the offsets count, to find the words of marks that came from the computer. */
+    static final String TEXT="(function(){"+WALKER+"var root=seekyRoot();if(!root)return '';var w=seekyWalker(root),n,out=[];while(n=w.nextNode())out.push(n.nodeValue);return out.join('');})()";
+
     /** CSS of one mark: highlighter colours keep dark letters in light and dark themes. */
     static String style(String kind){
         String c=String.format(Locale.ROOT,"#%06x",Highlights.color(kind)&0xffffff);
@@ -40,7 +43,7 @@ final class WebMarks {
     }
     static String apply(List<Highlights.Entry> marks){
         JSONArray list=new JSONArray();
-        for(Highlights.Entry e:marks)list.put(new JSONArray().put(e.id).put(e.start).put(e.end).put(style(e.kind)));
+        for(Highlights.Entry e:marks)if(e.start>=0)list.put(new JSONArray().put(e.id).put(e.start).put(e.end).put(style(e.kind)));
         return APPLY.replace("__DATA__",list.toString());
     }
     static String scroll(int start){return "(function(){var el=document.querySelector('span.seeky-mark[data-seeky-start=\""+start+"\"]');if(el){el.scrollIntoView({block:'center'});return 1;}return 0;})()";}

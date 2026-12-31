@@ -1,8 +1,8 @@
 {
-  "versionCode": 5015000,
-  "versionName": "5.105.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.105.0.apk",
-  "sha256": "c41013d1ac7ce21d42a6e4cf5af24ffe03021cc2fc6aab0e0465d81a795f0443",
-  "bytes": 14222934,
-  "notes": "Ao rolar, o conteúdo desfaz-se como fumo nas pontas em toda a aplicação, sem cortes a direito. Vidro líquido nos botões, cartões, campos e janelas que ainda eram lisos. «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky»."
+  "versionCode": 5017000,
+  "versionName": "5.107.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.107.0.apk",
+  "sha256": "f0d5332b472da2f5df8b1250d87d57fe7a478a2736885e93a42348952602b8a9",
+  "bytes": 14267990,
+  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
 }

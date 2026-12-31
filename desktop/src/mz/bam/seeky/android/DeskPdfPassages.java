@@ -67,7 +67,7 @@ final class DeskPdfPassages {
         if (needle == null || needle.trim().length() < 2) return null;
         StringBuilder flat = new StringBuilder(); List<Integer> map = new ArrayList<>(); boolean space = false;
         for (int i = 0; i < page.text.length(); i++) { char c = page.text.charAt(i); if (Character.isWhitespace(c)) { if (!space && flat.length() > 0) { flat.append(' '); map.add(i); } space = true; } else { flat.append(c); map.add(i); space = false; } }
-        String want = needle.trim().replaceAll("\\s+", " "); int at = flat.indexOf(want); if (at < 0) return null;
+        String want = needle.trim().replaceAll("\\s+", " "); int at = flat.indexOf(want); if (at < 0) return MarkSync.find(page.text, needle); // 5.106: words marked on the phone, with its own spaces and hyphens
         return new int[]{map.get(at), map.get(at + want.length() - 1) + 1};
     }
 }

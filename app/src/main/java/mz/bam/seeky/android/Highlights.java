@@ -169,6 +169,33 @@ final class Highlights {
         try(Store s=new Store(c)){s.getWritableDatabase().delete("text_times","uri=? AND segment=? AND start=? AND finish=? AND kind=?",new String[]{e.uri,""+e.part,""+e.start,""+e.end,e.kind});}
         if(kind!=null)try(Store s=new Store(c)){ContentValues v=new ContentValues();v.put("uri",e.uri);v.put("segment",e.part);v.put("start",e.start);v.put("finish",e.end);v.put("kind",kind);v.put("created",e.created>0?e.created:System.currentTimeMillis());s.getWritableDatabase().insertWithOnConflict("text_times",null,v,SQLiteDatabase.CONFLICT_REPLACE);}
     }
+    /** 5.106: colour and note of a mark, as they came from the computer. */
+    static void edit(Context c,Entry e,String kind,String note){
+        if(e.pdf||e.web){try(Store s=new Store(c)){ContentValues v=new ContentValues();v.put("kind",kind);v.put("note",note);s.getWritableDatabase().update(e.web?"web_marks":"pdf_marks",v,"id=?",new String[]{""+e.id});}return;}
+        if(!kind.equals(e.kind))change(c,e,kind);
+        if(note.equals(e.note))return;
+        try(ReaderStore r=new ReaderStore(c)){
+            SQLiteDatabase db=r.getWritableDatabase();StudyText value;
+            try(Cursor q=db.rawQuery("SELECT value,marks FROM draft WHERE uri=? AND segment=? AND digest=?",new String[]{e.uri,""+e.part,e.digest})){if(!q.moveToFirst())return;value=ReaderStore.decode(q.getString(0),q.getString(1));}
+            for(StudyText.Mark m:value.marks)if(m.start==e.start&&m.end==e.end&&m.kind.equals(kind)){m.note=note;break;}
+            r.writeDraft(db,e.uri,e.part,e.digest,value);r.dirty();
+        }
+    }
+    /** 5.106: a mark from the computer carries the words, not their place: it is kept without one until its page is open. */
+    static void waiting(Context c,boolean web,String uri,String name,String mime,int part,String kind,String note,String value,long created){
+        remember(c,uri,name,mime);
+        try(Store s=new Store(c)){ContentValues v=new ContentValues();v.put("uri",uri);v.put(web?"part":"page",part);v.put("start",-1);v.put("finish",-1);v.put("kind",kind);v.put("note",note);v.put("value",value);v.put("created",created);s.getWritableDatabase().insert(web?"web_marks":"pdf_marks",null,v);}
+    }
+    /** The page is open: finds the words of the marks still without a place. True when any was found. */
+    static boolean settle(Context c,List<Entry> marks,boolean web,String page){
+        boolean any=false;
+        for(Entry e:marks)if(e.start<0){
+            int[] at=MarkSync.find(page,e.text);if(at==null)continue;any=true;
+            try(Store s=new Store(c)){ContentValues v=new ContentValues();v.put("start",at[0]);v.put("finish",at[1]);s.getWritableDatabase().update(web?"web_marks":"pdf_marks",v,"id=?",new String[]{""+e.id});}
+        }
+        return any;
+    }
+    static boolean unsettled(List<Entry> marks){for(Entry e:marks)if(e.start<0)return true;return false;}
     /** Opens the book on the marked page and, for text pages, selects the marked words. */
     static Intent intent(Context c,Entry e){
         String mime=e.mime==null||e.mime.isEmpty()?MediaFormats.mime(e.name,null):e.mime;

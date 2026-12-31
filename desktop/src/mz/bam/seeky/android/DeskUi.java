@@ -42,6 +42,13 @@ final class DeskUi {
         ICONS.put("repeat1", "M4 11 V9 C4 7.3 5.3 6 7 6 H19 M16 3 L19 6 L16 9 M20 13 V15 C20 16.7 18.7 18 17 18 H5 M8 21 L5 18 L8 15 M11 10.5 L12.5 9.5 V14.5");
         ICONS.put("rewind", "M11 6 L4 12 L11 18 Z M20 6 L13 12 L20 18 Z");
         ICONS.put("forward", "M13 6 L20 12 L13 18 Z M4 6 L11 12 L4 18 Z");
+        ICONS.put("undo", "M8 5 L4 9 L8 13 M4 9 H14 Q20 9 20 14.5 Q20 19 15 19 H10");
+        ICONS.put("redo", "M16 5 L20 9 L16 13 M20 9 H10 Q4 9 4 14.5 Q4 19 9 19 H14");
+        ICONS.put("rotate", "M19.5 12 A7.5 7.5 0 1 1 16.5 6 M17 2 V6.5 H12.5");
+        ICONS.put("copy", "M9 9 H20 V20 H9 Z M15 9 V4 H4 V15 H9");
+        ICONS.put("swap", "M4 8 H19 M15 4 L19 8 L15 12 M20 16 H5 M9 12 L5 16 L9 20");
+        ICONS.put("move", "M12 3 V21 M3 12 H21 M9 6 L12 3 L15 6 M9 18 L12 21 L15 18 M6 9 L3 12 L6 15 M18 9 L21 12 L18 15");
+        ICONS.put("pages", "M4 4 H10 V11 H4 Z M14 4 H20 V11 H14 Z M4 14 H10 V21 H4 Z M14 14 H20 V21 H14 Z");
         ICONS.put("trash", "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7");
         ICONS.put("export", "M12 3 V15 M7 8 L12 3 L17 8 M5 14 V20 H19 V14");
         ICONS.put("timer", "M12 21 A8 8 0 1 0 12 5 A8 8 0 1 0 12 21 Z M12 9 V13 L14.5 15 M9.5 2.5 H14.5 M18.5 5.5 L20 7");

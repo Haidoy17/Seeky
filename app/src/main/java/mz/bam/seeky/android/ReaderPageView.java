@@ -152,7 +152,8 @@ final class ReaderPageView extends ZoomImageView {
             java.util.List<BibleReferences.Reference> found=!links||mapped==null||mapped.text.trim().isEmpty()?java.util.Collections.<BibleReferences.Reference>emptyList():BibleReferences.references(mapped.text),listed=found;
             java.util.List<java.util.List<RectF>> rects=mapped==null?new java.util.ArrayList<>():bibleLines(mapped,found);
             java.util.List<java.util.List<RectF>> boxes=new java.util.ArrayList<>();
-            for(Highlights.Entry e:saved)boxes.add(mapped==null?java.util.Collections.<RectF>emptyList():lines(mapped,e.start,e.end));
+            if(mapped!=null&&Highlights.unsettled(saved)&&Highlights.settle(activity,saved,false,mapped.text))saved=Highlights.pdf(activity,uri,part);
+            for(Highlights.Entry e:saved)boxes.add(mapped==null||e.start<0?java.util.Collections.<RectF>emptyList():lines(mapped,e.start,e.end));
             if(links&&found.isEmpty())try{if(OcrCache.row(activity,uri,part)!=null)listed=BibleReferences.references(activity.tools.pdfSource(part));}catch(Exception|OutOfMemoryError ignored){}
             final PdfGlyphs result=mapped;final java.util.List<BibleReferences.Reference> underline=found,badge=listed;final java.util.List<Highlights.Entry> kept=saved;
             activity.ui(()->{if(!Integer.valueOf(part).equals(getTag()))return;if(glyphs==null&&result!=null)glyphs=result;bibleRefs=underline;bibleRects=rects;pageRefs=badge;marks=kept;markRects=boxes;invalidate();});

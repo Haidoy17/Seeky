@@ -457,3 +457,15 @@
 .root-pane .tab-grid .toggle-button.chip { -fx-background-color: transparent; -fx-border-color: transparent; -fx-effect: null; -fx-padding: 7 4; -fx-alignment: center; }
 .root-pane .tab-grid .toggle-button.chip:hover { -fx-background-color: -seeky-raised; }
 .root-pane .tab-grid .toggle-button.chip:selected { -fx-background-color: -seeky-raised; -fx-text-fill: -seeky-ink; -fx-font-weight: bold; }
+/* 5.107: organizar páginas */
+.root-pane .page-grid, .dialog-pane .page-grid { -fx-background-color: transparent; -fx-background-insets: 0; -fx-padding: 0; -fx-border-color: transparent; }
+.root-pane .page-grid .list-cell, .root-pane .page-grid .list-cell:selected, .dialog-pane .page-grid .list-cell, .dialog-pane .page-grid .list-cell:selected { -fx-background-color: transparent; -fx-padding: 0; }
+.page-cell { -fx-background-color: transparent; -fx-background-radius: 16; -fx-border-color: transparent; -fx-border-radius: 16; -fx-border-width: 2; -fx-cursor: hand; }
+.page-cell:hover { -fx-background-color: -seeky-raised; }
+.page-cell.chosen { -fx-background-color: -seeky-raised; -fx-border-color: -seeky-accent; }
+.page-cell.drop-before { -fx-border-color: transparent transparent transparent -seeky-accent; -fx-border-width: 2 2 2 5; -fx-border-radius: 0; }
+.page-cell.drop-after { -fx-border-color: transparent -seeky-accent transparent transparent; -fx-border-width: 2 5 2 2; -fx-border-radius: 0; }
+.page-sheet { -fx-background-color: -seeky-well; -fx-background-radius: 12; }
+.page-blank { -fx-background-color: white; -fx-border-color: #c8c4bb; -fx-border-style: segments(5, 5); }
+.page-number { -fx-background-color: -seeky-well; -fx-background-radius: 9; -fx-text-fill: -seeky-ink; -fx-font-weight: bold; -fx-font-size: 12px; -fx-padding: 2 8 2 8; }
+.page-cell.chosen .page-number { -fx-background-color: -seeky-accent; -fx-text-fill: -seeky-on-accent; }

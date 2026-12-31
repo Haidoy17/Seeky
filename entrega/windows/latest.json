@@ -1,10 +1,10 @@
 {
-  "versionCode": 5015000,
-  "versionName": "5.105.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.105.0-app.zip",
-  "sha256": "54b88133ce80784fc98ea82011291fd97604e7dd98ba6bb505c9375ed89247c4",
-  "bytes": 9739445,
+  "versionCode": 5017000,
+  "versionName": "5.107.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.107.0-app.zip",
+  "sha256": "273b3fb38a1250b161eb32abee8b3e9772433d380010e3e2186a9df4e8b61ea0",
+  "bytes": 9828541,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Ao rolar, o conteúdo desfaz-se como fumo nas pontas em toda a aplicação, sem cortes a direito. Vidro líquido nos botões, cartões, campos e janelas que ainda eram lisos. «Abrir no Bloco de notas» sem cortes, índice dos PDF sem avisos e o Flash diz apenas «Seeky»."
+  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
 }

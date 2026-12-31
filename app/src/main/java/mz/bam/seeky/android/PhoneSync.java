@@ -21,10 +21,10 @@ import org.json.JSONObject;
 /**
  * Seeky no computador (telemóvel): liga-se ao Seeky para Windows na mesma rede Wi-Fi, sincroniza notas,
  * onde ficou a leitura dos livros da biblioteca, capítulos lidos, versículos para decorar, recordes do
- * jogo, músicas favoritas e audições, e troca ficheiros. Sincroniza também sozinho ao abrir o Seeky.
+ * jogo, marcações dos livros e versículos, músicas favoritas e audições, e troca ficheiros. Sincroniza também sozinho ao abrir o Seeky.
  * Notas bloqueadas nunca saem do telemóvel.
  */
-final class PhoneSync implements SyncClient.Local {
+final class PhoneSync implements OnlineBox.Local {
     static final String PREFS = "seeky_sync";
     final Context c;
     PhoneSync(Context c) { this.c = c.getApplicationContext(); }
@@ -38,7 +38,7 @@ final class PhoneSync implements SyncClient.Local {
         SyncClient.Computer pc = new SyncClient.Computer(); pc.id = p.getString("pc_id", ""); pc.name = p.getString("pc_name", "Computador"); pc.host = p.getString("pc_host", ""); pc.port = p.getInt("pc_port", SyncWire.TCP_PORT); pc.token = SyncWire.unb64(token); String key = p.getString("pc_key", ""); if (key.isEmpty()) return null; /* paired before 5.55: pair again with the new, safer method */ pc.key = SyncWire.unb64(key); return pc;
     }
     static void remember(Context c, SyncClient.Computer pc) { prefs(c).edit().putString("pc_id", pc.id).putString("pc_name", pc.name).putString("pc_host", pc.host).putInt("pc_port", pc.port).putString("token", SyncWire.b64(pc.token)).putString("pc_key", pc.key == null ? "" : SyncWire.b64(pc.key)).apply(); }
-    static void forget(Context c) { prefs(c).edit().remove("pc_id").remove("pc_name").remove("pc_host").remove("pc_port").remove("token").remove("pc_key").remove("last").apply(); }
+    static void forget(Context c) { closeOnline(c); prefs(c).edit().remove("pc_id").remove("pc_name").remove("pc_host").remove("pc_port").remove("token").remove("pc_key").remove("last").apply(); }
 
     // ================================================================ notas: identidades e apagadas
     static final class Ids extends SQLiteOpenHelper {
@@ -48,7 +48,7 @@ final class PhoneSync implements SyncClient.Local {
             d.execSQL("CREATE TABLE deleted(kind TEXT NOT NULL,uuid TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(kind,uuid))");
         }
         @Override public void onUpgrade(SQLiteDatabase d, int o, int n) {}
-        @Override public void onOpen(SQLiteDatabase d) { super.onOpen(d); if (!d.isReadOnly()) d.execSQL("CREATE TABLE IF NOT EXISTS stamps(key TEXT PRIMARY KEY,fp TEXT NOT NULL,at INTEGER NOT NULL)"); }
+        @Override public void onOpen(SQLiteDatabase d) { super.onOpen(d); if (!d.isReadOnly()) d.execSQL("CREATE TABLE IF NOT EXISTS stamps(key TEXT PRIMARY KEY,fp TEXT NOT NULL,at INTEGER NOT NULL)"); if (!d.isReadOnly()) d.execSQL(PhoneMarks.TABLE); }
         /** When a course or subject last changed (phone tables keep only "created"): the time its contents were first seen as they are now. */
         long stamp(String key, String fp, long base) {
             try (Cursor r = getReadableDatabase().rawQuery("SELECT fp,at FROM stamps WHERE key=?", new String[]{key})) { if (r.moveToFirst()) { if (r.getString(0).equals(fp)) return Math.max(base, r.getLong(1)); } else { set(key, fp, base); return base; } }
@@ -131,8 +131,11 @@ final class PhoneSync implements SyncClient.Local {
             try (Cursor r = d.rawQuery("SELECT t.artist,t.title,p.at FROM plays p JOIN tracks t ON t.uri=p.uri WHERE t.kind='audio' AND p.at>?", new String[]{"" + Math.max(0, since - 86400000L)})) { while (r.moveToNext()) { SyncState.Play x = new SyncState.Play(); x.song = SyncState.song(r.getString(0), r.getString(1)); x.at = r.getLong(2); st.plays.add(x); } }
             try (Cursor r = d.rawQuery("SELECT artist,title FROM tracks WHERE kind='audio' AND favorite=1", null)) { while (r.moveToNext()) st.favorites.add(SyncState.song(r.getString(0), r.getString(1))); }
         } catch (Exception ignored) {}
+        long now = System.currentTimeMillis(); // 5.106
+        synchronized (MARKS) { try (Ids ids = new Ids(c)) { st.marks.addAll(MarkSync.export(MarkSync.scan(new PhoneMarks(c, ids.getWritableDatabase()), now), now)); } catch (Exception e) { AppDiagnostics.record(c, "seeky-ligado-marcas", e); } }
         return st;
     }
+    static final Object MARKS = new Object();
 
     @Override public SyncState.Changes apply(SyncState pc) throws Exception {
         SyncState mine = state(Long.MAX_VALUE); SyncState.Changes ch = SyncState.merge(mine, pc);
@@ -180,16 +183,19 @@ final class PhoneSync implements SyncClient.Local {
             try (Cursor r = d.rawQuery("SELECT uri,artist,title FROM tracks WHERE kind='audio'", null)) { while (r.moveToNext()) uris.putIfAbsent(SyncState.song(r.getString(1), r.getString(2)), r.getString(0)); }
             d.beginTransaction();
             try {
-                for (SyncState.Play p : ch.plays) { String uri = uris.get(p.song); if (uri == null) continue; ContentValues v = new ContentValues(); v.put("uri", uri); v.put("at", p.at); d.insert("plays", null, v); d.execSQL("UPDATE tracks SET plays=plays+1,last_played=MAX(last_played,?) WHERE uri=?", new Object[]{p.at, uri}); }
+                for (SyncState.Play p : ch.plays) { String uri = uris.get(p.song); if (uri == null || heard(d, uri, p.at)) continue; ContentValues v = new ContentValues(); v.put("uri", uri); v.put("at", p.at); d.insert("plays", null, v); d.execSQL("UPDATE tracks SET plays=plays+1,last_played=MAX(last_played,?) WHERE uri=?", new Object[]{p.at, uri}); }
                 for (String f : ch.favorites) { String uri = uris.get(f); if (uri != null) d.execSQL("UPDATE tracks SET favorite=1 WHERE uri=?", new Object[]{uri}); }
                 d.setTransactionSuccessful();
             } finally { d.endTransaction(); }
         }
         if (ch.study() > 0 || !ch.goneTombs.isEmpty()) applyStudy(ch);
+        if (!ch.marks.isEmpty()) synchronized (MARKS) { try (Ids ids = new Ids(c)) { PhoneMarks side = new PhoneMarks(c, ids.getWritableDatabase()); side.here(); MarkSync.apply(side, ch.marks); } }
         if (ch.notes() > 0 || !ch.cards.isEmpty() || !ch.readings.isEmpty() || ch.study() > 0) StudyEvents.changed();
         return ch;
     }
 
+    /** 5.106: a play already here is not counted again (every sync brings the last day's). */
+    static boolean heard(SQLiteDatabase d, String uri, long at) { try (Cursor r = d.rawQuery("SELECT 1 FROM plays WHERE uri=? AND at=? LIMIT 1", new String[]{uri, "" + at})) { return r.moveToFirst(); } }
     static String courseFp(String title, String description) { return title + "\u0001" + description; }
     static String subjectFp(SyncState.Subject x) { return x.title + "\u0001" + (x.color & 0xffffff) + "\u0001" + SyncState.norm(x.course) + "\u0001" + SyncState.kind(x.kind); }
     /** Estudos from the computer: courses and subjects by name, cards/questions/tasks (newest wins), deletions. */
@@ -308,9 +314,51 @@ final class PhoneSync implements SyncClient.Local {
     }
     /** At start: if this phone has a computer and the last sync is older than 10 minutes, sync quietly. */
     static void auto(Context c) {
-        if (computer(c) == null || System.currentTimeMillis() - prefs(c).getLong("last", 0) < 600000L || running) return;
+        long now = System.currentTimeMillis(); boolean wifi = now - prefs(c).getLong("last", 0) >= 600000L, net = online(c) && now - prefs(c).getLong("online_tried", 0) >= 120000L;
+        if (computer(c) == null || !(wifi || net) || running) return; Context app = c.getApplicationContext();
         running = true;
-        new Thread(() -> { try { now(c); } catch (Exception ignored) {} finally { running = false; } }, "seeky-ligado").start();
+        new Thread(() -> { try {
+            OnlineBox.refresh(memory(app)); closePending(app); boolean done = false; if (wifi) try { now(app); done = true; } catch (Exception away) {}
+            if (!done && net) onlineNow(app); // 5.106: not on the same network
+        } catch (Exception ignored) {} finally { running = false; } }, "seeky-ligado").start();
+    }
+    // ================================================================ 5.106 · pela Internet
+    static boolean online(Context c) { return prefs(c).getBoolean("online", false); }
+    static OnlineBox.Memory memory(Context c) {
+        SharedPreferences p = prefs(c.getApplicationContext());
+        return new OnlineBox.Memory() { public String get(String k, String f) { return p.getString("net_" + k, f); } public void put(String k, String v) { p.edit().putString("net_" + k, v).apply(); } };
+    }
+    static OnlineBox box(Context c) throws Exception {
+        SyncClient.Computer pc = computer(c); if (pc == null) throw new IOException("Ligue primeiro o telemóvel ao computador."); String[] server = OnlineBox.server(memory(c));
+        if (server == null) throw new IOException("A sincronização pela Internet não está disponível agora."); return new OnlineBox(server, pc.token, "phone");
+    }
+    static void resetOnline(Context c) { OnlineBox.Memory m = memory(c); for (String k : new String[]{"known", "sent", "pictures", "wanted", "wanted_at", "theirs", "last"}) m.put(k, ""); }
+    static void openOnline(Context c) throws Exception { prefs(c).edit().remove("online_close").apply(); box(c).open(); resetOnline(c); prefs(c).edit().putBoolean("online", true).apply(); }
+    /** Off: nothing more is sent, and what was on the server is deleted (tried again at the next start if there is no Internet now). */
+    static void closeOnline(Context c) {
+        if (!online(c)) return; prefs(c).edit().putBoolean("online", false).apply();
+        prefs(c).edit().putString("online_close", prefs(c).getString("token", "")).apply(); Context app = c.getApplicationContext(); new Thread(() -> closePending(app), "seeky-internet").start();
+    }
+    static void closePending(Context c) {
+        String token = prefs(c).getString("online_close", ""); if (token.isEmpty()) return;
+        try { String[] server = OnlineBox.server(memory(c)); if (server != null) new OnlineBox(server, SyncWire.unb64(token), "phone").close(); if (token.equals(prefs(c).getString("online_close", ""))) prefs(c).edit().remove("online_close").apply(); } catch (Exception offline) { AppDiagnostics.record(c, "seeky-internet-desligar", offline); }
+    }
+    static OnlineBox.Result onlineNow(Context c) throws Exception {
+        prefs(c).edit().putLong("online_tried", System.currentTimeMillis()).apply();
+        try { return box(c).sync(new PhoneSync(c), memory(c)); }
+        catch (OnlineBox.Closed off) { prefs(c).edit().putBoolean("online", false).apply(); throw off; }
+    }
+    /** The Seeky left the screen: what changed goes to the server while Android still lets it. */
+    static void leaving(Context c) {
+        if (!online(c) || running || computer(c) == null || System.currentTimeMillis() - prefs(c).getLong("online_tried", 0) < 20000L) return; running = true; Context app = c.getApplicationContext();
+        new Thread(() -> { try { onlineNow(app); } catch (Exception ignored) {} finally { running = false; } }, "seeky-internet").start();
+    }
+    @Override public byte[] picture(String name) { File f = NotepadStore.media(c, name); try { return f != null && f.isFile() && f.length() < (16 << 20) ? Files.readAllBytes(f.toPath()) : null; } catch (IOException e) { return null; } }
+    @Override public void picture(String name, byte[] data) throws Exception { File f = NotepadStore.media(c, name); if (f != null && !f.isFile()) Files.write(f.toPath(), data); }
+    static void toggleOnline(Activity a) {
+        if (online(a)) { new UiDialog.Builder(a).setTitle("Desligar a sincronização pela Internet?").setMessage("O que está no servidor é apagado. Os dados ficam no telemóvel e no computador, que continuam a sincronizar na mesma rede Wi-Fi.").setPositiveButton("Desligar", (d, w) -> { closeOnline(a); PlusUi.toast(a, "Sincronização pela Internet desligada."); }).setNegativeButton("Cancelar", null).show(); return; }
+        new UiDialog.Builder(a).setTitle("Sincronizar pela Internet").setMessage("Notas, marcações, estudos e leitura passam entre o telemóvel e o computador mesmo em redes diferentes e sem estarem ligados ao mesmo tempo.\n\nSem conta nem palavra-passe. Tudo é cifrado neste telemóvel antes de sair, e o servidor não consegue ler o conteúdo: vê só o tamanho, a hora e o endereço de Internet.\n\nAs notas bloqueadas ficam no telemóvel. Os livros, a música e os ficheiros continuam só pela rede Wi-Fi.\n\nLigue a mesma opção no Seeky para Windows, em Telemóvel.")
+            .setPositiveButton("Ligar", (d, w) -> PlusUi.run(a, () -> { String error = null; try { openOnline(a); onlineNow(a); } catch (Exception e) { error = e.getMessage(); } final String why = error; PlusUi.post(a, () -> PlusUi.toast(a, why == null ? "Ligado. Ligue também no computador, em Telemóvel." : tr(a, why))); })).setNegativeButton("Agora não", null).show();
     }
     static volatile boolean running;
     /** 5.72: while the Seeky is open, every minute: files waiting on the computer come at once (with the bar), without a full sync. */
@@ -331,10 +379,14 @@ final class PhoneSync implements SyncClient.Local {
     static String tr(Context c, String s) { return AppLanguage.text(c, s); }
     static void show(Activity a) {
         SyncClient.Computer pc = computer(a); long last = prefs(a).getLong("last", 0);
-        UiPanel p = new UiPanel(a, "Seeky no computador", pc == null ? tr(a, "Notas, leitura, estudo e música iguais no telemóvel e no Seeky para Windows") : tr(a, "Ligado a") + " " + pc.name + (last == 0 ? "" : " · " + tr(a, "sincronizado") + " " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(last))), "phone");
+        UiPanel p = new UiPanel(a, "Seeky no computador", pc == null ? tr(a, "Notas, marcações, leitura, estudo e música iguais no telemóvel e no Seeky para Windows") : tr(a, "Ligado a") + " " + pc.name + (last == 0 ? "" : " · " + tr(a, "sincronizado") + " " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(last))), "phone");
         if (pc == null) p.action("phone", "Ligar ao computador", tr(a, "No computador: Seeky → Telemóvel mostra o código"), false, () -> connect(a));
         else {
-            p.action("refresh", "Sincronizar agora", tr(a, "Notas, leitura, estudo, música e ficheiros à espera"), false, () -> syncNow(a));
+            p.action("refresh", "Sincronizar agora", tr(a, "Notas, marcações, leitura, estudo, música e ficheiros à espera"), false, () -> syncNow(a));
+            if (online(a) || OnlineBox.server(memory(a)) != null) { // 5.106
+                long at = OnlineBox.number(memory(a).get("last", "")), theirs = OnlineBox.number(memory(a).get("theirs", ""));
+                p.action("globe", "Sincronizar pela Internet", !online(a) ? tr(a, "Desligado · para quando não estão na mesma rede") : tr(a, "Ligado") + (at == 0 ? "" : " · " + tr(a, "última vez") + " " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(at))) + (theirs == 0 ? " · " + tr(a, "à espera do computador") : ""), false, () -> toggleOnline(a));
+            }
             p.action("share", "Enviar ficheiros para o computador", tr(a, "Chegam a Transferências\\Seeky no computador"), false, () -> { try { a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), FILES); } catch (Exception e) { PlusUi.error(a, e); } });
             p.action("phone", "Ligar a outro computador", null, false, () -> connect(a));
             p.danger("Desligar deste computador", () -> new UiDialog.Builder(a).setTitle("Desligar do computador?").setMessage("Os dados ficam nos dois; deixam só de sincronizar.").setPositiveButton("Desligar", (d, w) -> { forget(a); PlusUi.toast(a, "Desligado."); }).setNegativeButton("Cancelar", null).show());
@@ -345,7 +397,12 @@ final class PhoneSync implements SyncClient.Local {
         PlusUi.toast(a, "A sincronizar com o computador…");
         PlusUi.run(a, () -> {
             try { Summary s = now(a); PlusUi.post(a, () -> PlusUi.toast(a, tr(a, "Sincronizado") + ": " + s.notesHere + " " + tr(a, s.notesHere == 1 ? "nota recebida" : "notas recebidas") + ", " + s.notesThere + " " + tr(a, s.notesThere == 1 ? "enviada" : "enviadas") + (s.files > 0 ? ", " + s.files + " " + tr(a, s.files == 1 ? "ficheiro em Transferências/Seeky" : "ficheiros em Transferências/Seeky") : "") + (s.booksReceived > 0 ? ", " + s.booksReceived + " " + tr(a, s.booksReceived == 1 ? "livro recebido" : "livros recebidos") : "") + (s.booksSent > 0 ? ", " + s.booksSent + " " + tr(a, s.booksSent == 1 ? "livro enviado ao computador" : "livros enviados ao computador") : "") + ".")); }
-            catch (Exception e) { String m = e.getMessage(); PlusUi.post(a, () -> PlusUi.toast(a, m == null ? tr(a, "Não foi possível sincronizar.") : m)); }
+            catch (Exception e) {
+                String m = e.getMessage();
+                if (online(a)) try { OnlineBox.Result r = onlineNow(a); PlusUi.post(a, () -> PlusUi.toast(a, tr(a, "Sincronizado pela Internet") + (r.theirs == 0 ? ". " + tr(a, "O computador ainda não ligou a opção.") : ": " + r.changes.notes() + " " + tr(a, r.changes.notes() == 1 ? "nota recebida" : "notas recebidas") + ", " + r.changes.marks.size() + " " + tr(a, r.changes.marks.size() == 1 ? "marcação" : "marcações") + "."))); return; }
+                catch (Exception net) { m = net.getMessage(); }
+                final String why = m; PlusUi.post(a, () -> PlusUi.toast(a, why == null ? tr(a, "Não foi possível sincronizar.") : tr(a, why)));
+            }
         });
     }
     /** Finds the computers with Seeky open, then asks for the code shown there. */
