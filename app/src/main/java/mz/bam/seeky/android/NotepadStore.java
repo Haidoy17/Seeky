@@ -202,6 +202,8 @@ final class NotepadStore extends SQLiteOpenHelper {
         } catch (Exception e) { AppDiagnostics.record(c, "notepad-reminder", e); }
     }
     static void scheduleAll(Context c) { long now = System.currentTimeMillis(); for (Note n : all(c)) if (n.reminder > now) schedule(c, n); }
+    /** Before the notes are replaced by a copy: their alarms use the old numbers. */
+    static void cancelAll(Context c) { try { for (Note n : all(c)) if (n.reminder > 0) Notify.cancel(c, Notify.alarm(c, SeekyAlarms.NOTE, request(n.id), n.id)); } catch (RuntimeException e) { AppDiagnostics.record(c, "notepad-cancel", e); } }
     static void fire(Context c, long id) {
         Note n = load(c, id);
         if (n == null) return;

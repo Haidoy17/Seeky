@@ -41,6 +41,12 @@ final class NoteVault {
         mirror(c, ids);
         return ids;
     }
+    /** After a copy replaced every note the old numbers mean nothing: the mirror starts again from the restored state. */
+    static synchronized void restored(Context c) {
+        Set<Long> ids = new HashSet<>();
+        try (NotepadStore pad = new NotepadStore(c); Cursor r = pad.getReadableDatabase().rawQuery("SELECT note FROM meta WHERE locked<>0", null)) { while (r.moveToNext()) ids.add(r.getLong(0)); } catch (RuntimeException e) { AppDiagnostics.record(c, "note-locks", e); return; }
+        mirror(c, ids);
+    }
     static boolean locked(Context c, long id) { Set<Long> ids = locked(c); return ids == null || ids.contains(id); }
     /** Part of a WHERE that leaves the locked notes out, so a search cannot guess what they say. */
     static String exclude(Context c, String column) {

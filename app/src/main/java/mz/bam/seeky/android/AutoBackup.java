@@ -73,15 +73,17 @@ final class AutoBackup {
         if (tree == null) throw new IllegalStateException("Escolha a pasta das cópias automáticas.");
         ContentResolver resolver = c.getContentResolver();
         Uri parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-        String name = PREFIX + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + ".zip";
-        Uri target = DocumentsContract.createDocument(resolver, parent, "application/zip", name);
+        char[] password = BackupPassword.loadAutomatic(c);
+        String name = PREFIX + new SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.ROOT).format(new Date()) + (password == null ? ".zip" : ".seeky");
+        Uri target = DocumentsContract.createDocument(resolver, parent, password == null ? "application/zip" : "application/octet-stream", name);
         if (target == null) throw new IllegalStateException("Sem acesso à pasta das cópias. Escolha-a novamente.");
         boolean ok = false;
         long size;
         try (OutputStream out = resolver.openOutputStream(target, "wt")) {
             if (out == null) throw new IllegalStateException("Sem acesso à pasta das cópias.");
             CountingStream counting = new CountingStream(out);
-            WorkspaceBackup.write(c, counting, false, cancelled, value -> {}, new BackupExtras.Options(true, false));
+            if (password == null) WorkspaceBackup.write(c, counting, false, cancelled, value -> {}, new BackupExtras.Options(true, false));
+            else try (OutputStream shut = BackupCrypt.output(new java.io.FilterOutputStream(counting) { @Override public void write(byte[] b, int at, int n) throws java.io.IOException { counting.write(b, at, n); } @Override public void close() throws java.io.IOException { flush(); } }, password)) { WorkspaceBackup.write(c, shut, false, cancelled, value -> {}, new BackupExtras.Options(true, false, true)); }
             counting.flush();
             size = counting.count;
             ok = true;
@@ -89,7 +91,8 @@ final class AutoBackup {
             if (!ok) try { DocumentsContract.deleteDocument(resolver, target); } catch (Exception ignored) {}
         }
         prune(resolver, tree, name);
-        String summary = name + " · " + Formatter.formatShortFileSize(c, size);
+        String summary = name + " · " + Formatter.formatShortFileSize(c, size) + (password == null ? "" : " · " + AppLanguage.text(c, "cifrada"));
+        if (password == null) { java.util.Set<Long> shut = NoteVault.locked(c); if (shut != null && !shut.isEmpty()) summary += "\n" + AppLanguage.text(c, "As notas bloqueadas ficaram de fora. Escolha uma palavra-passe para as incluir."); } else java.util.Arrays.fill(password, '\0');
         prefs(c).edit().putLong("last_time", System.currentTimeMillis()).putString("last_result", summary).remove("last_error").apply();
         return summary;
     }
@@ -100,7 +103,7 @@ final class AutoBackup {
         try (Cursor cursor = resolver.query(children, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             while (cursor != null && cursor.moveToNext()) {
                 String id = cursor.getString(0), name = cursor.getString(1);
-                if (name != null && name.startsWith(PREFIX) && name.endsWith(".zip")) autos.add(new String[]{name, id});
+                if (name != null && name.startsWith(PREFIX) && (name.endsWith(".zip") || name.endsWith(".seeky"))) autos.add(new String[]{name, id});
             }
         } catch (RuntimeException e) { return; }
         autos.sort((a, b) -> b[0].compareTo(a[0])); // o nome tem a data: mais recente primeiro
@@ -148,6 +151,8 @@ final class AutoBackup {
                 schedule(a);
                 show(a);
             });
+            boolean word = BackupPassword.automatic(a);
+            panel.action("lock", "Palavra-passe das cópias", word ? "Ligada · inclui as notas bloqueadas" : "Desligada · as notas bloqueadas ficam de fora", false, () -> password(a, word));
             panel.action("restore", "Fazer cópia agora", "Resultado nas notificações", false, () -> {
                 runNow(a);
                 Toast.makeText(a, AppLanguage.text(a, "Cópia iniciada em segundo plano."), Toast.LENGTH_SHORT).show();
@@ -155,6 +160,12 @@ final class AutoBackup {
         }
         panel.show();
     }
+
+    static void password(Activity a, boolean on) {
+        if (on) new UiDialog.Builder(a).setTitle("Palavra-passe das cópias").setMessage("As cópias já feitas continuam a precisar da palavra-passe com que foram guardadas.").setPositiveButton("Mudar", (d, w) -> ask(a)).setNeutralButton("Desligar", (d, w) -> save(a, null)).setNegativeButton("Cancelar", null).show(); else ask(a);
+    }
+    private static void ask(Activity a) { WorkspaceBackupUi.askPassword(a, "Palavra-passe das cópias", "As cópias automáticas passam a ficar cifradas. Guarde a palavra-passe num lugar seguro: sem ela as cópias não se abrem, nem noutro telemóvel.", true, word -> save(a, word)); }
+    private static void save(Activity a, char[] word) { PlusUi.run(a, () -> { BackupPassword.saveAutomatic(a, word); if (word != null) java.util.Arrays.fill(word, '\0'); PlusUi.post(a, () -> show(a)); }); }
 
     static String label(Uri tree) {
         String id = DocumentsContract.getTreeDocumentId(tree);

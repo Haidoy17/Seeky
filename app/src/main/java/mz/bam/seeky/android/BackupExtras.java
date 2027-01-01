@@ -3,10 +3,11 @@ import android.content.*;import android.database.Cursor;import android.net.Uri;i
 
 /** Optional portable conversations and WAVs. Credentials are never sourced from these options. */
 final class BackupExtras {
-    static final Set<String> FOLDERS=new HashSet<>(Arrays.asList("study-materials","voice-notes","backgrounds","book-settings","book-covers","seeky-ai-conversations","narrations"));
-    static final class Options{final boolean conversations,audio;Options(boolean conversations,boolean audio){this.conversations=conversations;this.audio=audio;}}
-    static boolean mutable(String path){String parent=new File(path).getParentFile().getName();return parent.equals("book-settings")||parent.equals("seeky-ai-conversations");}
-    static void collect(Context c,Map<String,File> files,Options options,boolean local)throws Exception{
+    static final Set<String> FOLDERS=new HashSet<>(Arrays.asList("study-materials","voice-notes","backgrounds","book-settings","book-covers","seeky-ai-conversations","narrations",BackupInventory.MEDIA));
+    static final class Options{final boolean conversations,audio,sealed;Options(boolean conversations,boolean audio){this(conversations,audio,false);}/** {@code sealed}: the copy goes out encrypted with a password, so the locked notes may go in it. */Options(boolean conversations,boolean audio,boolean sealed){this.conversations=conversations;this.audio=audio;this.sealed=sealed;}}
+    static boolean mutable(String path){String parent=new File(path).getParentFile().getName();return parent.equals("book-settings")||parent.equals("seeky-ai-conversations")||parent.equals(BackupInventory.MEDIA);}
+    static void collect(Context c,Map<String,File> files,Options options,boolean local,Set<String> skip)throws Exception{
+        File[] media=NotepadStore.media(c).listFiles();if(media!=null){Arrays.sort(media);for(File f:media)if(f.isFile()&&!skip.contains(f.getName())&&NotepadStore.media(c,f.getName())!=null)files.put(f.getPath(),f);}
         for(File f:BookSettings.activeFiles(c)){files.put(f.getPath(),f);JSONObject data=BookSettings.get(c,new JSONObject(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8)).getString("hash"));String cover=data.optString("cover","");if(!cover.isEmpty()){File image=privateFile(c,new File(cover),"book-covers");files.put(cover,image);}}
         for(File settings:BookSettings.activeFiles(c)){JSONObject data=new JSONObject(new String(Files.readAllBytes(settings.toPath()),StandardCharsets.UTF_8));JSONObject profile=data.optJSONObject("profile");if(profile!=null&&!profile.optString("background_path").isEmpty()){String path=profile.getString("background_path");File audio=privateFile(c,new File(path),"backgrounds");files.put(path,audio);}}
         if(options.conversations||local){SeekyAiStore conversations=new SeekyAiStore(c);for(File f:conversations.activeFiles())files.put(f.getPath(),f);}
