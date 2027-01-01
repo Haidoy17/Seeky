@@ -59,6 +59,12 @@ jobs:
           $out = & "$env:LOCALAPPDATA\Programs\Seeky\runtime\bin\java.exe" '-Dfile.encoding=UTF-8' '--add-modules' 'javafx.controls,javafx.web,javafx.media,javafx.swing' '-cp' "$apps\$($manifest.versionName)\*" 'mz.bam.seeky.android.DeskLauncher' '--self-test'
           $out | Write-Host
           if ($LASTEXITCODE -ne 0) { throw "Autoteste da versão actualizada falhou" }
+          # 5.108: o aviso assinado e o pacote, conferidos pelo mesmo código que os instala.
+          if ([version]$manifest.versionName -ge [version]'5.108.0') {
+            $update = (Get-Item entrega/windows/update.json).FullName
+            & "$env:LOCALAPPDATA\Programs\Seeky\runtime\bin\java.exe" '-Dfile.encoding=UTF-8' '--add-modules' 'javafx.controls,javafx.web,javafx.media,javafx.swing' '-cp' "$apps\$($manifest.versionName)\*" 'mz.bam.seeky.android.DeskLauncher' "--check-update=$update;$($zip.FullName)" | Write-Host
+            if ($LASTEXITCODE -ne 0) { throw "O aviso de actualização não está bem assinado" }
+          }
           if (-not ($out -match "^PASS vers\S+ $([regex]::Escape($manifest.versionName))$")) { throw "A versão actualizada não é $($manifest.versionName)" }
           Write-Host "Actualizado para $($manifest.versionName)"
           Start-Sleep -Seconds 2

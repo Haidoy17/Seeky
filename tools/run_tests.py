@@ -20,6 +20,7 @@ subprocess.run([sys.executable,str(root/'tests/reader_store_test.py')],check=Tru
 
 subprocess.run([sys.executable,str(root/'tests/pdf_host_check.py')]+(['--ecj',str(a.ecj.resolve())] if a.ecj else []),check=True)
 subprocess.run([sys.executable,str(root/'tests/study_store_test.py')],check=True)
+subprocess.run([sys.executable,str(root/'tests/sign_update_test.py')],check=True)
 subprocess.run([sys.executable,str(root/'tests/cloud_state_test.py')],check=True)
 desk=(root/'desktop/src/mz/bam/seeky/android/PageWriter.java').read_text(encoding='utf-8');phone=(src/'PageWriter.java').read_text(encoding='utf-8').replace('com.tom_roush.pdfbox','org.apache.pdfbox')
 if desk!=phone:sys.exit('PageWriter: as copias do telemovel e do computador sao diferentes')

@@ -92,6 +92,16 @@ jobs:
           SEEKY_SIGN_PASSWORD: ${{ secrets.SEEKY_SIGN_PASSWORD }}
           SEEKY_SIGN_ALIAS: ${{ secrets.SEEKY_SIGN_ALIAS }}
         run: python3 tools/sign_apk.py "$RUNNER_TEMP/pacote/seeky.apk" "$RUNNER_TEMP/seeky-assinado.apk"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Assinar o aviso do Windows
+        env:
+          SEEKY_KEYSTORE_BASE64: ${{ secrets.SEEKY_KEYSTORE_BASE64 }}
+          SEEKY_SIGN_PASSWORD: ${{ secrets.SEEKY_SIGN_PASSWORD }}
+          SEEKY_SIGN_ALIAS: ${{ secrets.SEEKY_SIGN_ALIAS }}
+        run: python3 tools/sign_update.py "$RUNNER_TEMP/pacote/windows"
       - name: Guardar a entrega no ramo
         run: |
           python3 tools/publish_update.py "$RUNNER_TEMP/seeky-assinado.apk" "$(cat entrega/notas.txt)"
@@ -104,5 +114,6 @@ jobs:
           for f in "entrega/$(basename "$(jq -r .apk entrega/latest.json)")" "entrega/windows/$(basename "$(jq -r .app entrega/windows/latest.json)")"; do
             git ls-files --error-unmatch "$f" >/dev/null || { echo "::error::Falta $f na entrega"; exit 1; }
           done
+          git ls-files --error-unmatch entrega/windows/update.json >/dev/null || { echo "::error::Falta o aviso assinado do Windows"; exit 1; }
           git commit -m "${GITHUB_REF_NAME#claude/publicar-v}: APK assinado e pacote do Windows"
           git push origin "HEAD:$GITHUB_REF"

@@ -13,6 +13,12 @@ import java.util.*;
 final class DeskSelfTest {
     private DeskSelfTest() {}
     static int checks; static boolean ok = true;
+    /** "--check-update=<update.json>;<pacote.zip>": the published notice and package, checked with the code that installs them. */
+    static boolean update(String files) {
+        try { String[] f = files.split(";"); UpdateManifest m = UpdateManifest.verify(Files.readAllBytes(java.nio.file.Paths.get(f[0])), UpdateManifest.KEYS); File zip = new File(f[1]), to = Files.createTempDirectory("seeky-update").toFile();
+            if (zip.length() != m.bytes || !DeskUpdates.sha(zip).equals(m.sha256)) throw new IOException("O pacote não corresponde ao aviso."); DeskUpdates.unpack(zip, to, null, () -> false); boolean good = new File(to, "seeky-desktop.jar").isFile(); DeskUpdates.deleteTree(to); System.out.println((good ? "PASS" : "FAIL") + " actualização assinada " + m.name); return good;
+        } catch (Exception e) { System.out.println("FAIL actualização assinada: " + e.getMessage()); return false; }
+    }
     static void check(boolean v, String name) { checks++; System.out.println((v ? "PASS " : "FAIL ") + name); ok &= v; }
     /** A small MyBible Bible (with "stories" titles) and its ".commentaries" module, written for the tests and the screenshots. */
     static File myBible(File dir) throws Exception {
@@ -432,9 +438,11 @@ final class DeskSelfTest {
                   check(bad.get() == 0 && listed && shelfBook.equals(link.bookFile(key)), "Seeky ligado: dados usados por vários ao mesmo tempo e livros da estante para o telemóvel"); }
                 { // 5.73: the update download shows how far it goes, to the end, and Cancelar stops it
                   byte[] pkg = new byte[1_000_000]; new Random(9).nextBytes(pkg); List<String> steps = new ArrayList<>();
-                  byte[] got = DeskUpdates.read(new ByteArrayInputStream(pkg), pkg.length, 200 << 20, (w, done, total) -> steps.add(done + "/" + total), () -> false);
-                  boolean stopped = false; int[] calls = {0}; try { DeskUpdates.read(new ByteArrayInputStream(pkg), pkg.length, 200 << 20, null, () -> ++calls[0] > 3); } catch (IOException e) { stopped = e.getMessage().contains("Cancelado"); }
-                  check(Arrays.equals(got, pkg) && steps.get(0).equals("0/1000000") && steps.get(steps.size() - 1).equals("1000000/1000000") && steps.size() > 10 && stopped, "actualização: tamanho e progresso até ao fim, com Cancelar"); }
+                  ByteArrayOutputStream got = new ByteArrayOutputStream(); DeskUpdates.read(new ByteArrayInputStream(pkg), got, pkg.length, (w, done, total) -> steps.add(done + "/" + total), () -> false);
+                  boolean stopped = false; int[] calls = {0}; try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length, null, () -> ++calls[0] > 3); } catch (IOException e) { stopped = e.getMessage().contains("Cancelado"); }
+                  boolean cut = false, more = false; try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length + 1, null, () -> false); } catch (IOException e) { cut = true; } try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length - 1, null, () -> false); } catch (IOException e) { more = true; }
+                  check(Arrays.equals(got.toByteArray(), pkg) && steps.get(0).equals("0/1000000") && steps.get(steps.size() - 1).equals("1000000/1000000") && steps.size() > 10 && stopped && cut && more, "actualização: tamanho e progresso até ao fim, com Cancelar"); }
+                DeskUpdatesTest.run();
                 { DeskSync link = new DeskSync(null, s); link.transfer("t1", "video.mp4", true, 50, 100, "Telemóvel"); boolean listed = link.transfers.get("t1") != null && link.transfers.get("t1").done == 50;
                   link.stop.add("t1"); boolean stops = link.cancelled("t1"); link.transferEnded("t1", false, "Parado no computador."); 
                   check(listed && stops && link.transfers.get("t1").state == 2 && !link.cancelled("t1"), "Seeky ligado: transferências à vista, com Parar"); }
