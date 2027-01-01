@@ -20,6 +20,7 @@ import android.text.method.LinkMovementMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.io.*;
@@ -60,6 +61,7 @@ public final class NotepadActivity extends Activity {
     final Runnable autosave = this::saveNow, refreshPassages = this::scanPassages, restyle = this::styleNow;
 
     static void open(Context c) { start(c, new Intent(c, NotepadActivity.class)); }
+    static void open(Context c, long note) { start(c, new Intent(c, NotepadActivity.class).putExtra("note", note)); }
     // ---- 5.82 · a nota em uso: Consultar passagem (também no botão Flash) pode guardar a passagem nela ----
     static java.lang.ref.WeakReference<NotepadActivity> live = new java.lang.ref.WeakReference<>(null);
     static final class InUse { final long id; final String title; InUse(long id, String title) { this.id = id; this.title = title == null ? "" : title; } }
@@ -118,8 +120,18 @@ public final class NotepadActivity extends Activity {
     }
     NotepadStore.Note blank() { NotepadStore.Note n = new NotepadStore.Note(); n.material = bookMaterial; if (bookMaterial <= 0) { n.source = bookUri; n.sourceTitle = bookTitle; } else n.bookTitle = bookTitle; return n; }
     @Override protected void onPause() { super.onPause(); if (screen.equals("edit")) saveNow(); NotepadMedia.stop(); }
+    /** 5.108: a locked note asks again after a while away (not when a picture, a file or the voice was being chosen), and stays out of the recent apps. */
+    static final long AWAY = 30000; long left; boolean asked;
+    @Override protected void onStop() { super.onStop(); left = android.os.SystemClock.elapsedRealtime(); }
+    @Override public void startActivityForResult(Intent i, int request, Bundle options) { asked = true; super.startActivityForResult(i, request, options); }
+    boolean relock() {
+        boolean waiting = asked; asked = false;
+        if (waiting || !screen.equals("edit") || note == null || !note.locked || note.id <= 0 || left == 0 || android.os.SystemClock.elapsedRealtime() - left < AWAY) return false;
+        long id = note.id; saveNow(); list(); edit(id); return true;
+    }
+    void secure() { boolean on = screen.equals("edit") && note != null && note.locked; if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE); }
     /** 5.65: coming back to a note shows it to read again; a double touch writes. */
-    @Override protected void onRestart() { super.onRestart(); if (screen.equals("edit") && body != null && body.length() > 0) stopTyping(); }
+    @Override protected void onRestart() { super.onRestart(); if (relock()) return; if (screen.equals("edit") && body != null && body.length() > 0) stopTyping(); }
     @Override protected void onDestroy() { if (isFinishing() && "edit".equals(screen) && live.get() == this) clearInUse(this); PlusUi.MAIN.removeCallbacks(autosave); PlusUi.MAIN.removeCallbacks(restyle); if (voice != null) voice.shutdown(); worker.shutdown(); super.onDestroy(); }
     @Override public void onBackPressed() { if (screen.equals("edit") && formatSheet != null && formatSheet.getVisibility() == View.VISIBLE) { showFormat(false); return; } if (screen.equals("edit") || screen.equals("trash")) { if (screen.equals("edit")) saveNow(); list(); } else super.onBackPressed(); }
     void toast(String t) { PlusUi.toast(this, t); }
@@ -134,7 +146,7 @@ public final class NotepadActivity extends Activity {
     // ================================================================ list
     void list() {
         if ("edit".equals(screen)) clearInUse(this);
-        screen = "list";
+        screen = "list"; secure();
         FrameLayout root = new FrameLayout(this); root.setBackground(GlassBackdrop.of(this));
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
         LinearLayout content = s.column(); content.setPadding(dp(16), dp(10), dp(16), dp(120));
@@ -612,7 +624,7 @@ public final class NotepadActivity extends Activity {
 
     // ================================================================ trash
     void trash() {
-        screen = "trash";
+        screen = "trash"; secure();
         LinearLayout content = s.page();
         content.addView(s.header("Lixo", "As notas ficam aqui até as restaurar ou esvaziar o lixo", this::list));
         LinearLayout box = s.column(); content.addView(box);
@@ -669,7 +681,7 @@ public final class NotepadActivity extends Activity {
     }
     void editor(NotepadStore.Note n) {
         screen = "edit"; note = n; dirty = false; readMode = false; undo.clear(); redo.clear(); lastSnapshot = n.body;
-        live = new java.lang.ref.WeakReference<>(this); markInUse(this, n.id, n.shownTitle());
+        live = new java.lang.ref.WeakReference<>(this); markInUse(this, n.id, n.locked ? tr(NoteVault.TITLE) : n.shownTitle()); secure();
         int[] pp = paper(n.paper); ink = pp[2]; muted = pp[3];
         editorRoot = s.column();
         GradientDrawable bg = new LiquidShape(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{pp[0], pp[1]}); editorRoot.setBackground(pp[0] == s.p.bg ? GlassBackdrop.of(this) : bg);
@@ -930,7 +942,7 @@ public final class NotepadActivity extends Activity {
         if (note.id == 0 && t.trim().isEmpty() && b.trim().isEmpty()) return;
         note.title = t; note.body = b;
         final NotepadStore.Note n = note; dirty = false;
-        worker.execute(() -> { NotepadStore.save(this, n); if ("edit".equals(screen) && note == n) markInUse(this, n.id, NotepadText.title(n.title, n.body)); PlusUi.post(this, this::updateInfo); });
+        worker.execute(() -> { NotepadStore.save(this, n); if ("edit".equals(screen) && note == n) markInUse(this, n.id, n.locked ? tr(NoteVault.TITLE) : NotepadText.title(n.title, n.body)); PlusUi.post(this, this::updateInfo); });
     }
     void remember() { String now = body.getText().toString(); if (now.equals(lastSnapshot)) return; undo.push(lastSnapshot); if (undo.size() > 150) undo.removeLast(); redo.clear(); lastSnapshot = now; }
     void setBody(String text, int start, int end) {
@@ -1104,7 +1116,7 @@ public final class NotepadActivity extends Activity {
     }
     void toggleLock() {
         if (!note.locked && !AppLock.deviceSecure(this)) { toast("Defina primeiro um bloqueio de ecrã no telefone (PIN, padrão ou impressão digital)."); return; }
-        Auth.confirm(this, note.locked ? "Desbloquear a nota" : "Bloquear a nota", () -> { note.locked = !note.locked; dirty = true; saveNow(); updateContext(); toast(note.locked ? "Nota bloqueada: abre só com a sua confirmação." : "Nota desbloqueada."); });
+        Auth.confirm(this, note.locked ? "Desbloquear a nota" : "Bloquear a nota", () -> { note.locked = !note.locked; dirty = true; saveNow(); secure(); updateContext(); toast(note.locked ? "Nota bloqueada: abre só com a sua confirmação." : "Nota desbloqueada."); });
     }
     void chooseBackground() {
         UiPanel p = new UiPanel(this, "Fundo da nota", null, "palette");

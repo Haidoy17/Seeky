@@ -16,7 +16,8 @@ import org.json.JSONObject;
 final class NotepadStore extends SQLiteOpenHelper {
     static final int[] COLORS = {0, 0xfff6d365, 0xff9be3b1, 0xff8fd3f4, 0xfff7a8b8, 0xffc7b3f5, 0xffffb38a};
     static final String[] COLOR_NAMES = {"Sem cor", "Amarelo", "Verde", "Azul", "Rosa", "Lilás", "Laranja"};
-    NotepadStore(Context c) { super(c.getApplicationContext(), "seeky-notepad.db", null, 3); }
+    final Context app;
+    NotepadStore(Context c) { super(c.getApplicationContext(), "seeky-notepad.db", null, 3, new NoteVault.Keep(c.getApplicationContext())); app = c.getApplicationContext(); }
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL("CREATE TABLE meta(note INTEGER PRIMARY KEY,color INTEGER NOT NULL DEFAULT 0,pinned INTEGER NOT NULL DEFAULT 0,folder TEXT NOT NULL DEFAULT '',opened INTEGER NOT NULL DEFAULT 0,paper TEXT NOT NULL DEFAULT '',locked INTEGER NOT NULL DEFAULT 0,reminder INTEGER NOT NULL DEFAULT 0,source TEXT NOT NULL DEFAULT '',source_title TEXT NOT NULL DEFAULT '',spacing INTEGER NOT NULL DEFAULT 0)");
         d.execSQL("CREATE TABLE trash(id INTEGER PRIMARY KEY,data TEXT NOT NULL,meta TEXT NOT NULL DEFAULT '{}',deleted INTEGER NOT NULL)");
@@ -39,13 +40,15 @@ final class NotepadStore extends SQLiteOpenHelper {
 
     Meta meta(long note) {
         Meta m = new Meta();
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLUMNS + " FROM meta WHERE note=?", new String[]{"" + note})) { if (c.moveToFirst()) m = read(c, 0); }
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT " + COLUMNS + " FROM meta WHERE note=?", new String[]{"" + note})) { if (c.moveToFirst()) m = read(c, 0); else m.locked = NoteVault.mirror(app).contains(note); }
         return m;
     }
     void meta(long note, Meta m) {
         ContentValues v = new ContentValues(); v.put("note", note); v.put("color", m.color); v.put("pinned", m.pinned ? 1 : 0); v.put("folder", m.folder == null ? "" : m.folder.trim()); v.put("opened", m.opened);
         v.put("paper", m.paper == null ? "" : m.paper); v.put("locked", m.locked ? 1 : 0); v.put("reminder", m.reminder); v.put("source", m.source == null ? "" : m.source); v.put("source_title", m.sourceTitle == null ? "" : m.sourceTitle); v.put("spacing", m.spacing);
+        if (m.locked) NoteVault.mark(app, note, true);
         getWritableDatabase().insertWithOnConflict("meta", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        if (!m.locked) NoteVault.mark(app, note, false);
     }
     Map<Long, Meta> metas() {
         Map<Long, Meta> out = new HashMap<>();
@@ -63,15 +66,16 @@ final class NotepadStore extends SQLiteOpenHelper {
         if (m != null) { n.color = m.color; n.pinned = m.pinned; n.folder = m.folder; n.opened = m.opened; n.paper = m.paper; n.locked = m.locked; n.reminder = m.reminder; n.source = m.source; n.sourceTitle = m.sourceTitle; n.spacing = m.spacing; }
         return n;
     }
-    /** Every note (newest first), with its looks, linked book and study module names. */
+    /** Every note (newest first), with its looks, linked book and study module names; the text of a locked one stays out. */
     static List<Note> all(Context c) {
         List<Note> out = new ArrayList<>();
         Map<Long, Meta> metas;
         try (NotepadStore pad = new NotepadStore(c)) { metas = pad.metas(); }
+        Set<Long> locked = NoteVault.locked(c);
         try (StudyStore db = new StudyStore(c)) {
             Map<Long, String> books = new HashMap<>(), subjects = new HashMap<>();
-            for (StudyStore.Row r : db.rows("notes", null, null, "updated DESC", 5000)) {
-                Note n = note(r, metas.get(r.id()));
+            for (StudyStore.Row r : db.raw("notes", null, null, "updated DESC", 5000)) {
+                Note n = note(r, metas.get(r.id())); n.locked = locked == null || locked.contains(n.id); if (n.locked) n.body = "";
                 if (n.material > 0) { if (!books.containsKey(n.material)) { StudyStore.Row b = db.get("materials", n.material); books.put(n.material, b == null ? "" : b.s("title")); } n.bookTitle = books.get(n.material); }
                 if (n.subject > 0) { if (!subjects.containsKey(n.subject)) { StudyStore.Row s = db.get("subjects", n.subject); subjects.put(n.subject, s == null ? "" : s.s("title")); } n.subjectTitle = subjects.get(n.subject); }
                 out.add(n);
@@ -79,9 +83,10 @@ final class NotepadStore extends SQLiteOpenHelper {
         }
         return out;
     }
+    /** A whole note, locked or not: whoever shows it asks for the person's confirmation first (see {@link NoteVault}). */
     static Note load(Context c, long id) {
         try (StudyStore db = new StudyStore(c); NotepadStore pad = new NotepadStore(c)) {
-            StudyStore.Row r = db.get("notes", id);
+            StudyStore.Row r = db.note(id);
             if (r == null) return null;
             Note n = note(r, pad.meta(id));
             if (n.material > 0) { StudyStore.Row b = db.get("materials", n.material); n.bookTitle = b == null ? "" : b.s("title"); }
@@ -95,21 +100,30 @@ final class NotepadStore extends SQLiteOpenHelper {
         if (n.created == 0) n.created = now;
         n.updated = now;
         String title = n.title == null ? "" : n.title.trim();
+        if (n.locked && n.id > 0) { NoteVault.mark(c, n.id, true); NoteVault.forget(c, n.id); }
+        boolean fresh = n.id == 0; SQLiteDatabase sql = null;
         try (StudyStore db = new StudyStore(c)) {
+          if (fresh) { sql = db.getWritableDatabase(); sql.beginTransaction(); } // the text and its lock come in together
+          try {
             if (n.subject > 0 && db.get("subjects", n.subject) == null) n.subject = 0;
             if (n.material > 0 && db.get("materials", n.material) == null) n.material = 0;
-            n.id = db.save("notes", n.id, StudyStore.values("subject", n.subject, "material", n.material, "segment", n.segment, "title", title.isEmpty() ? NotepadText.title("", n.body) : title, "body", n.body == null ? "" : n.body, "tags", n.tags == null ? "" : n.tags, "created", n.created, "updated", n.updated));
-        }
-        try (NotepadStore pad = new NotepadStore(c)) { Meta m = new Meta(); m.color = n.color; m.pinned = n.pinned; m.folder = n.folder; m.opened = now; m.paper = n.paper; m.locked = n.locked; m.reminder = n.reminder; m.source = n.source; m.sourceTitle = n.sourceTitle; m.spacing = n.spacing; pad.meta(n.id, m); }
+            n.id = db.write("notes", n.id, StudyStore.values("subject", n.subject, "material", n.material, "segment", n.segment, "title", title.isEmpty() ? NotepadText.title("", n.body) : title, "body", n.body == null ? "" : n.body, "tags", n.tags == null ? "" : n.tags, "created", n.created, "updated", n.updated));
+            looks(c, n, now);
+            if (sql != null) sql.setTransactionSuccessful();
+          } finally { if (sql != null) sql.endTransaction(); }
+        } catch (RuntimeException e) { if (fresh) n.id = 0; throw e; }
         schedule(c, n);
         StudyEvents.changed();
         return n.id;
+    }
+    private static void looks(Context c, Note n, long now) {
+        try (NotepadStore pad = new NotepadStore(c)) { Meta m = new Meta(); m.color = n.color; m.pinned = n.pinned; m.folder = n.folder; m.opened = now; m.paper = n.paper; m.locked = n.locked; m.reminder = n.reminder; m.source = n.source; m.sourceTitle = n.sourceTitle; m.spacing = n.spacing; pad.meta(n.id, m); }
     }
     /** Moves a note to the recycle bin (removed from Estudos too). */
     static void trash(Context c, long id) throws Exception {
         PhoneSync.noteDeleted(c, id);
         try (StudyStore db = new StudyStore(c); NotepadStore pad = new NotepadStore(c)) {
-            StudyStore.Row r = db.get("notes", id);
+            StudyStore.Row r = db.note(id);
             if (r == null) return;
             JSONObject data = new JSONObject();
             for (String k : new String[]{"subject", "material", "segment", "created", "updated"}) data.put(k, r.n(k));
@@ -121,14 +135,15 @@ final class NotepadStore extends SQLiteOpenHelper {
             pad.getWritableDatabase().insert("trash", null, v);
             pad.getWritableDatabase().delete("meta", "note=?", new String[]{"" + id});
             db.getWritableDatabase().delete("notes", "id=?", new String[]{"" + id});
+            NoteVault.mark(c, id, false);
         }
         StudyEvents.changed();
     }
-    static final class Trashed { long id, deleted; String title = "", body = ""; }
+    static final class Trashed { long id, deleted; boolean locked; String title = "", body = ""; }
     static List<Trashed> trashed(Context c) {
         List<Trashed> out = new ArrayList<>();
-        try (NotepadStore pad = new NotepadStore(c); Cursor cur = pad.getReadableDatabase().rawQuery("SELECT id,data,deleted FROM trash ORDER BY deleted DESC LIMIT 500", null)) {
-            while (cur.moveToNext()) { Trashed t = new Trashed(); t.id = cur.getLong(0); t.deleted = cur.getLong(2); try { JSONObject d = new JSONObject(cur.getString(1)); t.title = NotepadText.title(d.optString("title"), d.optString("body")); t.body = d.optString("body"); } catch (Exception ignored) {} out.add(t); }
+        try (NotepadStore pad = new NotepadStore(c); Cursor cur = pad.getReadableDatabase().rawQuery("SELECT id,data,deleted,meta FROM trash ORDER BY deleted DESC LIMIT 500", null)) {
+            while (cur.moveToNext()) { Trashed t = new Trashed(); t.id = cur.getLong(0); t.deleted = cur.getLong(2); try { JSONObject d = new JSONObject(cur.getString(1)); t.title = NotepadText.title(d.optString("title"), d.optString("body")); t.locked = new JSONObject(cur.getString(3)).optBoolean("locked"); if (!t.locked) t.body = d.optString("body"); } catch (Exception ignored) {} out.add(t); }
         }
         return out;
     }
@@ -140,12 +155,16 @@ final class NotepadStore extends SQLiteOpenHelper {
             try (Cursor cur = pad.getReadableDatabase().rawQuery("SELECT data,meta FROM trash WHERE id=?", new String[]{"" + trashId})) { if (!cur.moveToFirst()) return 0; data = cur.getString(0); meta = cur.getString(1); }
             JSONObject d = new JSONObject(data), m = new JSONObject(meta);
             try (StudyStore db = new StudyStore(c)) {
+              SQLiteDatabase sql = db.getWritableDatabase(); sql.beginTransaction();
+              try {
                 long subject = d.optLong("subject"), material = d.optLong("material");
                 if (subject > 0 && db.get("subjects", subject) == null) subject = 0;
                 if (material > 0 && db.get("materials", material) == null) material = 0;
-                id = db.save("notes", 0, StudyStore.values("subject", subject, "material", material, "segment", d.optLong("segment"), "title", d.optString("title"), "body", d.optString("body"), "cues", d.optString("cues"), "summary", d.optString("summary"), "tags", d.optString("tags"), "created", d.optLong("created"), "updated", System.currentTimeMillis()));
+                id = db.write("notes", 0, StudyStore.values("subject", subject, "material", material, "segment", d.optLong("segment"), "title", d.optString("title"), "body", d.optString("body"), "cues", d.optString("cues"), "summary", d.optString("summary"), "tags", d.optString("tags"), "created", d.optLong("created"), "updated", System.currentTimeMillis()));
+                Meta back = new Meta(); back.color = m.optInt("color"); back.pinned = m.optBoolean("pinned"); back.folder = m.optString("folder"); back.paper = m.optString("paper"); back.locked = m.optBoolean("locked"); back.source = m.optString("source"); back.sourceTitle = m.optString("source_title"); back.spacing = m.optInt("spacing"); pad.meta(id, back);
+                sql.setTransactionSuccessful();
+              } finally { sql.endTransaction(); }
             }
-            Meta back = new Meta(); back.color = m.optInt("color"); back.pinned = m.optBoolean("pinned"); back.folder = m.optString("folder"); back.paper = m.optString("paper"); back.locked = m.optBoolean("locked"); back.source = m.optString("source"); back.sourceTitle = m.optString("source_title"); back.spacing = m.optInt("spacing"); pad.meta(id, back);
             pad.getWritableDatabase().delete("trash", "id=?", new String[]{"" + trashId});
         }
         StudyEvents.changed();
@@ -159,7 +178,7 @@ final class NotepadStore extends SQLiteOpenHelper {
     /** Removes pictures and recordings that no note (nor the bin) uses any more. */
     static void cleanMedia(Context c) {
         Set<String> used = new HashSet<>();
-        try (StudyStore db = new StudyStore(c)) { for (StudyStore.Row r : db.rows("notes", "body LIKE ?", new String[]{"%note-%"}, null, 10000)) used.addAll(NotepadDoc.media(r.s("body"))); }
+        try (StudyStore db = new StudyStore(c)) { for (StudyStore.Row r : db.raw("notes", "body LIKE ?", new String[]{"%note-%"}, null, 10000)) used.addAll(NotepadDoc.media(r.s("body"))); }
         try (NotepadStore pad = new NotepadStore(c); Cursor cur = pad.getReadableDatabase().rawQuery("SELECT data FROM trash", null)) { while (cur.moveToNext()) try { used.addAll(NotepadDoc.media(new JSONObject(cur.getString(0)).optString("body"))); } catch (Exception ignored) {} }
         java.io.File[] files = media(c).listFiles();
         if (files != null) for (java.io.File f : files) if (!used.contains(f.getName()) && System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete();

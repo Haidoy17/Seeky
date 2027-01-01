@@ -24,4 +24,10 @@ subprocess.run([sys.executable,str(root/'tests/cloud_state_test.py')],check=True
 desk=(root/'desktop/src/mz/bam/seeky/android/PageWriter.java').read_text(encoding='utf-8');phone=(src/'PageWriter.java').read_text(encoding='utf-8').replace('com.tom_roush.pdfbox','org.apache.pdfbox')
 if desk!=phone:sys.exit('PageWriter: as copias do telemovel e do computador sao diferentes')
 print('PAGE WRITER TWINS PASS',flush=True)
+# DADOS-01: o texto das notas so se le pelo NotepadStore; todas as outras classes passam pelo NoteVault.
+import re
+direct=re.compile(r'raw\("notes"|write\("notes"|\b(?:query|rawQuery)\("notes"|FROM notes\b(?! WHERE "\+)')
+leaks=[f.name for f in sorted(src.glob('*.java')) if f.name not in ('NotepadStore.java','NoteVault.java','StudyStore.java') and direct.search(f.read_text(encoding='utf-8'))]
+if leaks:sys.exit('Notas lidas sem passar pelo NoteVault: '+', '.join(leaks))
+print('NOTE VAULT PASS',flush=True)
 print('ALL CHECKS COMPLETED',flush=True)
