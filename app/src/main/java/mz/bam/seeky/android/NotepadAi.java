@@ -19,6 +19,7 @@ final class NotepadAi {
     static Vaults vaults = SeekyAiVault::new;
 
     static void menu(NotepadActivity a) {
+        if (a.note != null && a.note.locked) { PlusUi.toast(a, "As notas bloqueadas não são enviadas à IA."); return; }
         if (!SeekyAiSettings.allowed(a, SeekyAiCore.GEMINI)) {
             new UiDialog.Builder(a).setTitle("Seeky IA")
                 .setMessage("Para usar a IA nas notas, ligue primeiro o Seeky ao Google Gemini em Estudar com Seeky. A sua chave fica guardada e cifrada neste telefone.")
@@ -37,7 +38,7 @@ final class NotepadAi {
     }
 
     static void run(NotepadActivity a, NotepadAiText.Action act, String extra) {
-        if (a.body == null) return;
+        if (a.body == null || a.note != null && a.note.locked) return;
         final String body = a.body.getText().toString();
         final int s = Math.max(0, Math.min(a.body.getSelectionStart(), a.body.getSelectionEnd())), e = Math.max(0, Math.max(a.body.getSelectionStart(), a.body.getSelectionEnd()));
         final boolean part = e > s;

@@ -9,6 +9,12 @@ public final class DeskLauncher {
         if (java.util.Arrays.asList(args).contains("--note-test")) { boolean good = DeskSelfTest.notes(); javafx.application.Platform.exit(); System.exit(good ? 0 : 1); return; }
         if (java.util.Arrays.asList(args).contains("--nav-test")) { boolean good = DeskNavTest.run(); javafx.application.Platform.exit(); System.exit(good ? 0 : 1); return; }
         if (java.util.Arrays.asList(args).contains("--self-test")) { System.exit(DeskSelfTest.run() ? 0 : 1); return; }
+        for (String a : args) if (a.startsWith("--check-update=")) { System.exit(DeskSelfTest.update(a.substring(15)) ? 0 : 1); return; }
+        // 5.108: uma versão que não abre dá o lugar à anterior.
+        if (!java.util.Arrays.toString(args).contains("--screenshots") && !java.util.Arrays.toString(args).contains("--corner-test") && DeskUpdates.guard(DeskUpdates.running())) {
+            java.io.File exe = DeskUpdates.launcher(); if (exe != null) try { new ProcessBuilder(exe.getAbsolutePath()).directory(exe.getParentFile()).start(); } catch (java.io.IOException ignored) {}
+            System.exit(0); return;
+        }
         // Só um Seeky de cada vez: um segundo arranque mostra o que já está aberto (ou o seu Flash).
         // 5.57: "Reiniciar agora" depois de actualizar: espera que o Seeky antigo feche antes de abrir.
         boolean after = java.util.Arrays.toString(args).contains("--after=");

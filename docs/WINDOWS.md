@@ -104,8 +104,8 @@ verdadeira, instala o instalador sem perguntas, aplica o pacote de actualizaçã
 ## Componentes de terceiros do Seeky para Windows
 
 - Azul Zulu 21 (OpenJDK) com OpenJFX 21 — GPLv2 com Classpath Exception (em `runtime\` no instalador).
-- Apache PDFBox e FontBox 2.0.32, Apache Commons Logging 1.2 — Apache 2.0.
-- SQLite JDBC 3.46.1.3 (Xerial) — Apache 2.0; SQLite — domínio público.
+- Apache PDFBox e FontBox 2.0.37, Apache Commons Logging 1.2 — Apache 2.0.
+- SQLite JDBC 3.53.4.0 (Xerial) — Apache 2.0; SQLite — domínio público.
 - SLF4J API 1.7.36 — MIT. JSON-java 20240303 — domínio público.
 - Apache Commons Compress/IO/Codec/Lang3 e XZ for Java — os mesmos do Android (`app/libs`).
 - Instalador feito com NSIS (zlib/libpng).

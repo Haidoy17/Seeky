@@ -66,7 +66,7 @@ final class DeskFocus {
     }
     void record(int minutes) {
         if (minutes < 1) return;
-        try { d.store.update("INSERT INTO focus(day,subject,minutes,ended) VALUES(?,?,?,?)", BibleStudyCore.day(System.currentTimeMillis()), subject, minutes, System.currentTimeMillis()); } catch (SQLException ignored) {}
+        try { d.store.update("INSERT INTO focus(day,subject,minutes,ended) VALUES(?,?,?,?)", BibleStudyCore.day(System.currentTimeMillis()), subject, minutes, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     List<String> subjects() {
         LinkedHashSet<String> out = new LinkedHashSet<>(); for (String s : d.store.get("focus_subjects", "Estudo bíblico,Leitura").split(",")) if (!s.trim().isEmpty()) out.add(s.trim());

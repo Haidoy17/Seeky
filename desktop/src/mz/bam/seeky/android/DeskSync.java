@@ -99,11 +99,14 @@ final class DeskSync implements SyncServer.Host {
     }
     @Override public String id() { String id = s.get("sync_id", ""); if (id.isEmpty()) { id = SyncState.uuid(); s.put("sync_id", id); } return id; }
     @Override public String name() { String n = System.getenv("COMPUTERNAME"); if (n == null || n.isEmpty()) try { n = InetAddress.getLocalHost().getHostName(); } catch (Exception e) { n = "Computador"; } return n; }
-    /** A new 6-digit code, valid for 10 minutes (shown big on the "Telemóvel" page). */
-    synchronized String newCode() { code = String.format(Locale.ROOT, "%06d", SyncWire.RANDOM.nextInt(1000000)); codeUntil = System.currentTimeMillis() + 1800000; /* 5.71: 30 min */ if (server != null) synchronized (server) { server.failures = 0; } return code; }
+    /** A new 6-digit code, valid for 5 minutes (shown big on the "Telemóvel" page, which changes it by itself). */
+    static final int CODE_MINUTES = 5;
+    synchronized String newCode() { String c = anotherCode(); if (server != null) synchronized (server) { server.failures = 0; } return c; }
+    /** After a wrong try; five of them stop the pairing until the person asks for a new code. */
+    private synchronized String anotherCode() { code = String.format(Locale.ROOT, "%06d", SyncWire.RANDOM.nextInt(1000000)); codeUntil = System.currentTimeMillis() + CODE_MINUTES * 60000L; return code; }
     @Override public synchronized String code() { return code != null && System.currentTimeMillis() < codeUntil ? code : null; }
     @Override public synchronized void codeUsed() { code = null; ui(() -> { if (d.current.equals("phone")) d.open("phone"); }); }
-    @Override public void codeFailed() { ui(() -> d.status("Um telemóvel tentou um código errado.")); }
+    @Override public void codeFailed() { anotherCode(); ui(() -> { d.status("Um telemóvel tentou um código errado. O código mudou."); if (d.current.equals("phone")) d.open("phone"); }); }
 
     JSONArray devices() { try { return new JSONArray(s.get("sync_devices", "[]")); } catch (Exception e) { return new JSONArray(); } }
     @Override public synchronized byte[] token(String device) {
@@ -134,13 +137,13 @@ final class DeskSync implements SyncServer.Host {
             st.execute("CREATE TABLE IF NOT EXISTS sync_ids(kind TEXT NOT NULL,local INTEGER NOT NULL,uuid TEXT NOT NULL,PRIMARY KEY(kind,local),UNIQUE(kind,uuid))");
             st.execute("CREATE TABLE IF NOT EXISTS sync_deleted(kind TEXT NOT NULL,uuid TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(kind,uuid))");
             st.execute("CREATE TABLE IF NOT EXISTS sync_outbox(id TEXT PRIMARY KEY,path TEXT NOT NULL,name TEXT NOT NULL,size INTEGER NOT NULL,added INTEGER NOT NULL)");
-            for (String c : new String[]{"color INTEGER NOT NULL DEFAULT 0", "spacing INTEGER NOT NULL DEFAULT 0"}) try { st.execute("ALTER TABLE notes ADD COLUMN " + c); } catch (SQLException exists) {}
-        } catch (SQLException ignored) {}
+            for (String c : new String[]{"color", "spacing"}) DeskStore.column(s.db, "notes", c, "INTEGER NOT NULL DEFAULT 0");
+        } catch (SQLException e) { DeskMain.log("dados-ligado", e); }
         DeskStudies.schema(s);
     }
     /** Remembers a deleted note so the phone deletes it too. */
     static void deleted(DeskStore s, long note) {
-        try { List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) { s.update("INSERT OR REPLACE INTO sync_deleted(kind,uuid,at) VALUES('note',?,?)", r.get(0)[0], System.currentTimeMillis()); s.update("DELETE FROM sync_ids WHERE kind='note' AND local=?", note); } } catch (SQLException ignored) {}
+        try { List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) { s.update("INSERT OR REPLACE INTO sync_deleted(kind,uuid,at) VALUES('note',?,?)", r.get(0)[0], System.currentTimeMillis()); s.update("DELETE FROM sync_ids WHERE kind='note' AND local=?", note); } } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     static String uuidOf(DeskStore s, long note) throws SQLException {
         List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) return r.get(0)[0] + "";
@@ -244,7 +247,7 @@ final class DeskSync implements SyncServer.Host {
     @Override public void received(File f, String device) { ui(() -> d.status("Recebido de " + device + ": " + f.getName() + " (Transferências\\Seeky)")); }
     @Override public List<String[]> outbox() { List<String[]> out = new ArrayList<>(); try { for (Object[] r : s.rows("SELECT id,name,size,path FROM sync_outbox ORDER BY added")) if (new File(r[3] + "").isFile()) out.add(new String[]{r[0] + "", r[1] + "", r[2] + ""}); } catch (SQLException ignored) {} return out; }
     @Override public File outboxFile(String id) { try { List<Object[]> r = s.rows("SELECT path FROM sync_outbox WHERE id=?", id); return r.isEmpty() ? null : new File(r.get(0)[0] + ""); } catch (SQLException e) { return null; } }
-    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException ignored) {} ui(() -> { try { if (d.current.equals("phone")) d.open("phone"); } catch (Exception e) { DeskMain.log("seeky-ligado: ecrã", e); } }); }
+    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } ui(() -> { try { if (d.current.equals("phone")) d.open("phone"); } catch (Exception e) { DeskMain.log("seeky-ligado: ecrã", e); } }); }
     // ================================================================ 5.71 · livros em leitura
     /** Every book on this computer's shelf (key = name|size), so the phone sends only what is missing and gets what is being read. */
     @Override public List<String[]> books() {
@@ -314,7 +317,7 @@ final class DeskSync implements SyncServer.Host {
     }
 
     void send(List<File> files) {
-        int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException ignored) {}
+        int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         start(); d.status(n + (n == 1 ? " ficheiro vai" : " ficheiros vão") + " para o telemóvel na próxima sincronização.");
     }
     /**
@@ -338,14 +341,19 @@ final class DeskSync implements SyncServer.Host {
     }
 
     // ================================================================ ecrã
+    private javafx.animation.PauseTransition expiry;
+    private void renew() {
+        if (expiry != null) expiry.stop(); expiry = new javafx.animation.PauseTransition(javafx.util.Duration.millis(Math.max(1000, codeUntil - System.currentTimeMillis() + 500)));
+        expiry.setOnFinished(e -> { if (d.current.equals("phone") && code() == null) d.open("phone"); }); expiry.playFromStart();
+    }
     Node view() {
         start(); if (code() == null) newCode();
-        VBox page = DeskUi.page(DeskUi.title("Telemóvel"));
+        renew(); VBox page = DeskUi.page(DeskUi.title("Telemóvel"));
         if (!lastError.isEmpty()) page.getChildren().add(DeskUi.card(DeskUi.heading("Não foi possível ligar"), DeskUi.text(lastError), DeskUi.button("Tentar outra vez", true, () -> { stop(); d.open("phone"); })));
         Label big = new Label(code().substring(0, 3) + " " + code().substring(3)); big.getStyleClass().add("pair-code");
         page.getChildren().add(DeskUi.card(DeskUi.heading("Ligar um telemóvel"),
             DeskUi.text("1. No telemóvel, abra o Seeky → Ferramentas → Seeky no computador → Ligar ao computador.\n2. Escolha \"" + name() + "\" e escreva este código:"), big,
-            DeskUi.muted("O código vale 30 minutos. O telemóvel e o computador têm de estar na mesma rede Wi-Fi. Se o telemóvel não encontrar o computador, toque em Permitir na firewall (uma vez) ou escreva no telemóvel o endereço abaixo."),
+            DeskUi.muted("O código muda sozinho de 5 em 5 minutos, e também quando alguém escreve um errado. O telemóvel e o computador têm de estar na mesma rede Wi-Fi. Se o telemóvel não encontrar o computador, toque em Permitir na firewall (uma vez) ou escreva no telemóvel o endereço abaixo."),
             DeskUi.row(DeskUi.button("Código novo", false, () -> { newCode(); d.open("phone"); }), DeskUi.button("Permitir na firewall do Windows", false, this::firewall), DeskUi.muted("Endereço deste computador: " + String.join(", ", addresses())))));
         VBox phones = new VBox(8); JSONArray all = devices();
         for (int i = 0; i < all.length(); i++) {

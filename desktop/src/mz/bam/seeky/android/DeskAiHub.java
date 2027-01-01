@@ -238,9 +238,9 @@ final class DeskAiHub {
             for (Object[] o : open) {
                 String key = o[0] + ""; File f = new File(key.replaceFirst("#[0-9]+$", ""));
                 box.getChildren().add(DeskUi.card(DeskUi.heading("Por acabar: " + title(f)), DeskUi.muted(o[2] + " de " + o[1] + " partes resumidas."),
-                    DeskUi.row(DeskUi.button("Continuar", true, () -> summarise(f)), DeskUi.button("Esquecer", false, () -> { try { d.store.update("DELETE FROM ai_parts WHERE book=?", key); } catch (SQLException ignored) {} d.open("ai"); }))));
+                    DeskUi.row(DeskUi.button("Continuar", true, () -> summarise(f)), DeskUi.button("Esquecer", false, () -> { try { d.store.update("DELETE FROM ai_parts WHERE book=?", key); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("ai"); }))));
             }
-        } catch (SQLException ignored) {}
+        } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         if (!summaryText.isEmpty()) {
             ScrollPane t = new ScrollPane(DeskRich.node(d, DeskRich.tidy(summaryText))); t.setFitToWidth(true); t.setPrefViewportHeight(440); t.getStyleClass().add("page-scroll");
             box.getChildren().add(DeskUi.card(DeskUi.heading("Resumo geral · " + summaryTitle), DeskUi.muted("Guardado no Bloco de notas, na pasta Resumos."), t,

@@ -18,10 +18,10 @@ M = 'https://repo1.maven.org/maven2'
 FX = '21.0.5'
 # (nome, url, sha256, onde) — onde: app (vai com o programa), compile (só para compilar), fx-linux (testes aqui)
 DEPS = [
-    ('pdfbox-2.0.32.jar', f'{M}/org/apache/pdfbox/pdfbox/2.0.32/pdfbox-2.0.32.jar', 'ac2c82df0dd5fccc91ca691f3a1845fb0b06c57f183d2f4701570c1d842c37d7', 'app'),
-    ('fontbox-2.0.32.jar', f'{M}/org/apache/pdfbox/fontbox/2.0.32/fontbox-2.0.32.jar', '057983e9d4cabb9d649d286a5ae507a1d8e13b66744fd9432b3a0b3d04180fc3', 'app'),
+    ('pdfbox-2.0.37.jar', f'{M}/org/apache/pdfbox/pdfbox/2.0.37/pdfbox-2.0.37.jar', 'fcb04e6dac53f8681108bb66d5ac2ca72987b6c6795b14a8071636fc49a5d703', 'app'),
+    ('fontbox-2.0.37.jar', f'{M}/org/apache/pdfbox/fontbox/2.0.37/fontbox-2.0.37.jar', '992e14d5e903f69517903a1a817040ed7bf1288e768870e0a27bf9090bb34ec3', 'app'),
     ('commons-logging-1.2.jar', f'{M}/commons-logging/commons-logging/1.2/commons-logging-1.2.jar', 'daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636', 'app'),
-    ('sqlite-jdbc-3.46.1.3.jar', f'{M}/org/xerial/sqlite-jdbc/3.46.1.3/sqlite-jdbc-3.46.1.3.jar', '4a4832720a65eaf7f4d6fd7ede52087b994dc5633c076f9e994dc0c8b4b0b4fa', 'app'),
+    ('sqlite-jdbc-3.53.4.0.jar', f'{M}/org/xerial/sqlite-jdbc/3.53.4.0/sqlite-jdbc-3.53.4.0.jar', 'bcb1f51e36f940867e83342f9efbf5968ac44a6bef4d397bb4af7b17b45cd2fb', 'app'),
     ('slf4j-api-1.7.36.jar', f'{M}/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar', 'd3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0', 'app'),
     ('json-20240303.jar', f'{M}/org/json/json/20240303/json-20240303.jar', '3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed', 'app'),
 ] + [(f'javafx-{m}-{FX}-linux.jar', f'{M}/org/openjfx/javafx-{m}/{FX}/javafx-{m}-{FX}-linux.jar', s, 'fx-linux') for m, s in [
@@ -31,9 +31,9 @@ DEPS = [
 # Java 21 + JavaFX para Windows x64 (Azul Zulu, GPLv2 com Classpath Exception), incluído no instalador.
 RUNTIME = ('zulu21.54.109-ca-fx-jre21.0.13.0.3-win_x64.zip', 'https://cdn.azul.com/zulu/bin/zulu21.54.109-ca-fx-jre21.0.13.0.3-win_x64.zip', 'e3176d6fc15ee94bb1afebcaf3b6ef4c03bb4829ef10fc0807683b3526d780ba')
 # Bibliotecas do Android que o núcleo também usa (Java puro, já no repositório).
-SHARED_LIBS = ['jump3r-1.0.5.jar', 'commons-compress-1.26.2.jar', 'commons-io-2.16.1.jar', 'commons-codec-1.17.0.jar', 'commons-lang3-3.17.0.jar', 'xz-1.9.jar']
+SHARED_LIBS = ['jump3r-1.0.5.jar', 'commons-compress-1.26.2.jar', 'commons-io-2.16.1.jar', 'commons-codec-1.17.0.jar', 'commons-lang3-3.18.0.jar', 'xz-1.9.jar']
 # Classes sem imports Android que ainda dependem de ecrãs Android, ou do PDF do Android.
-EXCLUDE = {'PageWriter', 'WebSpeechHighlight', 'WebMarks', 'StudyReading', 'PdfGlyphs', 'PdfIndexText', 'PdfTextSource'}
+EXCLUDE = {'PageWriter', 'BackupCrypt', 'WebSpeechHighlight', 'WebMarks', 'StudyReading', 'PdfGlyphs', 'PdfIndexText', 'PdfTextSource'}
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def fetch(cache, name, url, digest):

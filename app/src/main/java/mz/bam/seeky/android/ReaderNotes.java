@@ -103,7 +103,7 @@ final class ReaderNotes {
                         String text = input.getText().toString().trim();
                         if (text.isEmpty() || n.locked) return false;
                         panel.dialog.dismiss();
-                        a.worker.execute(() -> { NotepadStore.Note fresh = NotepadStore.load(a, n.id); if (fresh == null) return; fresh.body = fresh.body + (fresh.body.endsWith("\n") || fresh.body.isEmpty() ? "" : "\n") + "\n" + text; NotepadStore.save(a, fresh); a.ui(() -> PlusUi.toast(a, AppLanguage.text(a, "Acrescentado a") + " " + n.shownTitle())); });
+                        a.worker.execute(() -> { NotepadStore.Note fresh = NotepadStore.load(a, n.id); if (fresh == null || fresh.locked) return; fresh.body = fresh.body + (fresh.body.endsWith("\n") || fresh.body.isEmpty() ? "" : "\n") + "\n" + text; NotepadStore.save(a, fresh); a.ui(() -> PlusUi.toast(a, AppLanguage.text(a, "Acrescentado a") + " " + n.shownTitle())); });
                         return true;
                     });
                     Motion.touch(card);

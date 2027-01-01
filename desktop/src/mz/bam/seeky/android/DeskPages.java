@@ -36,18 +36,44 @@ final class DeskPages {
     static boolean picture(File f) { return f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(jpe?g|png|bmp|gif)"); }
     static String why(Throwable e) { return e instanceof InvalidPasswordException ? "Este PDF está protegido com palavra-passe." : e.getMessage() == null ? "Não foi possível abrir o ficheiro." : e.getMessage(); }
     static PageWriter.Source read(File f) throws IOException {
-        if (picture(f)) return new PageWriter.Source(f, true, f.getName(), 1);
-        try (PDDocument p = PDDocument.load(f, MemoryUsageSetting.setupMixed(24L << 20))) { return new PageWriter.Source(f, false, f.getName(), p.getNumberOfPages()); } catch (IOException e) { throw new IOException(why(e)); }
+        if (picture(f)) { // the size is read before the picture: a small file can open into gigabytes
+            try (javax.imageio.stream.ImageInputStream in = javax.imageio.ImageIO.createImageInputStream(f)) { Iterator<javax.imageio.ImageReader> all = javax.imageio.ImageIO.getImageReaders(in); if (!all.hasNext()) throw new IOException("Não foi possível ler a imagem " + f.getName() + "."); javax.imageio.ImageReader r = all.next(); try { r.setInput(in, true, true); if ((long) r.getWidth(0) * r.getHeight(0) > 200_000_000L) throw new IOException("A imagem " + f.getName() + " é demasiado grande."); } finally { r.dispose(); } }
+            return new PageWriter.Source(f, true, f.getName(), 1);
+        }
+        int count;
+        try (PDDocument p = PDDocument.load(f, MemoryUsageSetting.setupMixed(24L << 20))) { count = p.getNumberOfPages(); } catch (IOException e) { throw new IOException(why(e)); }
+        if (count == 0) throw new IOException("Este PDF não tem páginas."); if (count > PageDeck.MAX) throw new IOException("Este PDF tem mais de " + PageDeck.MAX + " páginas. Divida-o primeiro."); return new PageWriter.Source(f, false, f.getName(), count);
     }
-    boolean dirty() { return deck != null && deck.changed() && !deck.save().equals(saved); }
+    boolean dirty() { return deck != null && !deck.save().equals(saved); }
 
     /** Opens the PDF here; the same file with work not saved yet comes back as it was. */
     void open(File f, List<File> more) {
         if (file != null && f.equals(file) && dirty() && more.isEmpty()) { d.show(view()); return; }
         if (dirty() && !DeskUi.confirm("Deixar as mudanças de " + file.getName() + "?", "As páginas foram organizadas mas ainda não guardou o PDF novo.")) return;
         d.run("A abrir as páginas…", () -> { List<PageWriter.Source> l = new ArrayList<>(); l.add(read(f)); for (File m : more) l.add(read(m)); return l; }, l -> {
-            thumbs.close(); sources.clear(); sources.addAll(l); file = f; deck = new PageDeck(0, l.get(0).pages); saved = deck.save(); numbers = false; for (int i = 1; i < l.size(); i++) deck.insert(deck.size(), pages(i)); if (l.size() > 1) deck.none(); d.show(view());
+            thumbs.close(); sources.clear(); sources.addAll(l); file = f; deck = new PageDeck(0, l.get(0).pages); saved = deck.save(); numbers = false; for (int i = 1; i < l.size(); i++) deck.insert(deck.size(), pages(i)); if (l.size() > 1) deck.none(); if (more.isEmpty()) resume(); d.show(view());
         });
+    }
+
+    // ---- rascunho (5.108): o que ficou por guardar volta se o Seeky ou o computador se desligarem ----
+    private static final String DRAFT = "paginas_rascunho"; private javafx.animation.PauseTransition soon;
+    /** What was being organised, with the size and date of each file; empty when there is nothing to keep. */
+    String sketch() {
+        if (file == null || !dirty()) return ""; org.json.JSONArray l = new org.json.JSONArray(); for (PageWriter.Source s : sources) l.put(new org.json.JSONObject().put("path", s.file.getPath()).put("bytes", s.file.length()).put("at", s.file.lastModified()).put("picture", s.picture).put("pages", s.pages));
+        return new org.json.JSONObject().put("sources", l).put("deck", deck.save()).put("numbers", numbers).toString();
+    }
+    void draft() { if (soon == null) { soon = new javafx.animation.PauseTransition(javafx.util.Duration.millis(700)); soon.setOnFinished(e -> { String s = sketch(); d.worker.execute(() -> d.store.put(DRAFT, s)); }); } soon.playFromStart(); }
+    void forget() { if (soon != null) soon.stop(); d.store.put(DRAFT, ""); }
+    /** The sources of a draft of this file, or null when one of them changed or went away. */
+    static List<PageWriter.Source> recover(org.json.JSONObject o, File f) {
+        org.json.JSONArray l = o.optJSONArray("sources"); List<PageWriter.Source> out = new ArrayList<>(); if (l == null || l.length() == 0 || l.length() > 1000) return null;
+        for (int i = 0; i < l.length(); i++) { org.json.JSONObject s = l.getJSONObject(i); File x = new File(s.getString("path")); if (i == 0 && !x.equals(f) || !x.isFile() || x.length() != s.getLong("bytes") || x.lastModified() != s.getLong("at")) return null; out.add(new PageWriter.Source(x, s.getBoolean("picture"), x.getName(), s.getInt("pages"))); }
+        PageDeck p = PageDeck.load(o.optString("deck")); if (p == null || p.size() == 0) return null; for (PageDeck.Page q : p.all()) if (q.source >= out.size() || !q.blank() && (q.page < 0 || q.page >= out.get(q.source).pages)) return null; return out;
+    }
+    private void resume() {
+        String t = d.store.get(DRAFT, ""); if (t.isEmpty()) return; org.json.JSONObject o; List<PageWriter.Source> l; try { o = new org.json.JSONObject(t); l = recover(o, file); } catch (RuntimeException e) { return; } if (l == null) return;
+        if (!DeskUi.confirm("Continuar a organização de " + file.getName() + "?", "Ficaram mudanças por guardar da última vez.")) { forget(); return; }
+        sources.clear(); sources.addAll(l); deck = PageDeck.load(o.getString("deck")); numbers = o.optBoolean("numbers");
     }
     List<PageDeck.Page> pages(int source) { List<PageDeck.Page> l = new ArrayList<>(); for (int i = 0; i < sources.get(source).pages; i++) l.add(new PageDeck.Page(source, i, 0)); return l; }
 
@@ -136,6 +162,7 @@ final class DeskPages {
     void menu(Node under, MenuItem... items) { ContextMenu m = new ContextMenu(items); m.show(under, Side.BOTTOM, 0, 4); }
     ContextMenu actions() { return new ContextMenu(item("Rodar para a direita", () -> turn(90)), item("Rodar para a esquerda", () -> turn(-90)), item("Rodar 180°", () -> turn(180)), new SeparatorMenuItem(), item("Substituir por páginas de outro PDF…", () -> choose(true, true)), item("Substituir por imagens…", () -> choose(true, false)), item("Mover para…", this::move), item("Duplicar", () -> { deck.duplicate(); grid.again(); }), item("Extrair para um PDF novo…", this::extract), new SeparatorMenuItem(), item("Apagar", this::delete)); }
     void paint() {
+        draft();
         if (info == null || deck == null) return; int n = deck.count(); info.setText(file.getName() + " · " + deck.size() + (deck.size() == 1 ? " página" : " páginas") + (n == 0 ? "" : " · " + n + (n == 1 ? " escolhida: " : " escolhidas: ") + deck.label()) + (numbers ? " · numeradas ao guardar" : ""));
         undo.setDisable(!deck.canUndo()); redo.setDisable(!deck.canRedo()); for (Button b : needs) b.setDisable(n == 0); save.setDisable(!numbers && deck.save().equals(saved));
     }
@@ -178,22 +205,34 @@ final class DeskPages {
     String base() { return file.getName().replaceFirst("(?i)\\.pdf$", ""); }
     File ask(String name) {
         FileChooser c = new FileChooser(); c.setTitle("Guardar o PDF novo"); c.setInitialDirectory(file.getParentFile()); c.setInitialFileName(name); c.getExtensionFilters().add(new FileChooser.ExtensionFilter("PDF", "*.pdf")); File to = c.showSaveDialog(d.stage); if (to == null) return null; if (!to.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")) to = new File(to.getPath() + ".pdf");
-        for (PageWriter.Source s : sources) if (s.file.getAbsoluteFile().equals(to.getAbsoluteFile())) { DeskUi.info("Escolha outro nome", "«" + to.getName() + "» é um dos originais, que ficam como estão."); return null; } return to;
+        if (original(to, sources)) { DeskUi.info("Escolha outro nome", "«" + to.getName() + "» é um dos originais, que ficam como estão."); return null; } return to;
+    }
+    /** The same file by another name, letter case, shortcut or link is still the original. */
+    static boolean original(File to, List<PageWriter.Source> sources) {
+        for (PageWriter.Source s : sources) { if (s.file.getAbsoluteFile().equals(to.getAbsoluteFile())) return true; if (to.exists()) try { if (Files.isSameFile(s.file.toPath(), to.toPath())) return true; } catch (IOException | RuntimeException e) { return true; } } return false;
     }
     /** Written beside its place first: a failure half-way never leaves a broken PDF. */
-    static void write(List<PageDeck.Page> pages, List<PageWriter.Source> sources, File to, int numbers) throws IOException {
-        File part = File.createTempFile("seeky-", ".part", to.getAbsoluteFile().getParentFile()); try { PageWriter.write(pages, sources, part, numbers, PICTURES, null); Files.move(part.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING); } finally { part.delete(); }
+    static List<String> write(List<PageDeck.Page> pages, List<PageWriter.Source> sources, File to, int numbers) throws IOException {
+        File part = File.createTempFile("seeky-", ".part", to.getAbsoluteFile().getParentFile()); try { List<String> notes = PageWriter.write(pages, sources, part, numbers, PICTURES, null); if (original(to, sources)) throw new IOException("«" + to.getName() + "» é um dos originais, que ficam como estão."); Files.move(part.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING); return notes; } finally { part.delete(); }
     }
     void save() {
         if (save.isDisabled()) return; File to = ask(base() + " (organizado).pdf"); if (to == null) return; List<PageDeck.Page> pages = new ArrayList<>(deck.all()); List<PageWriter.Source> from = new ArrayList<>(sources); int n = numbers ? 1 : 0; String mark = deck.save();
-        d.run("A guardar " + to.getName() + "…", () -> { write(pages, from, to, n); return to; }, f -> { saved = mark; paint(); done(f); });
+        d.run("A guardar " + to.getName() + "…", () -> write(pages, from, to, n), notes -> { saved = mark; draft(); paint(); look(notes); done(to); });
     }
-    void done(File f) { ButtonType open = new ButtonType("Abrir", ButtonBar.ButtonData.OK_DONE), folder = new ButtonType("Mostrar na pasta", ButtonBar.ButtonData.OTHER); Alert a = new Alert(Alert.AlertType.INFORMATION, f.getPath(), open, folder, ButtonType.CLOSE); a.setTitle("Seeky"); a.setHeaderText("PDF guardado"); DeskUi.style(a.getDialogPane()); a.initOwner(d.stage); ButtonType got = a.showAndWait().orElse(ButtonType.CLOSE); if (got == open) { d.open("reader"); d.reader.open(f); } else if (got == folder) DeskFiles.system(f.getParentFile()); }
-    void extract() { if (deck.count() == 0) return; File to = ask(base() + " (p. " + deck.label().replace(", ", " ") + ").pdf"); if (to == null) return; List<PageDeck.Page> pages = deck.selection(); List<PageWriter.Source> from = new ArrayList<>(sources); d.run("A guardar " + to.getName() + "…", () -> { write(pages, from, to, 0); return to; }, this::done); }
+    void done(File f) { ButtonType open = new ButtonType("Abrir", ButtonBar.ButtonData.OK_DONE), folder = new ButtonType("Mostrar na pasta", ButtonBar.ButtonData.OTHER); Alert a = new Alert(Alert.AlertType.INFORMATION, f.getPath() + (deck != null && !sources.isEmpty() && PageDeck.leavesOut(deck.all(), sources.get(0).pages) ? "\n\n" + PageDeck.SECRET : ""), open, folder, ButtonType.CLOSE); a.setTitle("Seeky"); a.setHeaderText("PDF guardado"); DeskUi.style(a.getDialogPane()); a.initOwner(d.stage); ButtonType got = a.showAndWait().orElse(ButtonType.CLOSE); if (got == open) { d.open("reader"); d.reader.open(f); } else if (got == folder) DeskFiles.system(f.getParentFile()); }
+    void extract() { if (deck.count() == 0) return; File to = ask(base() + " (p. " + deck.label().replace(", ", " ") + ").pdf"); if (to == null) return; List<PageDeck.Page> pages = deck.selection(); List<PageWriter.Source> from = new ArrayList<>(sources); d.run("A guardar " + to.getName() + "…", () -> write(pages, from, to, 0), notes -> { look(notes); done(to); }); }
+    static void look(List<String> notes) { if (!notes.isEmpty()) DeskUi.info("Confirme o PDF novo", String.join("\n\n", notes)); }
+    /** All the parts, or none: they are written together and only then take their names. */
+    static List<File> split(List<PageDeck.Page> pages, List<PageWriter.Source> from, File dir, String base, List<int[]> parts) throws IOException {
+        Path stage = Files.createTempDirectory(dir.toPath(), ".seeky-dividir-"); List<File> made = new ArrayList<>(); boolean good = false;
+        try { for (int i = 0; i < parts.size(); i++) { int[] p = parts.get(i); PageWriter.write(pages.subList(p[0], p[1] + 1), from, stage.resolve("" + i).toFile(), 0, PICTURES, null); }
+            for (int i = 0; i < parts.size(); i++) { int[] p = parts.get(i); File to = SyncWire.unique(dir, base + " (p. " + (p[0] + 1) + "-" + (p[1] + 1) + ").pdf"); Files.move(stage.resolve("" + i), to.toPath()); made.add(to); } good = true; return made;
+        } finally { if (!good) for (File f : made) f.delete(); DeskUpdates.deleteTree(stage.toFile()); }
+    }
     void split() {
         String t = DeskUi.ask("Dividir em vários PDF", "Quantas páginas em cada um?", "10"); if (t == null) return; int each; try { each = Integer.parseInt(t.trim()); } catch (NumberFormatException e) { each = 0; } if (each < 1 || each >= deck.size()) { DeskUi.info("Número inválido", "Escreva um número de 1 a " + (deck.size() - 1) + "."); return; }
         javafx.stage.DirectoryChooser c = new javafx.stage.DirectoryChooser(); c.setTitle("Pasta para os PDF"); c.setInitialDirectory(file.getParentFile()); File dir = c.showDialog(d.stage); if (dir == null) return; List<PageDeck.Page> pages = new ArrayList<>(deck.all()); List<PageWriter.Source> from = new ArrayList<>(sources); List<int[]> parts = PageDeck.parts(pages.size(), each); String base = base();
-        d.run("A dividir em " + parts.size() + " ficheiros…", () -> { for (int[] p : parts) write(pages.subList(p[0], p[1] + 1), from, SyncWire.unique(dir, base + " (p. " + (p[0] + 1) + "-" + (p[1] + 1) + ").pdf"), 0); return dir; }, x -> { d.status(parts.size() + " ficheiros guardados em " + dir.getName() + "."); DeskFiles.system(dir); });
+        d.run("A dividir em " + parts.size() + " ficheiros…", () -> split(pages, from, dir, base, parts), x -> { d.status(parts.size() + " ficheiros guardados em " + dir.getName() + "."); DeskFiles.system(dir); });
     }
-    void leave() { if (dirty() && !DeskUi.confirm("Sair sem guardar?", "As páginas foram organizadas mas ainda não guardou o PDF novo.")) return; thumbs.close(); file = null; deck = null; info = null; d.open(d.current == null || d.current.isEmpty() ? "files" : d.current); }
+    void leave() { if (dirty() && !DeskUi.confirm("Sair sem guardar?", "As páginas foram organizadas mas ainda não guardou o PDF novo.")) return; forget(); thumbs.close(); file = null; deck = null; info = null; d.open(d.current == null || d.current.isEmpty() ? "files" : d.current); }
 }

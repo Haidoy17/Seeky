@@ -69,13 +69,18 @@ public final class PagesActivity extends Activity {
 
     /** A private copy: the original stays as it is, even if it goes away meanwhile. */
     PageWriter.Source take(Uri uri, boolean guess) throws Exception {
+        long room = Math.max(0, getCacheDir().getUsableSpace() - (64L << 20)), limit = Math.min(MAX_SOURCE, room);
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.SIZE}, null, null, null)) { if (c != null && c.moveToFirst() && !c.isNull(0) && c.getLong(0) > limit) throw new IOException(c.getLong(0) > MAX_SOURCE ? TOO_BIG : NO_ROOM); } catch (RuntimeException unknown) { /* the size is counted while it is copied */ }
         String type = getContentResolver().getType(uri), shown = PdfTools.baseName(this, uri); boolean picture = guess && type != null && type.startsWith("image/"); File f = new File(dir, UUID.randomUUID() + (picture ? ".img" : ".pdf"));
         try {
-            try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(f)) { if (in == null) throw new IOException("Sem acesso a um dos ficheiros."); PdfTools.copy(in, out); }
-            if (picture) { BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(f.getPath(), o); if (o.outWidth <= 0) throw new IOException("Não foi possível ler uma das fotografias."); return new PageWriter.Source(f, true, shown, 1); }
-            try (PDDocument d = PDDocument.load(f, MemoryUsageSetting.setupMixed(16L << 20))) { if (d.getNumberOfPages() == 0) throw new IOException("Este PDF não tem páginas."); return new PageWriter.Source(f, false, shown, d.getNumberOfPages()); }
+            try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(f)) { if (in == null) throw new IOException("Sem acesso a um dos ficheiros."); copy(in, out, limit, limit == room ? NO_ROOM : TOO_BIG); }
+            if (picture) { BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(f.getPath(), o); if (o.outWidth <= 0) throw new IOException("Não foi possível ler uma das fotografias."); if ((long) o.outWidth * o.outHeight > 200_000_000L) throw new IOException("Uma das fotografias é demasiado grande."); return new PageWriter.Source(f, true, shown, 1); }
+            try (PDDocument d = PDDocument.load(f, MemoryUsageSetting.setupMixed(16L << 20))) { if (d.getNumberOfPages() == 0) throw new IOException("Este PDF não tem páginas."); if (d.getNumberOfPages() > PageDeck.MAX) throw new IOException("Este PDF tem mais de 5000 páginas. Divida-o primeiro."); return new PageWriter.Source(f, false, shown, d.getNumberOfPages()); }
         } catch (Exception | Error e) { f.delete(); throw e; }
     }
+    static final long MAX_SOURCE = 1L << 30; static final String TOO_BIG = "Este ficheiro tem mais de 1 GB.", NO_ROOM = "Não há espaço livre no telemóvel para este ficheiro.";
+    /** Stops with Cancelar or when the window closes, and never fills the phone, even when the size is not announced. */
+    void copy(InputStream in, OutputStream out, long limit, String why) throws IOException { byte[] b = new byte[65536]; long total = 0; for (int n; (n = in.read(b)) != -1; ) { if (stop || dead) throw new PageWriter.Stopped(); total += n; if (total > limit) throw new IOException(why); out.write(b, 0, n); } }
     static List<PageDeck.Page> pages(int source, int n) { List<PageDeck.Page> l = new ArrayList<>(); for (int i = 0; i < n; i++) l.add(new PageDeck.Page(source, i, 0)); return l; }
 
     // ---- miniaturas ----
@@ -224,18 +229,19 @@ public final class PagesActivity extends Activity {
     /** @param mark what the document is when this file is written, or null when it is only a part of it */
     void export(List<PageDeck.Page> pages, String title, int numbers, String mark) {
         List<PageWriter.Source> from = new ArrayList<>(sources); UiPanel wait = busy("A guardar o PDF…");
-        work.execute(() -> { File out = new File(dir, "out-" + UUID.randomUUID() + ".tmp"); try { PageWriter.write(pages, from, out, numbers, PICTURES, this::step);
+        work.execute(() -> { File out = new File(dir, "out-" + UUID.randomUUID() + ".tmp"); try { List<String> notes = PageWriter.write(pages, from, out, numbers, PICTURES, this::step); if (!notes.isEmpty()) post(() -> look(notes));
             if (StorageAccess.all(this)) { File to = keep(out, title); post(() -> { done(wait); if (mark != null) { saved = mark; this.numbers = false; } paint(); finished(to); }); }
             else post(() -> { done(wait); pending = out; pendingMark = mark; try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, WifiTransfer.cleanName(title)), SAVE); } catch (Exception e) { pending = null; out.delete(); PlusUi.toast(this, "Não há um selector de ficheiros disponível."); } });
         } catch (Throwable e) { out.delete(); failed(wait, e); } });
     }
+    void look(List<String> notes) { List<String> l = new ArrayList<>(); for (String n : notes) l.add(AppLanguage.text(this, n)); new UiDialog.Builder(this).setTitle("Confirme o PDF novo").setMessage(android.text.TextUtils.join("\n\n", l)).setPositiveButton("Fechar", null).show(); }
     File keep(File out, String title) throws IOException {
         File to = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Seeky/PDF"); if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Não foi possível criar Download/Seeky/PDF."); File f = WifiTransfer.unique(to, WifiTransfer.cleanName(title));
         try (InputStream in = new FileInputStream(out); OutputStream o = new FileOutputStream(f)) { PdfTools.copy(in, o); } catch (IOException e) { f.delete(); throw e; } out.delete(); android.media.MediaScannerConnection.scanFile(getApplicationContext(), new String[]{f.getPath()}, new String[]{"application/pdf"}, null); return f;
     }
     void finished(File f) { try { Catalog.Entry e = StorageAccess.entry(f, Environment.getExternalStorageDirectory()); finished(Uri.parse(e.uri), StorageAccess.shareUri(this, e), f.getName(), "Download/Seeky/PDF"); } catch (Exception e) { PlusUi.toast(this, "PDF guardado em Download/Seeky/PDF."); } }
     void finished(Uri open, Uri share, String title, String where) {
-        UiPanel m = new UiPanel(this, "PDF guardado", where == null ? title : where + "/" + title, "check"); m.action("book", "Abrir", null, false, () -> { try { startActivity(new Intent(this, ReaderActivity.class).setDataAndType(open, "application/pdf").putExtra("name", title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception e) { PlusUi.toast(this, "Não foi possível abrir este PDF."); } });
+        UiPanel m = new UiPanel(this, "PDF guardado", (where == null ? title : where + "/" + title) + (!sources.isEmpty() && PageDeck.leavesOut(deck.all(), sources.get(0).pages) ? "\n" + AppLanguage.text(this, PageDeck.SECRET) : ""), "check"); m.action("book", "Abrir", null, false, () -> { try { startActivity(new Intent(this, ReaderActivity.class).setDataAndType(open, "application/pdf").putExtra("name", title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception e) { PlusUi.toast(this, "Não foi possível abrir este PDF."); } });
         m.action("share", "Partilhar", null, false, () -> { try { Intent i = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, share).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri(title, share)); startActivity(Intent.createChooser(i, AppLanguage.text(this, "Partilhar"))); } catch (Exception e) { PlusUi.toast(this, "Não foi possível partilhar."); } }); m.action("pages", "Continuar a organizar", null, false, () -> {}); m.show();
     }
     void split() {
@@ -245,10 +251,10 @@ public final class PagesActivity extends Activity {
     void split(int each) {
         List<PageDeck.Page> pages = new ArrayList<>(deck.all()); List<PageWriter.Source> from = new ArrayList<>(sources); UiPanel wait = busy("A dividir o PDF…");
         work.execute(() -> { List<File> made = new ArrayList<>(), kept = new ArrayList<>(); List<String> names = new ArrayList<>(); try {
-            for (int[] r : PageDeck.parts(pages.size(), each)) { File out = new File(dir, "out-" + UUID.randomUUID() + ".tmp"); made.add(out); names.add(name + " (p. " + (r[0] + 1) + "-" + (r[1] + 1) + ").pdf"); PageWriter.write(pages.subList(r[0], r[1] + 1), from, out, 0, PICTURES, (i, n) -> step(r[0] + i, pages.size())); }
+            for (int[] r : PageDeck.parts(pages.size(), each)) { File out = new File(dir, "out-" + UUID.randomUUID() + ".tmp"); made.add(out); names.add(name + " (p. " + (r[0] + 1) + "-" + (r[1] + 1) + ").pdf"); List<String> notes = PageWriter.write(pages.subList(r[0], r[1] + 1), from, out, 0, PICTURES, (i, n) -> step(r[0] + i, pages.size())); if (made.size() == 1 && !notes.isEmpty()) post(() -> look(notes)); }
             if (StorageAccess.all(this)) { for (int i = 0; i < made.size(); i++) kept.add(keep(made.get(i), names.get(i))); post(() -> { done(wait); new UiDialog.Builder(this).setTitle("PDF dividido").setMessage(kept.size() + " " + AppLanguage.text(this, "ficheiros guardados em") + " Download/Seeky/PDF").setPositiveButton("Fechar", null).show(); }); }
             else post(() -> { done(wait); parts = made; partNames = names; try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE); } catch (Exception e) { drop(); PlusUi.toast(this, "Não há um selector de ficheiros disponível."); } });
-        } catch (Throwable e) { for (File f : made) f.delete(); failed(wait, e); } });
+        } catch (Throwable e) { for (File f : made) f.delete(); /* all or none */ for (File f : kept) f.delete(); failed(wait, e); } });
     }
     void drop() { if (parts != null) for (File f : parts) f.delete(); parts = null; partNames = null; }
 
@@ -260,10 +266,15 @@ public final class PagesActivity extends Activity {
             work.execute(() -> { try { write(f, to); String title = PdfTools.baseName(this, to) + ".pdf"; post(() -> { if (mark != null) { saved = mark; numbers = false; } paint(); finished(to, to, title, null); }); } catch (Exception e) { post(() -> PlusUi.toast(this, why(e))); } finally { f.delete(); } });
         } else if (request == TREE) {
             List<File> l = parts; List<String> names = partNames; parts = null; partNames = null; if (l == null) return; if (!ok || data.getData() == null) { for (File f : l) f.delete(); return; } Uri tree = data.getData();
-            work.execute(() -> { try { Uri folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)); for (int i = 0; i < l.size(); i++) { Uri to = DocumentsContract.createDocument(getContentResolver(), folder, "application/pdf", WifiTransfer.cleanName(names.get(i))); if (to == null) throw new IOException("Sem acesso ao destino."); write(l.get(i), to); } post(() -> PlusUi.toast(this, l.size() + " " + AppLanguage.text(this, "ficheiros guardados."))); } catch (Exception e) { post(() -> PlusUi.toast(this, why(e))); } finally { for (File f : l) f.delete(); } });
+            work.execute(() -> { List<Uri> put = new ArrayList<>(); try { Uri folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree)); for (int i = 0; i < l.size(); i++) { Uri to = DocumentsContract.createDocument(getContentResolver(), folder, "application/pdf", WifiTransfer.cleanName(names.get(i))); if (to == null) throw new IOException("Sem acesso ao destino."); put.add(to); write(l.get(i), to); } post(() -> PlusUi.toast(this, l.size() + " " + AppLanguage.text(this, "ficheiros guardados."))); } catch (Exception e) { for (Uri u : put) try { DocumentsContract.deleteDocument(getContentResolver(), u); } catch (Exception gone) { AppDiagnostics.record(this, "pages-split-undo", gone); } post(() -> PlusUi.toast(this, why(e))); } finally { for (File f : l) f.delete(); } });
         }
     }
-    void write(File f, Uri to) throws IOException { try (InputStream in = new FileInputStream(f); OutputStream out = getContentResolver().openOutputStream(to)) { if (out == null) throw new IOException("Sem acesso ao destino."); PdfTools.copy(in, out); } }
+    /** The place chosen may be one of the originals, by this or by another address: it is recognised by what is inside and never written over. */
+    boolean original(Uri to) {
+        for (PageWriter.Source x : new ArrayList<>(sources)) try (InputStream a = getContentResolver().openInputStream(to); InputStream b = new BufferedInputStream(new FileInputStream(x.file))) { if (a == null) return false; BufferedInputStream c = new BufferedInputStream(a); int l = c.read(), r = b.read(); if (l < 0) return false; while (l == r && l >= 0) { l = c.read(); r = b.read(); } if (l == r) return true; } catch (IOException | RuntimeException empty) { return false; }
+        return false;
+    }
+    void write(File f, Uri to) throws IOException { if (original(to)) throw new IOException("Esse é um dos originais, que ficam como estão. Escolha outro nome."); try (InputStream in = new FileInputStream(f); OutputStream out = getContentResolver().openOutputStream(to, "wt")) { if (out == null) throw new IOException("Sem acesso ao destino."); PdfTools.copy(in, out); } }
 
     @Override public void onBackPressed() {
         if (other != null) { other = null; build(); return; } if (deck != null && deck.count() > 0) { deck.none(); again(); return; } if (!dirty()) { finish(); return; }

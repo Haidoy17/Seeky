@@ -73,11 +73,12 @@ final class TaskAlarms {
     static void fire(Context c, long id) {
         Alarm a = null; for (Alarm x : all(c)) if (x.id == id) a = x; if (a == null) return;
         if (!open(c, a)) { if (!TaskTime.repeats(a.repeat)) remove(c, a.note, a.text); else schedule(c, a); return; } // already done (or deleted) in the note
+        String shown = NoteVault.locked(c, a.note) ? AppLanguage.text(c, NoteVault.TITLE) : a.text; // 5.108: a locked note does not tell its tasks
         try {
             channel(c);
             PendingIntent open = PendingIntent.getActivity(c, request(id), new Intent(c, NotepadActivity.class).putExtra("tasks", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_seeky_notification)
-                .setContentTitle(AppLanguage.text(c, "Tarefa")).setContentText(a.text).setStyle(new Notification.BigTextStyle().bigText(a.text))
+                .setContentTitle(AppLanguage.text(c, "Tarefa")).setContentText(shown).setStyle(new Notification.BigTextStyle().bigText(shown))
                 .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(open)
                 .addAction(new Notification.Action.Builder(null, AppLanguage.text(c, "Concluída"), intent(c, SeekyAlarms.TASK_DONE, a)).build()).build();
             NotificationManager m = c.getSystemService(NotificationManager.class); if (m != null) m.notify(request(id), n);

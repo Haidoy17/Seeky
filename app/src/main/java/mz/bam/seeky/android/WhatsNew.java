@@ -42,8 +42,13 @@ final class WhatsNew {
     }
 
     static void show(MainActivity a) {
-        UiPanel panel = new UiPanel(a, "Novidades da 5.107", "Toque numa novidade para a experimentar", "star");
+        UiPanel panel = new UiPanel(a, "Novidades da 5.108", "Toque numa novidade para a experimentar", "star");
         panel.section("Nesta versão");
+        panel.action("lock", "Cópias com palavra-passe", "Com palavra-passe a cópia fica cifrada e leva tudo, também as notas bloqueadas; sem ela, as bloqueadas ficam de fora", false, () -> a.navigate("Ferramentas"));
+        panel.action("note", "Notas bloqueadas mais protegidas", "Já não aparecem nos Estudos, na pesquisa da biblioteca nem nos pedidos à IA sem as desbloquear", false, () -> NotepadActivity.open(a));
+        panel.action("pages", "Páginas de PDF mais seguras", "Cada PDF novo é conferido depois de guardado, os originais nunca são substituídos e as ligações perigosas ficam de fora", false, () -> PdfTools.pick(a, PdfTools.PAGES, "application/pdf", false));
+        panel.action("phone", "Ligar ao computador", "O código muda ao fim de 5 minutos e sempre que alguém escreve um errado", false, () -> PhoneSync.show(a));
+        panel.section("Da 5.107");
         panel.action("pages", "Organizar e substituir páginas", "Arraste as páginas de um PDF para as pôr por ordem; rode, apague, duplique, substitua por páginas de outro PDF ou por fotografias, e guarde um PDF novo", false, () -> PdfTools.pick(a, PdfTools.PAGES, "application/pdf", false));
         panel.section("Da 5.106");
         panel.action("edit", "Marcações iguais no computador", "O que destaca, sublinha ou comenta num livro, e os versículos coloridos na Bíblia, passam entre o telemóvel e o Seeky para Windows", false, () -> PhoneSync.show(a));

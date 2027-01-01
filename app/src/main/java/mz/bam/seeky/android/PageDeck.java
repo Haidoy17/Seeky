@@ -19,7 +19,10 @@ final class PageDeck {
     private final ArrayDeque<Step> past = new ArrayDeque<>(), future = new ArrayDeque<>();
 
     PageDeck() {}
-    PageDeck(int source, int count) { for (int i = 0; i < count; i++) pages.add(new Page(source, i, 0)); }
+    /** PDF-16: organising is not removing secrets; said when the new document leaves pages of the first one out. */
+    static final String SECRET = "Apagar páginas não garante que dados confidenciais desapareçam do ficheiro. Confirme antes de o enviar.";
+    static boolean leavesOut(List<Page> pages, int first) { Set<Integer> in = new HashSet<>(); for (Page p : pages) if (p.source == 0 && !p.blank()) in.add(p.page); return in.size() < first; }
+    PageDeck(int source, int count) { if (count > MAX) throw new IllegalArgumentException("São páginas a mais: o máximo é " + MAX + "."); for (int i = 0; i < count; i++) pages.add(new Page(source, i, 0)); }
 
     int size() { return pages.size(); }
     Page get(int i) { return pages.get(i); }

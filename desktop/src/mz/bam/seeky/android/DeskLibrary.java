@@ -90,7 +90,7 @@ final class DeskLibrary {
     }
     static void played(DeskStore s, String path) {
         long now = System.currentTimeMillis();
-        try { s.update("INSERT INTO plays(path,at) VALUES(?,?)", path, now); s.update("UPDATE tracks SET plays=plays+1,last_played=? WHERE path=?", now, path); } catch (SQLException ignored) {}
+        try { s.update("INSERT INTO plays(path,at) VALUES(?,?)", path, now); s.update("UPDATE tracks SET plays=plays+1,last_played=? WHERE path=?", now, path); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     List<Group> groups(String column) {
         List<Group> out = new ArrayList<>();
@@ -348,14 +348,14 @@ final class DeskLibrary {
             trackTitle = DeskUi.heading(""); trackTitle.setWrapText(false); trackPlaysWidth(); trackSub = DeskUi.muted(""); trackSub.setWrapText(false);
             VBox words = new VBox(2, trackTitle, trackSub); HBox.setHgrow(words, Priority.ALWAYS); words.setMinWidth(0);
             trackFav = new Button("♡"); trackFav.getStyleClass().add("heart"); trackFav.setTooltip(new Tooltip(video() ? "Favorito" : "Favorita"));
-            trackFav.setOnAction(e -> { Track t = track(); if (t == null) return; t.favorite = !t.favorite; try { d.store.update("UPDATE tracks SET favorite=? WHERE path=?", t.favorite ? 1 : 0, t.path); } catch (SQLException ignored) {} trackFav.setText(t.favorite ? "♥" : "♡"); if (!video()) d.media.screen.states(); });
+            trackFav.setOnAction(e -> { Track t = track(); if (t == null) return; t.favorite = !t.favorite; try { d.store.update("UPDATE tracks SET favorite=? WHERE path=?", t.favorite ? 1 : 0, t.path); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } trackFav.setText(t.favorite ? "♥" : "♡"); if (!video()) d.media.screen.states(); });
             trackRow = new HBox(video() ? 14 : 12, video() ? trackBadge : trackArt, words, trackPlays, trackFav); trackRow.setAlignment(Pos.CENTER_LEFT);
             MenuItem play = new MenuItem("Tocar"); play.setOnAction(e -> { Track t = track(); if (t != null) playFrom(getListView(), owners, t); });
             MenuItem next = new MenuItem("Tocar a seguir"); next.setOnAction(e -> { Track t = track(); if (t != null) d.media.playNext(selected(getListView(), t)); });
             MenuItem queue = new MenuItem("Adicionar à fila"); queue.setOnAction(e -> { Track t = track(); if (t != null) d.media.enqueue(selected(getListView(), t)); });
             MenuItem folder = new MenuItem("Abrir a pasta"); folder.setOnAction(e -> { Track t = track(); if (t != null) DeskFiles.system(new File(t.path).getParentFile()); });
             MenuItem external = new MenuItem("Abrir no Windows"); external.setOnAction(e -> { Track t = track(); if (t != null) DeskFiles.system(new File(t.path)); });
-            MenuItem remove = new MenuItem("Remover da biblioteca"); remove.setOnAction(e -> { List<Track> gone = new ArrayList<>(selected(getListView(), track())); ListView<Object> lv = getListView(); for (Track t : gone) { try { d.store.update("DELETE FROM tracks WHERE path=?", t.path); } catch (SQLException ignored) {} lv.getItems().remove(t); } });
+            MenuItem remove = new MenuItem("Remover da biblioteca"); remove.setOnAction(e -> { List<Track> gone = new ArrayList<>(selected(getListView(), track())); ListView<Object> lv = getListView(); for (Track t : gone) { try { d.store.update("DELETE FROM tracks WHERE path=?", t.path); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } lv.getItems().remove(t); } });
             trackMenu = new ContextMenu(play, next, queue, new SeparatorMenuItem(), folder, external, remove);
         }
         void trackPlaysWidth() { trackPlays = DeskUi.muted(""); trackPlays.setMinWidth(Region.USE_PREF_SIZE); }
@@ -439,7 +439,7 @@ final class DeskLibrary {
             if (all.isEmpty()) box.getChildren().add(DeskUi.muted("Ainda não adicionou pastas."));
             for (String f : all) box.getChildren().add(DeskUi.row(DeskUi.icon("folder", 18), DeskUi.text(f), DeskUi.grow(), DeskUi.button("Remover", false, () -> {
                 List<String> left = folders(); left.remove(f); folders(left);
-                try { d.store.update("DELETE FROM tracks WHERE kind=? AND (folder=? OR folder LIKE ?)", kind, f, f + File.separator + "%"); } catch (SQLException ignored) {}
+                try { d.store.update("DELETE FROM tracks WHERE kind=? AND (folder=? OR folder LIKE ?)", kind, f, f + File.separator + "%"); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
                 draw[0].run();
             })));
             box.getChildren().add(DeskUi.button("Adicionar pasta", true, () -> { dialog.close(); addFolder(); }));

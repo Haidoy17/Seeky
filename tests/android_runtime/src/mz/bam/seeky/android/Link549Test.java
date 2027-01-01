@@ -11,11 +11,11 @@ import org.junit.*;import org.junit.runner.RunWith;import org.robolectric.*;impo
 public class Link549Test {
     final Application app=RuntimeEnvironment.getApplication();
     /** A computer kept in memory that merges like Seeky for Windows. */
-    static final class FakePc implements SyncServer.Host {
+    static class FakePc implements SyncServer.Host {
         final SyncState st=new SyncState();final Map<String,byte[]> tokens=new HashMap<>();String code="123456";final File outbox;final File inbox;final List<String[]> queue=new ArrayList<>();
         FakePc(File dir){outbox=new File(dir,"para o telemóvel.txt");inbox=new File(dir,"recebidos");inbox.mkdirs();}
         public String id(){return "pc-teste";}public String name(){return "PC de teste";}
-        public synchronized String code(){return code;}public synchronized void codeUsed(){code=null;}public void codeFailed(){}
+        public synchronized String code(){return code;}public synchronized void codeUsed(){code=null;}public synchronized void codeFailed(){code=code.equals("123456")?"246810":"135791";}
         public synchronized byte[] token(String d){return tokens.get(d);}public synchronized void paired(String d,String n,byte[] t){tokens.put(d,t);}java.security.KeyPair key;public synchronized java.security.KeyPair identity()throws Exception{if(key==null)key=SyncWire.ephemeral();return key;}
         public synchronized SyncState.Changes apply(String device,SyncState phone){
             SyncState.Changes ch=SyncState.merge(st,phone);
@@ -46,7 +46,7 @@ public class Link549Test {
         try{
             // Pairing: a wrong code is refused, the right one gives the phone a secret.
             try{SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel","654321");fail();}catch(IOException e){assertTrue(e.getMessage(),e.getMessage().contains("Código errado"));}
-            SyncClient.Computer computer=SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel","123456");PhoneSync.remember(app,computer);
+            SyncClient.Computer computer=SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel",pc.code());PhoneSync.remember(app,computer);
             assertNull("o código só serve uma vez",pc.code());
             // The phone: a note, a locked note (stays here), a chapter read. The computer: a note and a verse to memorise.
             NotepadStore.Note mine=new NotepadStore.Note();mine.title="Do telemóvel";mine.body="Texto do telemóvel";mine.folder="Sermões";NotepadStore.save(app,mine);
@@ -85,7 +85,7 @@ public class Link549Test {
         FakePc pc=new FakePc(app.getCacheDir());SyncServer server=new SyncServer(pc,0,0);server.start();
         try{
             try{SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel","654321");fail("wrong code accepted");}catch(java.io.IOException e){assertTrue(e.getMessage(),e.getMessage().contains("Código errado"));}
-            SyncClient.Computer c=SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel","123456");
+            SyncClient.Computer c=SyncClient.pair("127.0.0.1",server.port(),PhoneSync.device(app),"Telemóvel",pc.code());
             assertNotNull(c.key);assertArrayEquals(pc.identity().getPublic().getEncoded(),c.key);assertEquals(32,c.token.length);
             try(SyncWire.Channel ch=SyncClient.session(c,PhoneSync.device(app),"Telemóvel")){ch.send("{\"req\":\"bye\"}");}
             // An impostor that even knows the pairing secret but not the computer's private key is refused.

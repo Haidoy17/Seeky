@@ -468,8 +468,8 @@ final class DeskBible {
         try {
             List<Object[]> all = d.store.rows("SELECT id,title FROM commentaries ORDER BY created"); long chosen = commentary();
             if (all.size() > 1) { m.getItems().add(new SeparatorMenuItem()); ToggleGroup g = new ToggleGroup(); for (Object[] r : all) { RadioMenuItem i = new RadioMenuItem("Comentário: " + r[1]); i.setToggleGroup(g); i.setSelected(((Number) r[0]).longValue() == chosen); i.setOnAction(e -> { d.store.put("commentary", r[0] + ""); d.open("bible"); }); m.getItems().add(i); } }
-            if (!all.isEmpty()) { MenuItem del = new MenuItem("Remover o comentário escolhido"); del.setOnAction(e -> { long c = commentary(); if (c > 0 && DeskUi.confirm("Remover este comentário?", "O ficheiro original fica onde estava.")) { try { d.store.update("DELETE FROM comments WHERE commentary=?", c); d.store.update("DELETE FROM commentaries WHERE id=?", c); d.store.put("commentary", "0"); } catch (SQLException ignored) {} d.open("bible"); } }); m.getItems().add(del); }
-        } catch (SQLException ignored) {}
+            if (!all.isEmpty()) { MenuItem del = new MenuItem("Remover o comentário escolhido"); del.setOnAction(e -> { long c = commentary(); if (c > 0 && DeskUi.confirm("Remover este comentário?", "O ficheiro original fica onde estava.")) { try { d.store.update("DELETE FROM comments WHERE commentary=?", c); d.store.update("DELETE FROM commentaries WHERE id=?", c); d.store.put("commentary", "0"); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("bible"); } }); m.getItems().add(del); }
+        } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         return m;
     }
     static String head(File f) { try (InputStream in = new FileInputStream(f)) { byte[] b = new byte[16]; int n = in.read(b); return n <= 0 ? "" : new String(b, 0, n, StandardCharsets.ISO_8859_1); } catch (IOException e) { return ""; } }

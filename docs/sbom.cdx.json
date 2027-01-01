@@ -1,0 +1,868 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.5",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "name": "Seeky",
+   "version": "5.108.0",
+   "bom-ref": "seeky"
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "bom-ref": "android:bcpkix-jdk18on@1.86",
+   "name": "bcpkix-jdk18on",
+   "version": "1.86",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "8d8b41a4b149bdae8d331f059a578870954d1e3ff29f8269a9eb3ee19a7e4ef7"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "org.bouncycastle",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.bouncycastle/bcpkix-jdk18on@1.86"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:bcprov-jdk18on@1.86",
+   "name": "bcprov-jdk18on",
+   "version": "1.86",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "2af190b300cbb0b35e248ccf5f4a06b6072030aeb3da7a98ec73abe5b4cb371f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "org.bouncycastle",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.bouncycastle/bcprov-jdk18on@1.86"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:bcutil-jdk18on@1.86",
+   "name": "bcutil-jdk18on",
+   "version": "1.86",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "1c268e15f785aafb1e4670d8d6e5f856f69475e96c162dadcd1ff9b350e9139f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "org.bouncycastle",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.bouncycastle/bcutil-jdk18on@1.86"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:commons-codec@1.17.0",
+   "name": "commons-codec",
+   "version": "1.17.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "f700de80ac270d0344fdea7468201d8b9c805e5c648331c3619f2ee067ccfc59"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "commons-codec",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/commons-codec/commons-codec@1.17.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:commons-compress@1.26.2",
+   "name": "commons-compress",
+   "version": "1.26.2",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "9168a03141d8fc7eda21a2360d83cc0412bcbb1d6204d992bd48c2573cb3c6b8"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "org.apache.commons",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.apache.commons/commons-compress@1.26.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:commons-io@2.16.1",
+   "name": "commons-io",
+   "version": "2.16.1",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "f41f7baacd716896447ace9758621f62c1c6b0a91d89acee488da26fc477c84f"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "commons-io",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/commons-io/commons-io@2.16.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:commons-lang3@3.18.0",
+   "name": "commons-lang3",
+   "version": "3.18.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "4eeeae8d20c078abb64b015ec158add383ac581571cddc45c68f0c9ae0230720"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "org.apache.commons",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.apache.commons/commons-lang3@3.18.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:jump3r@1.0.5",
+   "name": "jump3r",
+   "version": "1.0.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "89a5894eee514f9e86a61f01d59b2665af6eddcc25b01accc86514bae16f0054"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "de.sciss",
+   "licenses": [
+    {
+     "license": {
+      "id": "LGPL-2.1-or-later"
+     }
+    }
+   ],
+   "purl": "pkg:maven/de.sciss/jump3r@1.0.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:pdfbox-android@2.0.27.0",
+   "name": "pdfbox-android",
+   "version": "2.0.27.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "35f592ed840ec0903546b086e6181589796edcf0a142e2a5d5f3a3cf1e74739c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "com.tom-roush",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/com.tom-roush/pdfbox-android@2.0.27.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:shizuku-aidl@13.1.5",
+   "name": "shizuku-aidl",
+   "version": "13.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "584945c98f21b0c4e3ccdb74b51528f89852174c30bb2a4786c43a8ca456e496"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "dev.rikka.shizuku",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/dev.rikka.shizuku/aidl@13.1.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:shizuku-api@13.1.5",
+   "name": "shizuku-api",
+   "version": "13.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "4315fcd853f487321548be5a997749fe43105fa29aaaa6f6e7a8cdc958a38357"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "dev.rikka.shizuku",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/dev.rikka.shizuku/api@13.1.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:shizuku-provider@13.1.5",
+   "name": "shizuku-provider",
+   "version": "13.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "35aee86b938cb8d06b315c9d73c30f41ec7cfdc10009a5de83733bc5c4db5051"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "dev.rikka.shizuku",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/dev.rikka.shizuku/provider@13.1.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:shizuku-shared@13.1.5",
+   "name": "shizuku-shared",
+   "version": "13.1.5",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "8557b8c715d374f8da18e148ca5b971d1c7435e91447e6d4f7664403c7328760"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "dev.rikka.shizuku",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/dev.rikka.shizuku/shared@13.1.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:tesseract4android@4.8.0",
+   "name": "tesseract4android",
+   "version": "4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "b0c04b87a5b760fe449ba686071a859d275a4d806cbe6268700c5a117ff6106a"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/cz.adaptech/tesseract4android@4.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android+windows:xz@1.9",
+   "name": "xz",
+   "version": "1.9",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "211b306cfc44f8f96df3a0a3ddaf75ba8c5289eed77d60d72f889bb855f535e5"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android+windows"
+    }
+   ],
+   "group": "org.tukaani",
+   "licenses": [
+    {
+     "license": {
+      "id": "0BSD"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.tukaani/xz@1.9"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:pdfbox@2.0.37",
+   "name": "pdfbox",
+   "version": "2.0.37",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "fcb04e6dac53f8681108bb66d5ac2ca72987b6c6795b14a8071636fc49a5d703"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "org.apache.pdfbox",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.apache.pdfbox/pdfbox@2.0.37"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:fontbox@2.0.37",
+   "name": "fontbox",
+   "version": "2.0.37",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "992e14d5e903f69517903a1a817040ed7bf1288e768870e0a27bf9090bb34ec3"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "org.apache.pdfbox",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.apache.pdfbox/fontbox@2.0.37"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:commons-logging@1.2",
+   "name": "commons-logging",
+   "version": "1.2",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "daddea1ea0be0f56978ab3006b8ac92834afeefbd9b7e4e6316fca57df0fa636"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "commons-logging",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/commons-logging/commons-logging@1.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:sqlite-jdbc@3.53.4.0",
+   "name": "sqlite-jdbc",
+   "version": "3.53.4.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "bcb1f51e36f940867e83342f9efbf5968ac44a6bef4d397bb4af7b17b45cd2fb"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "org.xerial",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.xerial/sqlite-jdbc@3.53.4.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:slf4j-api@1.7.36",
+   "name": "slf4j-api",
+   "version": "1.7.36",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "org.slf4j",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.slf4j/slf4j-api@1.7.36"
+  },
+  {
+   "type": "library",
+   "bom-ref": "windows:json@20240303",
+   "name": "json",
+   "version": "20240303",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "org.json",
+   "licenses": [
+    {
+     "license": {
+      "name": "LicenseRef-Public-Domain"
+     }
+    }
+   ],
+   "purl": "pkg:maven/org.json/json@20240303"
+  },
+  {
+   "type": "framework",
+   "bom-ref": "windows:zulu-fx-jre@21.54.109 / 21.0.13",
+   "name": "zulu-fx-jre",
+   "version": "21.54.109 / 21.0.13",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "e3176d6fc15ee94bb1afebcaf3b6ef4c03bb4829ef10fc0807683b3526d780ba"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "windows"
+    }
+   ],
+   "group": "com.azul",
+   "licenses": [
+    {
+     "license": {
+      "id": "GPL-2.0-with-classpath-exception"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/arm64-v8a:libjpeg@tesseract4android-4.8.0",
+   "name": "libjpeg",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "6add480209d2eaf049aaaaea5286ffe0f3b22f60a0efdfe54acc646b279673e3"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/arm64-v8a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "IJG"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/arm64-v8a:leptonica@tesseract4android-4.8.0",
+   "name": "leptonica",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "52dbf89fc2d66865e1705ca57c8c1be7df6ab6e26e8c86cac5f083e9f5bd2ab4"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/arm64-v8a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "BSD-2-Clause"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/arm64-v8a:libpng@tesseract4android-4.8.0",
+   "name": "libpng",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "8b9536ff4a59d9457bc2ec78c9b5356b795f50198b60b20df26fbc08addbd837"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/arm64-v8a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "libpng-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/arm64-v8a:tesseract@tesseract4android-4.8.0",
+   "name": "tesseract",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "427fadce222815b2ea9d93e16957e899ad960cfe79c5a05060c18007ad0842d5"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/arm64-v8a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/armeabi-v7a:libjpeg@tesseract4android-4.8.0",
+   "name": "libjpeg",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "c8d539d61e4836866f0486ad402dfa9c65cb67ea55da98f87ed519f248c321c2"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/armeabi-v7a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "IJG"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/armeabi-v7a:leptonica@tesseract4android-4.8.0",
+   "name": "leptonica",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "86f000fe22012a97fbb58803eec4ccc3d419517b40b79c9779023ca886705d3c"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/armeabi-v7a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "BSD-2-Clause"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/armeabi-v7a:libpng@tesseract4android-4.8.0",
+   "name": "libpng",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "d5c0a6b68597c1da439a3e7f6e9c8cda96e91dc3c7fedae0bb6a1f14d474cc75"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/armeabi-v7a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "libpng-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android/armeabi-v7a:tesseract@tesseract4android-4.8.0",
+   "name": "tesseract",
+   "version": "tesseract4android-4.8.0",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "20c38126314970d70d68070ac3187054ae747732f0406b201dd56fd2b247a0a5"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android/armeabi-v7a"
+    }
+   ],
+   "group": "cz.adaptech",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:jszip@3.10.1",
+   "name": "jszip",
+   "version": "3.10.1",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ],
+   "purl": "pkg:npm/jszip@3.10.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "android:docx-preview@0.3.7",
+   "name": "docx-preview",
+   "version": "0.3.7",
+   "hashes": [
+    {
+     "alg": "SHA-256",
+     "content": "a011a499016a269eb048b8558a3eefc94bc33568ef434235943948ff24a40005"
+    }
+   ],
+   "properties": [
+    {
+     "name": "seeky:onde",
+     "value": "android"
+    }
+   ],
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ],
+   "purl": "pkg:npm/docx-preview@0.3.7"
+  }
+ ]
+}

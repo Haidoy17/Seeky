@@ -1,3 +1,12 @@
+## Seeky 5.108.0
+
+- Notas bloqueadas: deixaram de aparecer nos Estudos, nas pesquisas e na IA sem as desbloquear.
+- Cópias: agora levam o bloqueio, as pastas, as cores, os lembretes e a lixeira das notas, e podem ter palavra-passe. Sem palavra-passe, as notas bloqueadas ficam de fora.
+- Windows: as actualizações passam a ser assinadas, e se uma versão nova não abrir o Seeky volta à anterior.
+- Ligar o telemóvel ao computador ficou mais seguro: o código muda ao fim de 5 minutos e depois de um engano.
+- PDF: cada ficheiro novo é conferido depois de guardado e o original nunca é substituído. Apagar páginas não garante que dados confidenciais desapareçam: confirme antes de enviar.
+- Android 9: o Seeky já não fecha ao pedir o PIN.
+
 ## Seeky 5.107.0
 
 - Organizar as páginas de um PDF, no telemóvel e no computador: mudar a ordem, rodar, duplicar, apagar e numerar.

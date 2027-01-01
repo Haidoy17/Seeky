@@ -109,7 +109,7 @@ final class DeskMarks {
                 if (b == save) d.store.update("UPDATE marks SET color=?,note=? WHERE id=?", color[0], note.getText().trim(), id);
                 else if (b == delete) d.store.update("DELETE FROM marks WHERE id=?", id);
                 else if (b == copy) { javafx.scene.input.ClipboardContent c = new javafx.scene.input.ClipboardContent(); c.putString(mark.text); javafx.scene.input.Clipboard.getSystemClipboard().setContent(c); d.status("Copiado."); }
-            } catch (SQLException ignored) {}
+            } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             if (changed != null) changed.run();
         });
     }

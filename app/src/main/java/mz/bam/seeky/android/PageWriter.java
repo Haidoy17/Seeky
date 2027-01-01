@@ -29,21 +29,28 @@ final class PageWriter {
     static final class Stopped extends IOException { Stopped() { super("Cancelado."); } }
     private static final COSName[] KEEP = {COSName.TYPE, COSName.MEDIA_BOX, COSName.CROP_BOX, COSName.BLEED_BOX, COSName.TRIM_BOX, COSName.ART_BOX, COSName.ROTATE, COSName.CONTENTS, COSName.RESOURCES, COSName.PARENT, COSName.getPDFName("Group"), COSName.getPDFName("UserUnit")};
     private static final int MARGIN = 18;
+    /** Every PDF used stays open until the new one is written: more than this would fill the memory of a small phone. */
+    static final int MAX_PDFS = 40;
 
     private PageWriter() {}
 
-    /** @param numbers the number written on the first page, or 0 for no numbers */
-    static void write(List<PageDeck.Page> pages, List<Source> sources, File out, int numbers, Pictures pictures, Progress progress) throws IOException {
-        if (pages.isEmpty()) throw new IOException("Não há páginas para guardar.");
+    /**
+     * @param numbers the number written on the first page, or 0 for no numbers
+     * @return what the person should look at in the new document (empty: nothing)
+     */
+    static List<String> write(List<PageDeck.Page> pages, List<Source> sources, File out, int numbers, Pictures pictures, Progress progress) throws IOException {
+        if (pages.isEmpty()) throw new IOException("Não há páginas para guardar."); if (pages.size() > PageDeck.MAX) throw new IOException("São páginas a mais: o máximo é " + PageDeck.MAX + ".");
+        Set<Integer> pdfs = new HashSet<>(); for (PageDeck.Page p : pages) if (!p.blank() && !sources.get(p.source).picture) pdfs.add(p.source); if (pdfs.size() > MAX_PDFS) throw new IOException("São PDF a mais de uma vez: o máximo é " + MAX_PDFS + ". Junte-os em duas vezes.");
+        List<String> notes = new ArrayList<>();
         Map<Integer, PDDocument> open = new HashMap<>(); Map<Integer, PDImageXObject> images = new HashMap<>(); Map<COSDictionary, PDPage> first = new IdentityHashMap<>(); Map<PDDocument, Set<COSBase>> shared = new IdentityHashMap<>();
         try (PDDocument doc = new PDDocument(MemoryUsageSetting.setupMixed(24L << 20))) {
             List<Object[]> later = new ArrayList<>(); int done = 0;
             for (PageDeck.Page p : pages) {
-                if (progress != null && !progress.at(done++, pages.size())) throw new Stopped();
-                if (p.blank()) { PDPage page = new PDPage(near(pages, done - 1, sources, open, doc)); doc.addPage(page); page.setRotation(p.turn); continue; }
+                if (progress != null && !progress.at(done, pages.size())) throw new Stopped(); done++; // counted with or without somebody watching
+                if (p.blank()) { PDPage page = new PDPage(near(pages, done - 1, sources, open, doc, notes)); doc.addPage(page); page.setRotation(p.turn); continue; }
                 Source s = sources.get(p.source);
                 if (s.picture) { PDImageXObject img = images.get(p.source); if (img == null) images.put(p.source, img = pictures.read(doc, s.file)); picture(doc, img).setRotation(p.turn); continue; }
-                PDDocument from = open(open, sources, p.source); PDPage old = from.getPage(p.page), page = doc.importPage(old);
+                PDDocument from = open(open, sources, p.source, notes); PDPage old = from.getPage(p.page), page = doc.importPage(old);
                 if (old.getResources() != null) page.setResources(used(from, old, shared)); // may come from the parent in the original
                 COSDictionary dict = page.getCOSObject(); Set<COSName> keep = new HashSet<>(Arrays.asList(KEEP)); for (COSName k : new ArrayList<>(dict.keySet())) if (!keep.contains(k)) dict.removeItem(k);
                 page.setRotation(((old.getRotation() + p.turn) % 360 + 360) % 360);
@@ -54,37 +61,59 @@ final class PageWriter {
             if (numbers > 0) { int n = numbers; for (PDPage page : doc.getPages()) number(doc, page, String.valueOf(n++)); }
             if (progress != null && !progress.at(pages.size(), pages.size())) throw new Stopped();
             doc.save(out);
+            check(out, pages.size());
+            return notes;
         } finally { for (PDDocument d : open.values()) try { d.close(); } catch (IOException ignored) {} }
     }
-    private static PDDocument open(Map<Integer, PDDocument> open, List<Source> sources, int i) throws IOException {
+    /** The new file is opened again before anybody trusts it. */
+    static void check(File out, int pages) throws IOException {
+        try (PDDocument d = PDDocument.load(out, MemoryUsageSetting.setupMixed(16L << 20))) {
+            int n = 0; for (PDPage p : d.getPages()) { PDRectangle b = p.getMediaBox(); if (b == null || !(b.getWidth() > 0) || !(b.getHeight() > 0)) throw new IOException("O PDF novo ficou com uma página sem tamanho. Não foi guardado."); n++; }
+            if (n != pages) throw new IOException("O PDF novo ficou com " + n + " páginas em vez de " + pages + ". Não foi guardado.");
+        }
+    }
+    private static PDDocument open(Map<Integer, PDDocument> open, List<Source> sources, int i, List<String> notes) throws IOException {
         PDDocument d = open.get(i); if (d != null) return d; d = PDDocument.load(sources.get(i).file, MemoryUsageSetting.setupMixed(24L << 20)); open.put(i, d);
         // A form filled in stays as it looks: its fields only work inside the original.
-        try { PDAcroForm form = d.getDocumentCatalog().getAcroForm(); if (form != null && !form.getFields().isEmpty() && !form.xfaIsDynamic()) form.flatten(); } catch (Exception strange) { /* the fields keep the look they have */ }
+        try { PDAcroForm form = d.getDocumentCatalog().getAcroForm(); if (form != null && form.xfaIsDynamic()) notes.add("«" + sources.get(i).name + "» tem um formulário especial (XFA). Confirme se os campos aparecem no PDF novo."); else if (form != null && !form.getFields().isEmpty()) form.flatten(); }
+        catch (Exception strange) { notes.add("Não foi possível fixar o formulário de «" + sources.get(i).name + "». Confirme os campos no PDF novo."); }
         return d;
     }
     /**
-     * Some PDFs keep the pictures of every page in one list. Only those this page draws go with it; otherwise the
-     * pictures of a deleted page would stay in the file.
+     * Some PDFs keep the pictures (and patterns) of every page in one list, or repeat the same ones in the list of each
+     * page. Only those this page draws go with it; otherwise the pictures of a deleted page would stay in the file.
      */
     private static PDResources used(PDDocument from, PDPage page, Map<PDDocument, Set<COSBase>> known) {
         PDResources all = page.getResources(); Set<COSBase> shared = known.get(from);
-        if (shared == null) { shared = Collections.newSetFromMap(new IdentityHashMap<>()); Set<COSBase> seen = Collections.newSetFromMap(new IdentityHashMap<>()); for (PDPage p : from.getPages()) if (p.getResources() != null) { COSDictionary d = p.getResources().getCOSObject(); COSBase x = d.getDictionaryObject(COSName.XOBJECT); if (!seen.add(d)) shared.add(d); if (x != null && !seen.add(x)) shared.add(x); } known.put(from, shared); }
-        COSBase list = all.getCOSObject().getDictionaryObject(COSName.XOBJECT); if (!(list instanceof COSDictionary) || !shared.contains(all.getCOSObject()) && !shared.contains(list)) return all;
+        if (shared == null) {
+            shared = Collections.newSetFromMap(new IdentityHashMap<>()); Map<COSBase, Boolean> seen = new IdentityHashMap<>();
+            for (PDPage p : from.getPages()) if (p.getResources() != null) { Set<COSBase> here = Collections.newSetFromMap(new IdentityHashMap<>()); for (COSName kind : LISTS) { COSBase list = p.getResources().getCOSObject().getDictionaryObject(kind); if (list instanceof COSDictionary) for (COSName n : ((COSDictionary) list).keySet()) { COSBase x = ((COSDictionary) list).getDictionaryObject(n); if (x != null) here.add(x); } } for (COSBase x : here) if (seen.put(x, true) != null) shared.add(x); }
+            known.put(from, shared);
+        }
+        boolean any = false; for (COSName kind : LISTS) { COSBase list = all.getCOSObject().getDictionaryObject(kind); if (list instanceof COSDictionary) for (COSName n : ((COSDictionary) list).keySet()) any |= shared.contains(((COSDictionary) list).getDictionaryObject(n)); } if (!any) return all;
         try {
-            COSDictionary mine = new COSDictionary(); PDFStreamParser in = new PDFStreamParser(page); Object last = null;
-            for (Object t; (t = in.parseNextToken()) != null; last = t) if (t instanceof Operator && ((Operator) t).getName().equals("Do") && last instanceof COSName) {
-                COSBase x = ((COSDictionary) list).getDictionaryObject((COSName) last); if (x instanceof COSDictionary && "Form".equals(((COSDictionary) x).getNameAsString(COSName.SUBTYPE)) && !((COSDictionary) x).containsKey(COSName.RESOURCES)) return all; // it draws with the page's own list
-                if (x != null) mine.setItem((COSName) last, ((COSDictionary) list).getItem((COSName) last));
+            Map<COSName, COSDictionary> mine = new HashMap<>(); for (COSName kind : LISTS) mine.put(kind, new COSDictionary()); PDFStreamParser in = new PDFStreamParser(page); Object last = null;
+            for (Object t; (t = in.parseNextToken()) != null; last = t) if (t instanceof Operator && last instanceof COSName) {
+                String op = ((Operator) t).getName(); COSName kind = op.equals("Do") ? COSName.XOBJECT : op.equalsIgnoreCase("scn") ? COSName.PATTERN : null; COSBase list = kind == null ? null : all.getCOSObject().getDictionaryObject(kind); if (!(list instanceof COSDictionary)) continue;
+                COSBase x = ((COSDictionary) list).getDictionaryObject((COSName) last); if (x instanceof COSDictionary && (kind == COSName.PATTERN || "Form".equals(((COSDictionary) x).getNameAsString(COSName.SUBTYPE))) && x instanceof COSStream && !((COSDictionary) x).containsKey(COSName.RESOURCES)) return all; // it draws with the page's own list
+                if (x != null) mine.get(kind).setItem((COSName) last, ((COSDictionary) list).getItem((COSName) last));
             }
-            COSDictionary own = new COSDictionary(all.getCOSObject()); own.setItem(COSName.XOBJECT, mine); return new PDResources(own);
+            COSDictionary own = new COSDictionary(all.getCOSObject()); for (COSName kind : LISTS) if (own.containsKey(kind)) own.setItem(kind, mine.get(kind)); return new PDResources(own);
         } catch (IOException | RuntimeException unreadable) { return all; }
+    }
+    private static final COSName[] LISTS = {COSName.XOBJECT, COSName.PATTERN};
+    /** Links may go to a page, to the Internet, to an e-mail or to a telephone. Programs, scripts, forms that send data and other files stay out of the new document. */
+    private static boolean harmless(COSDictionary action) {
+        String kind = action.getNameAsString(COSName.S); if (kind == null) return false; if (kind.equals("GoTo")) return true;
+        if (kind.equals("Named")) return Arrays.asList("NextPage", "PrevPage", "FirstPage", "LastPage").contains(String.valueOf(action.getNameAsString(COSName.N)));
+        if (!kind.equals("URI")) return false; String to = action.getString(COSName.URI); return to != null && to.trim().toLowerCase(Locale.ROOT).matches("(?s)(https?://|mailto:|tel:|www\\.).*");
     }
     /** As seen on the screen: turned pages change width and height. */
     static PDRectangle seen(PDPage p, int turn) { PDRectangle b = p.getCropBox(); return ((p.getRotation() + turn) % 180 + 180) % 180 == 0 ? new PDRectangle(b.getWidth(), b.getHeight()) : new PDRectangle(b.getHeight(), b.getWidth()); }
     /** A blank page is as big as the page before it (or after it). */
-    private static PDRectangle near(List<PageDeck.Page> pages, int at, List<Source> sources, Map<Integer, PDDocument> open, PDDocument doc) throws IOException {
+    private static PDRectangle near(List<PageDeck.Page> pages, int at, List<Source> sources, Map<Integer, PDDocument> open, PDDocument doc, List<String> notes) throws IOException {
         for (int i = at - 1; i >= 0; i--) if (i < doc.getNumberOfPages()) return seen(doc.getPage(i), 0);
-        for (int i = at + 1; i < pages.size(); i++) { PageDeck.Page p = pages.get(i); if (!p.blank() && !sources.get(p.source).picture) return seen(open(open, sources, p.source).getPage(p.page), p.turn); }
+        for (int i = at + 1; i < pages.size(); i++) { PageDeck.Page p = pages.get(i); if (!p.blank() && !sources.get(p.source).picture) return seen(open(open, sources, p.source, notes).getPage(p.page), p.turn); }
         return PDRectangle.A4;
     }
     private static PDPage picture(PDDocument doc, PDImageXObject img) throws IOException {
@@ -108,9 +137,11 @@ final class PageWriter {
         for (int i = 0; i < ((COSArray) list).size(); i++) { COSBase a = ((COSArray) list).getObject(i); if (a instanceof COSDictionary) { COSDictionary c = new COSDictionary((COSDictionary) a); twins.put(a, c); all.add(c); } }
         COSArray kept = new COSArray();
         for (COSDictionary a : all) {
-            a.setItem(COSName.P, page); for (String k : new String[]{"StructParent", "AA"}) a.removeItem(COSName.getPDFName(k));
+            a.setItem(COSName.P, page); for (String k : new String[]{"StructParent", "AA", "PA"}) a.removeItem(COSName.getPDFName(k));
             for (String k : new String[]{"Popup", "Parent", "IRT"}) { COSName key = COSName.getPDFName(k); COSBase v = a.getDictionaryObject(key); if (v == null) continue; COSDictionary twin = twins.get(v); if (twin == null) a.removeItem(key); else a.setItem(key, twin); }
-            boolean link = "Link".equals(a.getNameAsString(COSName.SUBTYPE)); COSBase dest = a.getDictionaryObject(COSName.DEST), act = a.getDictionaryObject(COSName.A);
+            String what = String.valueOf(a.getNameAsString(COSName.SUBTYPE)); if (Arrays.asList("RichMedia", "Movie", "Screen", "3D", "Widget").contains(what) && !a.containsKey(COSName.AP)) continue;
+            boolean link = what.equals("Link"); COSBase dest = a.getDictionaryObject(COSName.DEST), act = a.getDictionaryObject(COSName.A);
+            if (act != null && !(act instanceof COSDictionary && harmless((COSDictionary) act))) { a.removeItem(COSName.A); act = null; if (link && dest == null) continue; }
             if (act instanceof COSDictionary) {
                 COSDictionary copy = new COSDictionary((COSDictionary) act); copy.removeItem(COSName.getPDFName("Next")); a.setItem(COSName.A, copy);
                 if ("GoTo".equals(copy.getNameAsString(COSName.S))) { COSArray to = target(copy.getDictionaryObject(COSName.D), from, first); if (to == null) { if (link) continue; a.removeItem(COSName.A); } else copy.setItem(COSName.D, to); }

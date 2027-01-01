@@ -37,7 +37,7 @@ final class DeskStore implements AutoCloseable {
             s.execute("CREATE TABLE IF NOT EXISTS marks(id INTEGER PRIMARY KEY,path TEXT NOT NULL,title TEXT NOT NULL DEFAULT '',chapter INTEGER NOT NULL,place TEXT NOT NULL DEFAULT '',text TEXT NOT NULL,color INTEGER NOT NULL,note TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");
             s.execute("CREATE INDEX IF NOT EXISTS marks_book ON marks(path,chapter)");
             // 5.106: how the phone made the mark (underline, strike, note) and the coloured verses
-            try { s.execute("ALTER TABLE marks ADD COLUMN kind TEXT NOT NULL DEFAULT ''"); } catch (SQLException exists) {}
+            column(db, "marks", "kind", "TEXT NOT NULL DEFAULT ''");
             s.execute("CREATE TABLE IF NOT EXISTS verse_marks(ref TEXT PRIMARY KEY,color INTEGER NOT NULL,created INTEGER NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS titles(bible INTEGER NOT NULL,book TEXT NOT NULL,chapter INTEGER NOT NULL,verse INTEGER NOT NULL,ord INTEGER NOT NULL,text TEXT NOT NULL,PRIMARY KEY(bible,book,chapter,verse,ord))");
             s.execute("CREATE TABLE IF NOT EXISTS commentaries(id INTEGER PRIMARY KEY,title TEXT NOT NULL,source TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL)");
@@ -54,6 +54,13 @@ final class DeskStore implements AutoCloseable {
             s.execute("CREATE TABLE IF NOT EXISTS focus(id INTEGER PRIMARY KEY,day TEXT NOT NULL,subject TEXT NOT NULL DEFAULT '',minutes INTEGER NOT NULL,ended INTEGER NOT NULL)");
         }
         loadSettings();
+    }
+    /** 5.108: a column that is missing is added; one that is there is left alone. Any other failure is a real one and is not hidden. */
+    static void column(Connection db, String table, String name, String type) throws SQLException {
+        try (Statement s = db.createStatement()) {
+            try (ResultSet r = s.executeQuery("PRAGMA table_info(" + table + ")")) { while (r.next()) if (r.getString("name").equalsIgnoreCase(name)) return; }
+            s.execute("ALTER TABLE " + table + " ADD COLUMN " + name + " " + type);
+        }
     }
     @Override public void close() { writer.shutdown(); try { writer.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) {} try { db.close(); } catch (SQLException ignored) {} }
 
@@ -78,7 +85,7 @@ final class DeskStore implements AutoCloseable {
         if (v.equals(settings.put(key, v))) return; // unchanged: nothing to write
         try { writer.execute(() -> write(key, v)); } catch (java.util.concurrent.RejectedExecutionException closed) { write(key, v); }
     }
-    synchronized void write(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value); p.executeUpdate(); } catch (SQLException ignored) {} }
+    synchronized void write(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value); p.executeUpdate(); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
     /** Waits for the settings still being saved (tests and closing). */
     void flush() { try { writer.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {} }
 

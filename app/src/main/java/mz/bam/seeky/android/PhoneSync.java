@@ -151,7 +151,8 @@ final class PhoneSync implements OnlineBox.Local {
                 try (StudyStore db = new StudyStore(c)) { ContentValues v = new ContentValues(); v.put("updated", n.updated); v.put("created", n.created); db.getWritableDatabase().update("notes", v, "id=?", new String[]{"" + id}); }
                 ids.link(id, n.uuid);
             }
-            for (String u : ch.delete) { long local = ids.local(u); if (local > 0) { try { NotepadStore.trash(c, local); } catch (Exception ignored) {} } ids.getWritableDatabase().delete("ids", "kind='note' AND uuid=?", new String[]{u}); }
+            for (String u : ch.delete) { long local = ids.local(u); if (local > 0) { try { NotepadStore.trash(c, local); } catch (Exception e) { AppDiagnostics.record(c, "sync-trash", e); continue; } } // stays linked: the next synchronisation tries again
+                 ids.getWritableDatabase().delete("ids", "kind='note' AND uuid=?", new String[]{u}); }
             for (Map.Entry<String, Long> t : ch.tombs.entrySet()) ids.tomb(t.getKey(), t.getValue());
         }
         if (!ch.progress.isEmpty()) {

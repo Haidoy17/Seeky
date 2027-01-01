@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.0)" variant="all" version="8.13.0">
+
+    <issue
+        id="MissingPermission"
+        message="Call requires permission which may be rejected by user: code should explicitly check to see if permission is available (with `checkPermission`) or explicitly handle a potential `SecurityException`"
+        errorLine1="  void start()throws Exception{int min=AudioRecord.getMinBufferSize(16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT);if(min&lt;=0)throw new IOException(&quot;O microfone não está disponível neste aparelho.&quot;);input=new AudioRecord(MediaRecorder.AudioSource.MIC,16000,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(8192,min*2));if(input.getState()!=AudioRecord.STATE_INITIALIZED){input.release();throw new IOException(&quot;Não foi possível abrir o microfone.&quot;);}if(!ReadingAudioFocus.get(a).acquire(this,()->stop(true))){input.release();throw new IOException(&quot;Som ocupado por outra aplicação.&quot;);}ambient=new AmbientHold(a);File folder=new File(a.getFilesDir(),&quot;voice-notes&quot;);folder.mkdirs();file=new File(folder,UUID.randomUUID()+&quot;.wav&quot;);status=a.text(&quot;A gravar · 00:00&quot;,15);dialog=new UiDialog.Builder(a).setTitle(title).setView(status).setPositiveButton(&quot;Parar e guardar&quot;,(d,w)->stop(true)).setNeutralButton(&quot;Descartar&quot;,(d,w)->stop(false)).create();dialog.setOnCancelListener(d->stop(true));dialog.show();input.startRecording();began=SystemClock.elapsedRealtime();clock.post(tick);work.execute(this::record);}"
+        errorLine2="                                                                                                                                                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/VoiceNotes.java"
+            line="16"
+            column="224"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1="    void filters(){LinearLayout fields=a.column(),columns=a.row(),left=a.column(),right=a.column();left.addView(a.label(&quot;Ordenar por&quot;,13,a.accent));RadioGroup order=new RadioGroup(a);String[] names={&quot;Título&quot;,&quot;Autor&quot;,&quot;Data&quot;,&quot;Recentes&quot;,&quot;Percentagem&quot;};for(int n=0;n&lt;names.length;n++){RadioButton radio=new RadioButton(a);radio.setId(100+n);radio.setText(tr(names[n]));radio.setTextColor(a.text);radio.setChecked(sort==n);order.addView(radio);}left.addView(order);right.addView(a.label(&quot;Estado de leitura&quot;,13,a.accent));CheckBox[] states=new CheckBox[3];String[] labels={&quot;Não lidos&quot;,&quot;A ler&quot;,&quot;Finalizados&quot;};for(int n=0;n&lt;3;n++){CheckBox box=new CheckBox(a);box.setText(tr(labels[n]));box.setTextColor(a.text);box.setChecked((mask&amp;(1&lt;&lt;n))!=0);right.addView(box);states[n]=box;}CheckBox fav=new CheckBox(a);fav.setText(tr(&quot;Só favoritos&quot;));fav.setTextColor(a.text);fav.setChecked(onlyFavorites);right.addView(fav);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));columns.addView(right,new LinearLayout.LayoutParams(0,-2,1));fields.addView(columns);fields.addView(a.label(&quot;Disposição&quot;,13,a.accent));ChoiceSpinner layout=new ChoiceSpinner(a);layout.setAdapter(new ArrayAdapter&lt;String>(a,android.R.layout.simple_spinner_item,new String[]{tr(&quot;Estante&quot;),tr(&quot;Grelha&quot;),tr(&quot;Lista&quot;)}));layout.setSelection(mode);fields.addView(layout);fields.addView(a.label(&quot;Acabamento da estante&quot;,13,a.accent));ChoiceSpinner woodPick=new ChoiceSpinner(a);String[] woods=new String[BookShelfRow.WOODS.length];for(int n=0;n&lt;woods.length;n++)woods[n]=tr(BookShelfRow.WOODS[n]);woodPick.setAdapter(new ArrayAdapter&lt;String>(a,android.R.layout.simple_spinner_item,woods));woodPick.setSelection(BookShelfRow.wood(a));fields.addView(woodPick);fields.addView(new SizeControl(a,&quot;Capas&quot;,&quot;icon_size&quot;,n->{a.iconSize=n;draw();}));fields.addView(a.label(&quot;Tipo de livro&quot;,13,a.accent));ChoiceSpinner format=new ChoiceSpinner(a);format.setAdapter(new ArrayAdapter&lt;String>(a,android.R.layout.simple_spinner_item,new String[]{tr(&quot;Todos&quot;),&quot;PDF&quot;,&quot;EPUB&quot;,&quot;Word DOCX&quot;,tr(&quot;Texto&quot;)}));format.setSelection(type);fields.addView(format);a.dialog().setTitle(&quot;Organizar livros&quot;).setView(fields).setPositiveButton(&quot;Aplicar&quot;,(d,w)->{sort=Math.max(0,order.getCheckedRadioButtonId()-100);mask=0;for(int n=0;n&lt;3;n++)if(states[n].isChecked())mask|=1&lt;&lt;n;onlyFavorites=fav.isChecked();mode=layout.getSelectedItemPosition();type=format.getSelectedItemPosition();prefs.edit().putInt(&quot;shelf_wood&quot;,woodPick.getSelectedItemPosition()).apply();page=0;save();reload();}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/BookLibrary.java"
+            line="124"
+            column="2227"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                            ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="285"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                              ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="303"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="754"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="769"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="2147"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="2209"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="2317"/>
+    </issue>
+
+    <issue
+        id="ResourceType"
+        message="Expected resource of type id"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="2381"/>
+    </issue>
+
+    <issue
+        id="StartActivityAndCollapseDeprecated"
+        message="TileService#startActivityAndCollapse(Intent) is deprecated. Use TileService#startActivityAndCollapse(PendingIntent) instead."
+        errorLine1="  else startActivityAndCollapse(i);"
+        errorLine2="                                ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/FlashTileService.java"
+            line="51"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER"
+        errorLine1="            if (Build.VERSION.SDK_INT >= 26) t.setJustificationMode(align == 3 ? android.text.Layout.JUSTIFICATION_MODE_INTER_WORD : android.text.Layout.JUSTIFICATION_MODE_NONE);"
+        errorLine2="                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/BibleReaderActivity.java"
+            line="169"
+            column="82"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER"
+        errorLine1="            if (Build.VERSION.SDK_INT >= 26) t.setJustificationMode(align == 3 ? android.text.Layout.JUSTIFICATION_MODE_INTER_WORD : android.text.Layout.JUSTIFICATION_MODE_NONE);"
+        errorLine2="                                                                                                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/BibleReaderActivity.java"
+            line="169"
+            column="134"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
+        errorLine1="        LinearLayout verse=new LinearLayout(c);verse.setGravity(Gravity.CENTER_VERTICAL);verse.setPadding(dp(11),0,dp(12),0);verse.addView(new Icons(c,&quot;book&quot;,palette.accent),new LinearLayout.LayoutParams(dp(17),dp(17)));TextView verseText=label(&quot;Passagem&quot;,12,palette.accent);verseText.setTypeface(Typeface.create(&quot;sans-serif-medium&quot;,0));verseText.setPadding(dp(6),0,0,0);verse.addView(verseText);verse.setContentDescription(AppLanguage.text(c,&quot;Consultar passagem bíblica&quot;));verse.setOnClickListener(v->actions.passage());ripple(verse);line.addView(verse,new LinearLayout.LayoutParams(-2,dp(34)));addView(line,block(36,4));"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                             ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/FlashPanelView.java"
+            line="41"
+            column="334"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
+        errorLine1="        LinearLayout top=new LinearLayout(c);top.setGravity(Gravity.CENTER_VERTICAL);top.addView(new Icons(c,FileVisual.symbol(e.name,e.mime,false),palette.glyph()),new LinearLayout.LayoutParams(dp(24),dp(24)));LinearLayout copy=new LinearLayout(c);copy.setOrientation(VERTICAL);copy.setPadding(dp(10),0,dp(4),0);TextView name=label(&quot;&quot;,13,palette.ink);name.setText(e.name);name.setTypeface(Typeface.create(&quot;sans-serif-medium&quot;,0));name.setSingleLine(true);name.setEllipsize(TextUtils.TruncateAt.MIDDLE);copy.addView(name);TextView info=label(&quot;&quot;,11,palette.muted);info.setText((e.size&lt;0?&quot;&quot;:Rules.bytes(e.size)+&quot; · &quot;)+AppLanguage.text(c,FlashFiles.place(e)));info.setSingleLine(true);info.setPadding(0,dp(3),0,0);copy.addView(info);top.addView(copy,new LinearLayout.LayoutParams(0,-2,1));View back=icon(&quot;close&quot;,&quot;Fechar opções&quot;,this::closeOptions);top.addView(back,new LinearLayout.LayoutParams(dp(40),dp(40)));sheet.addView(top);"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                          ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/FlashPanelView.java"
+            line="63"
+            column="427"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: Typeface.NORMAL, Typeface.BOLD, Typeface.ITALIC, Typeface.BOLD_ITALIC"
+        errorLine1="        TextView t = new TextView(c); t.setText(AppLanguage.text(c, text)); t.setTextSize(13); t.setTextColor(p.accent); t.setTypeface(Typeface.create(&quot;sans-serif-medium&quot;, 0)); t.setSingleLine(true); t.setPadding(PlusUi.dp(c, 7), 0, 0, 0); b.addView(t);"
+        errorLine2="                                                                                                                                                                            ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/FlashPassages.java"
+            line="78"
+            column="173"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED"
+        errorLine1="        setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/LyricLine.java"
+            line="29"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(1);return v;}"
+        errorLine2="                                                                              ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/MainActivity.java"
+            line="71"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" LinearLayout row(){LinearLayout v=new LinearLayout(this);v.setOrientation(0);v.setGravity(Gravity.CENTER_VERTICAL);return v;}"
+        errorLine2="                                                                           ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/MainActivity.java"
+            line="72"
+            column="76"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one or more of: Intent.FLAG_GRANT_READ_URI_PERMISSION, Intent.FLAG_GRANT_WRITE_URI_PERMISSION"
+        errorLine1=" protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(PdfTools.result(this,request,result,data)||ScanActivity.result(this,request,result,data)||PrivateFolder.result(this,request,result,data)||Auth.result(request,result))return;if(AutoBackup.result(this,request,result,data))return;if(request==BookCovers.REQUEST){BookCovers.result(this,result,data);return;}if(request==ImportWork.FOLDER){if(result==RESULT_OK&amp;&amp;data!=null)ImportWork.folder(this,data,studies.prefs.getLong(&quot;import_folder_subject&quot;,0),studies.prefs.getBoolean(&quot;import_folder_books&quot;,true));return;}if(request==StudyHub.IMPORT_REPORT){if(studies!=null)studies.result(request,result,data);return;}if(request==BookLibrary.IMPORT){if(result==RESULT_OK&amp;&amp;data!=null)studies.imported(data,true);return;}if(request==50||request==51){notebookResult(request,result,data);return;}if(request>=40&amp;&amp;request&lt;=43){if(studies!=null)studies.result(request,result,data);return;}if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();if(request==10){try{int flags=data.getFlags()&amp;(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(uri,flags);db.addRoot(uri);render();scan();}catch(Exception e){showError(e);}}else if(request==20)export(uri);else if(request==21)exportActivity(uri);}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/MainActivity.java"
+            line="319"
+            column="1248"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void range(SpeechProfile voice,int current,int total){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);EditText first=new EditText(a),count=new EditText(a);first.setInputType(InputType.TYPE_CLASS_NUMBER);count.setInputType(InputType.TYPE_CLASS_NUMBER);first.setText(&quot;&quot;+(current+1));count.setText(&quot;&quot;+(total-current));wrap.addView(a.text(&quot;Começar na parte&quot;,13));wrap.addView(first);wrap.addView(a.text(&quot;Quantidade de partes&quot;,13));wrap.addView(count);UiDialog dialog=new UiDialog.Builder(a).setTitle(&quot;Intervalo de narração&quot;).setView(wrap).setPositiveButton(&quot;Continuar&quot;,null).setNegativeButton(&quot;Cancelar&quot;,null).create();dialog.show();dialog.getButton(-1).setOnClickListener(v->{try{ChapterRange range=ChapterRange.next(Integer.parseInt(first.getText().toString())-1,Integer.parseInt(count.getText().toString()),total);dialog.dismiss();choose(voice,range,null);}catch(Exception e){toast(&quot;Escolha um intervalo dentro do livro.&quot;);}});}"
+        errorLine2="                                                                                                                 ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="10"
+            column="114"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void choose(SpeechProfile voice,ChapterRange range,String selection){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);wrap.addView(a.text(&quot;Formato de saída&quot;,14));RadioGroup mode=new RadioGroup(a);RadioButton parts=new RadioButton(a),single=new RadioButton(a);parts.setId(101);single.setId(102);parts.setText(tr(&quot;Um ficheiro por capítulo ou página&quot;));single.setText(tr(&quot;Um único ficheiro&quot;));parts.setTextColor(a.ink);single.setTextColor(a.ink);mode.addView(parts);mode.addView(single);mode.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_single&quot;,false)?102:101);wrap.addView(mode);wrap.addView(a.text(&quot;Tipo de ficheiro&quot;,14));RadioGroup kind=new RadioGroup(a);RadioButton mp3=new RadioButton(a),wav=new RadioButton(a);mp3.setId(201);wav.setId(202);mp3.setText(tr(&quot;MP3 · cerca de 10 vezes mais pequeno, para qualquer leitor&quot;));wav.setText(tr(&quot;WAV · sem compressão&quot;));mp3.setTextColor(a.ink);wav.setTextColor(a.ink);kind.addView(mp3);kind.addView(wav);kind.check(a.getSharedPreferences(&quot;seeky&quot;,0).getBoolean(&quot;narration_mp3&quot;,true)?201:202);wrap.addView(kind);SharedPreferences bg=a.getSharedPreferences(&quot;reading_background&quot;,0);CheckBox music=new CheckBox(a);music.setText(tr(&quot;Guardar com fundo&quot;));music.setTextColor(a.ink);music.setEnabled(!bg.getString(&quot;path&quot;,&quot;&quot;).isEmpty());music.setChecked(bg.getBoolean(&quot;export&quot;,false)&amp;&amp;music.isEnabled());wrap.addView(music);TextView sample=a.button(&quot;Ouvir prévia de 30 segundos&quot;,()->new NarrationPreview(a,voice,range.first,selection,music.isChecked()).show());UiBox.style(sample);wrap.addView(sample);wrap.addView(a.text(&quot;O progresso fica guardado. Pode pausar e retomar sem gerar de novo os trechos concluídos.&quot;,12));new UiDialog.Builder(a).setTitle(&quot;Opções da narração&quot;).setView(wrap).setPositiveButton(&quot;Escolher pasta&quot;,(d,w)->{pending=new Bundle();pending.putString(&quot;engine&quot;,voice.engine);pending.putString(&quot;voice&quot;,voice.voice);pending.putString(&quot;language&quot;,voice.language);pending.putBoolean(&quot;online&quot;,voice.online);pending.putFloat(&quot;rate&quot;,voice.rate);pending.putInt(&quot;first&quot;,range.first);pending.putInt(&quot;last&quot;,range.last);pending.putBoolean(&quot;single&quot;,mode.getCheckedRadioButtonId()==102);pending.putBoolean(&quot;mp3&quot;,kind.getCheckedRadioButtonId()==201);a.getSharedPreferences(&quot;seeky&quot;,0).edit().putBoolean(&quot;narration_single&quot;,mode.getCheckedRadioButtonId()==102).putBoolean(&quot;narration_mp3&quot;,kind.getCheckedRadioButtonId()==201).apply();bg.edit().putBoolean(&quot;export&quot;,music.isChecked()).apply();if(music.isChecked()){pending.putString(&quot;background&quot;,bg.getString(&quot;path&quot;,&quot;&quot;));pending.putInt(&quot;background_volume&quot;,bg.getInt(&quot;volume&quot;,15));}if(selection!=null)pending.putString(&quot;selection&quot;,selection);SpeechEvents.State active=SpeechEvents.state;if(active.active&amp;&amp;!active.paused)ReadAloudService.control(a,ReadAloudService.PAUSE,active.token);try{a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),REQUEST);}catch(Exception e){pending=null;toast(e.getMessage());}}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                                                                ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="11"
+            column="129"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one or more of: Intent.FLAG_GRANT_READ_URI_PERMISSION, Intent.FLAG_GRANT_WRITE_URI_PERMISSION"
+        errorLine1=" void result(int request,int result,Intent data){if(request!=REQUEST)return;Bundle chosen=pending;pending=null;if(result!=Activity.RESULT_OK||data==null||data.getData()==null||chosen==null)return;try{Uri tree=data.getData();int flags=data.getFlags()&amp;(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);if((flags&amp;Intent.FLAG_GRANT_WRITE_URI_PERMISSION)==0)throw new IllegalStateException(tr(&quot;A pasta não permite gravar.&quot;));try{a.getContentResolver().takePersistableUriPermission(tree,flags);}catch(SecurityException ignored){}notifications();if(chosen.containsKey(&quot;resume_job&quot;)){NarrationJob job=NarrationJob.load(a,chosen.getString(&quot;resume_job&quot;));job.put(&quot;tree&quot;,tree.toString());job.put(&quot;folder&quot;,&quot;&quot;);job.put(&quot;pending_uri&quot;,&quot;&quot;);job.save();a.startForegroundService(new Intent(a,NarrationExportService.class).setAction(NarrationExportService.START).putExtra(&quot;resume_job&quot;,job.id()));toast(&quot;A retomar na nova pasta…&quot;);return;}a.startForegroundService(new Intent(a,NarrationExportService.class).setAction(NarrationExportService.START).setDataAndType(a.uri,a.mime).putExtras(chosen).putExtra(&quot;name&quot;,a.name).putExtra(&quot;display_title&quot;,a.getIntent().getStringExtra(&quot;study_title&quot;)).putExtra(&quot;tree&quot;,tree.toString()));toast(&quot;A gerar narração. Acompanhe na notificação.&quot;);}catch(Exception e){toast(e.getMessage());}}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/NarrationOptions.java"
+            line="17"
+            column="511"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" static LinearLayout column(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(1);l.setPadding(dp(c,12),dp(c,6),dp(c,12),dp(c,6));return l;}"
+        errorLine2="                                                                                           ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/PlusUi.java"
+            line="12"
+            column="92"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="    LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}"
+        errorLine2="                                                                              ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/QuickSearchService.java"
+            line="47"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="    LinearLayout column(){LinearLayout column=new LinearLayout(a);column.setOrientation(1);return column;}"
+        errorLine2="                                                                                        ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderChrome.java"
+            line="36"
+            column="89"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER"
+        errorLine1="        if(Build.VERSION.SDK_INT>=26)a.bookText.setJustificationMode(prefs.getBoolean(&quot;reader_justify&quot;,false)?android.text.Layout.JUSTIFICATION_MODE_INTER_WORD:android.text.Layout.JUSTIFICATION_MODE_NONE);"
+        errorLine2="                                                                                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderChrome.java"
+            line="214"
+            column="111"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER"
+        errorLine1="        if(Build.VERSION.SDK_INT>=26)a.bookText.setJustificationMode(prefs.getBoolean(&quot;reader_justify&quot;,false)?android.text.Layout.JUSTIFICATION_MODE_INTER_WORD:android.text.Layout.JUSTIFICATION_MODE_NONE);"
+        errorLine2="                                                                                                                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderChrome.java"
+            line="214"
+            column="161"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="        Set&lt;View> primary=new HashSet&lt;>(Arrays.asList(jobs,engines,onlineGoogle,natural,voicePicker,preview,apply,info,retry,speed,speedBar,start,saveAudio,transport));LinearLayout options=new LinearLayout(a);options.setOrientation(1);List&lt;View> visible=new ArrayList&lt;>();for(int n=0;n&lt;panel.content.getChildCount();n++){View child=panel.content.getChildAt(n);String description=String.valueOf(child.getContentDescription());if(primary.contains(child)||description.startsWith(&quot;Fundo de áudio&quot;)||description.startsWith(&quot;Pausar&quot;)||description.startsWith(&quot;Continuar&quot;)||description.startsWith(&quot;Parar leitura&quot;))visible.add(child);}List&lt;View> all=new ArrayList&lt;>();for(int n=0;n&lt;panel.content.getChildCount();n++)all.add(panel.content.getChildAt(n));panel.content.removeAllViews();options.removeAllViews();for(View child:all)if(visible.contains(child))panel.content.addView(child);else options.addView(child);options.setVisibility(View.GONE);TextView toggle=a.button(&quot;Opções de voz&quot;,()->options.setVisibility(options.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE));UiBox.style(toggle);panel.content.addView(toggle);panel.content.addView(options);"
+        errorLine2="                                                                                                                                                                                                                                        ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderSpeech.java"
+            line="87"
+            column="233"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void compare(){if(!ready())return;LinearLayout view=new LinearLayout(a);view.setOrientation(1);view.addView(a.text(&quot;Original extraído · &quot;+source.length()+&quot; caracteres&quot;,13));TextView original=a.text(source.length()>80000?source.substring(0,80000)+&quot;\n[pré-visualização parcial]&quot;:source,14);original.setTextIsSelectable(true);view.addView(original);view.addView(a.text(&quot;Cópia de estudo · &quot;+draft.text.length()+&quot; caracteres&quot;,13));TextView copy=a.text(draft.text.length()>80000?draft.text.substring(0,80000)+&quot;\n[pré-visualização parcial]&quot;:draft.text,14);copy.setTextIsSelectable(true);view.addView(copy);ScrollView scroll=new ScrollView(a);scroll.addView(view);new UiDialog.Builder(a).setTitle(&quot;Comparar os textos desta parte&quot;).setMessage(&quot;O original não é alterado. A comparação apresenta os dois textos, sem calcular diferenças linha a linha.&quot;).setView(scroll).setPositiveButton(&quot;Fechar&quot;,null).show();}"
+        errorLine2="                                                                                             ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderTools.java"
+            line="25"
+            column="94"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void search(boolean deep){LinearLayout fields=new LinearLayout(a);fields.setOrientation(1);EditText query=new EditText(a);query.setSingleLine();query.setHint(AppLanguage.text(query.getContext(),&quot;Palavra ou frase&quot;));fields.addView(query);android.content.SharedPreferences settings=a.getSharedPreferences(&quot;seeky&quot;,0);CheckBox accents=new CheckBox(a),whole=new CheckBox(a),notes=new CheckBox(a);accents.setText(AppLanguage.text(accents.getContext(),&quot;Ignorar acentos&quot;));accents.setChecked(settings.getBoolean(&quot;reader_search_accents&quot;,true));whole.setText(AppLanguage.text(whole.getContext(),&quot;Palavra inteira&quot;));whole.setChecked(settings.getBoolean(&quot;reader_search_whole&quot;,false));notes.setText(AppLanguage.text(notes.getContext(),&quot;Incluir notas, destaques, sublinhados e marcadores&quot;));notes.setChecked(settings.getBoolean(&quot;reader_search_annotations&quot;,true));for(CheckBox box:new CheckBox[]{accents,whole,notes}){box.setTextColor(a.ink);box.setMinHeight(a.dp(48));fields.addView(box);}new UiDialog.Builder(a).setTitle(deep?&quot;Procura profunda&quot;:&quot;Procurar nesta parte&quot;).setMessage(&quot;Pesquisa o texto e as anotações. Até 200 resultados; digitalizações precisam de OCR.&quot;).setView(fields).setPositiveButton(&quot;Procurar&quot;,(d,w)->{settings.edit().putBoolean(&quot;reader_search_accents&quot;,accents.isChecked()).putBoolean(&quot;reader_search_whole&quot;,whole.isChecked()).putBoolean(&quot;reader_search_annotations&quot;,notes.isChecked()).apply();runSearch(query.getText().toString().trim(),deep);}).setNegativeButton(&quot;Cancelar&quot;,null).show();}"
+        errorLine2="                                                                                         ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderTools.java"
+            line="108"
+            column="90"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void zoom(boolean up){if(a.kind.equals(&quot;pdf&quot;)&amp;&amp;!pdfText){int part=current();a.worker.execute(()->{try(android.graphics.pdf.PdfRenderer.Page page=a.pdf.openPage(part)){int[] size=ImageBudget.fit(page.getWidth(),page.getHeight(),1440,900000);Bitmap b=Bitmap.createBitmap(size[0],size[1],Bitmap.Config.ARGB_8888);b.eraseColor(Color.WHITE);page.render(b,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);a.ui(()->{LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);ZoomImageView image=new ZoomImageView(a);image.setImageBitmap(b);wrap.addView(image,new LinearLayout.LayoutParams(-1,a.dp(370)));LinearLayout buttons=new LinearLayout(a);buttons.addView(a.button(&quot;−&quot;,()->image.zoom(.8f)));buttons.addView(a.button(&quot;Ajustar&quot;,image::fit));buttons.addView(a.button(&quot;+&quot;,()->image.zoom(1.25f)));wrap.addView(buttons);new UiDialog.Builder(a).setTitle(location(part)+&quot; · zoom&quot;).setView(wrap).setPositiveButton(&quot;Fechar&quot;,null).show();image.post(()->{image.fit();if(up)image.zoom(1.25f);});});}catch(Exception|OutOfMemoryError e){fail(e);}});}else a.font(up?2:-2);}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/ReaderTools.java"
+            line="114"
+            column="493"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" static void show(Activity a,SeekyAiVault vault,ExecutorService worker,Runnable changed,Verification verification){AppPalette colors=AppPalette.of(a);LinearLayout form=new LinearLayout(a);form.setOrientation(1);"
+        errorLine2="                                                                                                                                                                                                                ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/SeekyAiSettings.java"
+            line="20"
+            column="209"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(1);return v;}"
+        errorLine2="                                                                              ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/StudyAssistantActivity.java"
+            line="25"
+            column="79"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" static void form(ReaderActivity a,long material,int part,String text,int type){LinearLayout wrap=new LinearLayout(a);wrap.setOrientation(1);EditText title=new EditText(a),body=new EditText(a);title.setHint(type==0?&quot;Título da anotação&quot;:&quot;Pergunta / frente do cartão&quot;);title.setMinLines(2);body.setHint(type==0?&quot;Apontamento&quot;:&quot;Resposta / verso do cartão&quot;);body.setMinLines(4);body.setText(text);if(type==2)title.setText(AppLanguage.text(title.getContext(),&quot;Complete a lacuna: [...]&quot;));wrap.addView(title);wrap.addView(body);TextView hint=a.text(&quot;Ligado ao material e à página/capítulo de origem. Preencha a pergunta com as suas palavras.&quot;,12);wrap.addView(hint);AlertDialog dialog=new UiDialog.Builder(a).setTitle(type==0?&quot;Anotação em Estudos&quot;:&quot;Cartão em Estudos&quot;).setView(wrap).setPositiveButton(&quot;Guardar&quot;,null).setNegativeButton(&quot;Cancelar&quot;,null).create();dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{try{String front=StudySchedule.valid(title.getText().toString(),type==0?200:5000,&quot;Título / pergunta&quot;),back=StudySchedule.valid(body.getText().toString(),type==0?200000:20000,&quot;Conteúdo&quot;);dialog.dismiss();a.worker.execute(()->{try(StudyStore db=new StudyStore(a)){StudyStore.Row source=db.get(&quot;materials&quot;,material);if(source==null)throw new IllegalStateException(&quot;Material já não disponível em Estudos.&quot;);long now=System.currentTimeMillis();if(type==0)db.save(&quot;notes&quot;,0,StudyStore.values(&quot;subject&quot;,source.n(&quot;subject&quot;),&quot;material&quot;,material,&quot;segment&quot;,part,&quot;title&quot;,front,&quot;body&quot;,back,&quot;created&quot;,now,&quot;updated&quot;,now));else db.save(&quot;cards&quot;,0,StudyStore.values(&quot;subject&quot;,source.n(&quot;subject&quot;),&quot;material&quot;,material,&quot;segment&quot;,part,&quot;front&quot;,front,&quot;back&quot;,back,&quot;due&quot;,now,&quot;updated&quot;,now));a.ui(()->Toast.makeText(a,&quot;Guardado em Estudos.&quot;,Toast.LENGTH_LONG).show());}catch(Exception e){a.ui(()->new UiDialog.Builder(a).setTitle(&quot;Guardar em Estudos&quot;).setMessage(e.getMessage()).setPositiveButton(&quot;Fechar&quot;,null).show());}});}catch(Exception e){Toast.makeText(a,e.getMessage(),Toast.LENGTH_LONG).show();}});}"
+        errorLine2="                                                                                                                                          ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/StudyCapture.java"
+            line="5"
+            column="139"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  root=new LinearLayout(host);root.setOrientation(1);root.setPadding(dp(17),dp(10),dp(17),dp(14));root.setBackground(GlassDrawable.sheet(host,26,GlassDrawable.blurs(host)));root.setClipToOutline(true);"
+        errorLine2="                                                  ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiDialog.java"
+            line="25"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  if(spec.items!=null){LinearLayout wrapper=new LinearLayout(host);wrapper.setOrientation(1);if(spec.message!=null){TextView note=text(spec.message,12,muted);note.setPadding(dp(3),0,dp(3),dp(12));wrapper.addView(note);}ListView choices=new ListView(host);choiceList=choices;choices.setTag(UiSpacing.FLAT);choices.setDivider(null);choices.setDividerHeight(0);choices.setAdapter(new ChoiceRows());choices.setOnItemClickListener((parent,view,pos,id)->{if(spec.multi){spec.checked[pos]=!spec.checked[pos];if(spec.multiChoice!=null)spec.multiChoice.onClick(this,pos,spec.checked[pos]);choices.invalidateViews();}else{if(spec.choice!=null)spec.choice.onClick(this,pos);if(!spec.single)dismiss();}});wrapper.addView(choices,new LinearLayout.LayoutParams(-1,0,1));body=wrapper;root.addView(body,main);desired=dp(140)+Math.min(spec.items.length,10)*dp(58);}"
+        errorLine2="                                                                                          ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiDialog.java"
+            line="28"
+            column="91"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  else{ScrollView scroll=new ScrollView(host);scroll.setFillViewport(false);LinearLayout content=new LinearLayout(host);content.setOrientation(1);if(spec.message!=null){TextView message=text(spec.message,13,muted);message.setLineSpacing(dp(3),1.05f);message.setPadding(dp(3),0,dp(3),dp(12));message.setTextIsSelectable(true);content.addView(message);}View custom=spec.view;if(custom instanceof ScrollView){ScrollView old=(ScrollView)custom;if(old.getChildCount()>0){custom=old.getChildAt(0);old.removeView(custom);}}if(custom!=null){if(custom.getParent() instanceof ViewGroup)((ViewGroup)custom.getParent()).removeView(custom);style(custom);content.addView(custom,new LinearLayout.LayoutParams(-1,-2));}scroll.addView(content);body=scroll;root.addView(body,main);int width=Math.min(host.getResources().getDisplayMetrics().widthPixels-dp(24),dp(540));content.measure(View.MeasureSpec.makeMeasureSpec(Math.max(1,width-dp(34)),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));desired=dp(140)+content.getMeasuredHeight();}"
+        errorLine2="                                                                                                                                               ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiDialog.java"
+            line="29"
+            column="144"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  ChoiceRow(){super(host);setGravity(Gravity.CENTER_VERTICAL);setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);setPadding(dp(10),dp(9),dp(10),dp(9));setMinimumHeight(dp(54));tile=new FrameLayout(host);icon=new Icons(host,&quot;dot&quot;,accent);tile.addView(icon,new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER));addView(tile,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout copy=new LinearLayout(host);copy.setOrientation(1);copy.setPadding(dp(12),0,dp(6),0);title=text(&quot;&quot;,14,ink);title.setTypeface(null,Typeface.BOLD);subtitle=text(&quot;&quot;,11,muted);copy.addView(title);copy.addView(subtitle);addView(copy,new LinearLayout.LayoutParams(0,-2,1));radio=new RadioButton(host);radio.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));radio.setClickable(false);radio.setFocusable(false);addView(radio,new LinearLayout.LayoutParams(dp(35),dp(35)));check=new CheckBox(host);check.setButtonTintList(android.content.res.ColorStateList.valueOf(accent));check.setClickable(false);check.setFocusable(false);addView(check,new LinearLayout.LayoutParams(dp(35),dp(35)));arrow=new Icons(host,&quot;chevron&quot;,muted);addView(arrow,new LinearLayout.LayoutParams(dp(18),dp(22)));}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                   ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiDialog.java"
+            line="52"
+            column="436"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  dialog=new Dialog(host);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);root=new LinearLayout(host);root.setOrientation(1);GradientDrawable shell=shape(surface,24);shell.setStroke(dp(1),palette.line);root.setBackground(palette.style.equals(&quot;aurora&quot;)||palette.style.equals(&quot;ouro&quot;)?new BrandSurface(host,BrandSurface.SHEET):GlassDrawable.sheet(host,24,GlassDrawable.blurs(host)));root.setClipToOutline(true);root.setPadding(dp(16),dp(10),dp(16),dp(12));"
+        errorLine2="                                                                                                                               ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiPanel.java"
+            line="22"
+            column="128"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  LinearLayout head=new LinearLayout(host);head.setGravity(Gravity.CENTER_VERTICAL);FrameLayout tile=new FrameLayout(host);GradientDrawable tileFill=new LiquidShape(GradientDrawable.Orientation.TL_BR,new int[]{ThemeColors.blend(accent,Color.WHITE,.18f),accent});tileFill.setCornerRadius(dp(16));tile.setBackground(tileFill);tile.addView(new Icons(host,symbol,AppPalette.on(accent)),new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER));head.addView(tile,new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout captions=new LinearLayout(host);captions.setOrientation(1);captions.setPadding(dp(12),0,dp(8),0);TextView label=text(title,19,ink);ThemeStyle.title(label,19);label.setMaxLines(2);label.setEllipsize(TextUtils.TruncateAt.MIDDLE);captions.addView(label);if(subtitle!=null&amp;&amp;!subtitle.isEmpty()){TextView sub=text(subtitle,11,muted);sub.setMaxLines(2);sub.setEllipsize(TextUtils.TruncateAt.MIDDLE);captions.addView(sub);}head.addView(captions,new LinearLayout.LayoutParams(0,-2,1));TextView close=text(&quot;×&quot;,27,muted);close.setGravity(Gravity.CENTER);close.setContentDescription(AppLanguage.text(close.getContext(),&quot;Fechar menu&quot;));close.setOnClickListener(v->dialog.dismiss());close.setBackground(new GlassDrawable(host,false,false,-1));head.addView(close,new LinearLayout.LayoutParams(dp(44),dp(44)));root.addView(head);"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiPanel.java"
+            line="24"
+            column="576"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1="  ScrollView scroll=new ScrollView(host);scroll.setFillViewport(false);scroll.setClipToPadding(false);content=new LinearLayout(host);content.setOrientation(1);content.setPadding(0,dp(14),0,dp(4));scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));dialog.setContentView(root);"
+        errorLine2="                                                                                                                                                            ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiPanel.java"
+            line="25"
+            column="157"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void action(String symbol,String title,String subtitle,boolean danger,Runnable task){LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(7),dp(8),dp(7));/* 5.93: linhas soltas sobre a folha de vidro, sem caixa nem contorno */row.setMinimumHeight(dp(52));int color=danger?0xffbd435c:accent;FrameLayout iconTile=new FrameLayout(host);int iconColor=danger?color:AppPalette.of(host).glyph();iconTile.addView(new Icons(host,symbol,iconColor),new FrameLayout.LayoutParams(dp(23),dp(23),Gravity.CENTER));row.addView(iconTile,new LinearLayout.LayoutParams(dp(36),dp(36)));LinearLayout copy=new LinearLayout(host);copy.setOrientation(1);copy.setPadding(dp(12),0,dp(6),0);TextView heading=text(title,14,danger?color:ink);heading.setTypeface(null,Typeface.BOLD);copy.addView(heading);if(subtitle!=null&amp;&amp;!subtitle.isEmpty()){TextView sub=text(subtitle,11,muted);sub.setMaxLines(2);copy.addView(sub);}row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));row.addView(new Icons(host,&quot;chevron&quot;,AppPalette.of(host).muted),new LinearLayout.LayoutParams(dp(17),dp(20)));row.setContentDescription(title+(subtitle==null?&quot;&quot;:&quot;. &quot;+subtitle));row.setOnClickListener(v->{dialog.dismiss();task.run();});Motion.touch(row);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);content.addView(row,lp);}"
+        errorLine2="                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiPanel.java"
+            line="30"
+            column="680"/>
+    </issue>
+
+    <issue
+        id="WrongConstant"
+        message="Must be one of: LinearLayout.HORIZONTAL, LinearLayout.VERTICAL"
+        errorLine1=" void quick(String[] symbols,String[] titles,Runnable[] actions){LinearLayout strip=new LinearLayout(host);for(int i=0;i&lt;titles.length;i++){final Runnable action=actions[i];LinearLayout item=new LinearLayout(host);item.setOrientation(1);item.setGravity(Gravity.CENTER);item.addView(new Icons(host,symbols[i],accent),new LinearLayout.LayoutParams(dp(23),dp(23)));TextView caption=text(titles[i],11,ink);caption.setGravity(Gravity.CENTER);caption.setPadding(0,dp(6),0,0);item.addView(caption);item.setContentDescription(titles[i]);item.setOnClickListener(v->{dialog.dismiss();action.run();});Motion.touch(item);strip.addView(item,new LinearLayout.LayoutParams(0,dp(70),1));}content.addView(strip);}"
+        errorLine2="                                                                                                                                                                                                                                          ~">
+        <location
+            file="src/main/java/mz/bam/seeky/android/UiPanel.java"
+            line="32"
+            column="235"/>
+    </issue>
+
+</issues>

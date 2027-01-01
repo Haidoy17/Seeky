@@ -15,21 +15,58 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Compilar APK de depuração (Gradle)
         run: ./gradlew --no-daemon assembleDebug
+      - name: Lint (um erro novo pára aqui)
+        run: ./gradlew --no-daemon lintDebug
       - name: Testes do núcleo (JVM)
         run: python3 tools/run_tests.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: seeky-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
+
+  # 5.108 (BUILD-06): os ecrãs, as notas, as cópias e a sincronização em Robolectric. Três partes ao mesmo tempo.
+  ecras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Dependências dos testes (conferidas por SHA-256)
+        run: |
+          mkdir -p "$RUNNER_TEMP/robolectric"; cd "$RUNNER_TEMP/robolectric"
+          # Primeiro o espelho da Google: o Maven Central recusa (429) quando as três partes pedem ao mesmo tempo.
+          baixar() { for M in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do curl -fsSL --retry 4 -o "$1" "$M/$2" && return; done; return 1; }
+          baixar ../ecj.jar org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
+          for v in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do baixar android-all-instrumented-$v.jar org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar; done
+          echo '<settings><mirrors><mirror><id>espelho-central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > ../maven.xml
+          sha256sum -c - <<'FIM'
+          f7686c4960cf70c2ebc5c500a73a8cfc04541b730c18f1c5c21329889b137f45  ../ecj.jar
+          1c3fd182c03d47626686ca3b39c4ec5bdb0898b1056f4eb8f96f32c6209a5c04  android-all-instrumented-13-robolectric-9030017-i7.jar
+          33c2d7cc4186d4605269d5d411fa1818972c5b30a9f70bfbbd3d430b076af52f  android-all-instrumented-15-robolectric-12650502-i7.jar
+          FIM
+      - name: Compilar
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
+          python3 tools/build_apk.py --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" --build-tools "$ANDROID_HOME/build-tools/36.0.0" --unsigned
+          mvn -B -q -s "$RUNNER_TEMP/maven.xml" -f tests/android_runtime/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/classpath.txt"
+      - name: Testes
+        run: python3 tests/android_runtime/run.py --ecj "$RUNNER_TEMP/ecj.jar" --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" --classpath-file "$RUNNER_TEMP/classpath.txt" --sdk-dir "$RUNNER_TEMP/robolectric" --parte ${{ matrix.parte }}/3
 
   # Versão comercial: APK assinado com a chave do Seeky (a mesma do módulo Seeky Vozes
   # Naturais), que actualiza a instalação existente sem perder dados. Requer os segredos
@@ -46,12 +83,12 @@ jobs:
       HAS_KEY: ${{ secrets.SEEKY_KEYSTORE_BASE64 != '' }}
       IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Sem chave configurada
         if: env.HAS_KEY != 'true'
         run: |
@@ -82,7 +119,7 @@ jobs:
           mkdir -p dist && cp "$APK" "dist/Seeky_${VERSION}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           echo "SEEKY_VERSION=$VERSION" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: env.HAS_KEY == 'true'
         with:
           name: seeky-release-apk
@@ -90,7 +127,7 @@ jobs:
           retention-days: 30
       - name: Publicar GitHub Release
         if: env.HAS_KEY == 'true' && env.IS_TAG == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           name: Seeky ${{ env.SEEKY_VERSION }}
           body_path: docs/RELEASE_NOTES.md

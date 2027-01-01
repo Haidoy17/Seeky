@@ -1,10 +1,10 @@
 {
-  "versionCode": 5017000,
-  "versionName": "5.107.0",
-  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.107.0-app.zip",
-  "sha256": "273b3fb38a1250b161eb32abee8b3e9772433d380010e3e2186a9df4e8b61ea0",
-  "bytes": 9828541,
+  "versionCode": 5018000,
+  "versionName": "5.108.0",
+  "app": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Desktop-5.108.0-app.zip",
+  "sha256": "ddebd2a4570449c9f3ebebfeb7581d60d7c13ad6b9e703d82a7bae75bd83e36d",
+  "bytes": 9965639,
   "installer": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/windows/Seeky-Setup-5.95.0-x64.exe",
   "installerSha256": "543f53dae8889c949886ac9ae208760811fde460174ba5264013d30225c65fb0",
-  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
+  "notes": "Mais segurança: as notas bloqueadas deixam de aparecer nos Estudos, nas pesquisas e na IA; as cópias levam tudo das notas e podem ter palavra-passe; no Windows as actualizações passam a ser assinadas; ligar o telemóvel ao computador e organizar PDF ficaram mais seguros."
 }

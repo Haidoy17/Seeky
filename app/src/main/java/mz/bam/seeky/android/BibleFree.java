@@ -105,7 +105,7 @@ final class BibleFree {
                 total += b.size();
                 if (total > 4 * MAX_ZIP) throw new IOException("Bíblia demasiado grande.");
                 String text = b.toString("UTF-8");
-                if (text.startsWith("﻿")) text = text.substring(1);
+                if (text.startsWith("\ufeff")) text = text.substring(1);
                 String id = "";
                 for (String line : text.split("\n", 30)) if (line.startsWith("\\id ")) { id = line.substring(4).trim().split("\\s+")[0]; break; }
                 if (id.isEmpty() || BibleText.code(id).isEmpty()) continue;

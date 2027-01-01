@@ -1,8 +1,8 @@
 {
-  "versionCode": 5017000,
-  "versionName": "5.107.0",
-  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.107.0.apk",
-  "sha256": "f0d5332b472da2f5df8b1250d87d57fe7a478a2736885e93a42348952602b8a9",
-  "bytes": 14267990,
-  "notes": "Organize as páginas de um PDF, no telemóvel e no computador: mude a ordem, rode, apague, duplique e substitua por páginas de outro PDF ou por fotografias. Também pode extrair, dividir e numerar. O original fica sempre como está."
+  "versionCode": 5018000,
+  "versionName": "5.108.0",
+  "apk": "https://raw.githubusercontent.com/Haidoy17/Seeky/main/entrega/Seeky_5.108.0.apk",
+  "sha256": "3fc974830ae673ad2c5b344f583ac539451f4aa2925dc00d5e03376adeaf3c55",
+  "bytes": 14300758,
+  "notes": "Mais segurança: as notas bloqueadas deixam de aparecer nos Estudos, nas pesquisas e na IA; as cópias levam tudo das notas e podem ter palavra-passe; no Windows as actualizações passam a ser assinadas; ligar o telemóvel ao computador e organizar PDF ficaram mais seguros."
 }

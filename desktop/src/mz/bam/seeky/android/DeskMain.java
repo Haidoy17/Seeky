@@ -111,11 +111,13 @@ public final class DeskMain extends Application {
         String shots = getParameters().getNamed().get("screenshots");
         if (shots != null && getParameters().getNamed().get("theme") != null) theme(getParameters().getNamed().get("theme")); // 5.87: capturas num tema escolhido
         if (shots != null) { demo(); screenshots(new java.io.File(shots), new ArrayList<>(getParameters().getNamed().get("only") != null ? Arrays.asList(getParameters().getNamed().get("only").split(",")) : Arrays.asList("home", "nav-wide", "nav-pinned", "nav-min", "bible", "bible-study", "study", "topics", "game", "notes", "studies", "studies-courses", "studies-course", "studies-subject", "ai", "ai-plan", "reader", "reader-grid", "reader-list", "book", "book-pdf", "book-search", "passage", "reader-resume", "marks", "ai-answer", "focus", "files", "music", "music-p-lyrics", "music-p-cover", "music-p-queue", "music-p-eq", "music-p-vinyl", "music-p-empty", "music-p-mini", "music-p-narrow", "music-albums", "videos", "flash", "flash-passage", "ai-find", "bible-target", "bible-jesus", "phone", "settings", "settings-voices", "dialog", "music-check", "music-locate"))); return; }
-        worker.execute(() -> DeskUpdates.check(this, false));
+        worker.execute(() -> { DeskUpdates.opened(this); DeskUpdates.check(this, false); });
     }
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
     java.io.File demoBook;
     /** 5.71: errors go to %APPDATA%\\Seeky\\erros.txt (the last 200 KB), to know what happened. */
+    /** ARQ-02: something the person did could not be written to the database. It is logged and said, never swallowed. */
+    static void lost(Exception e) { log("gravar", e); DeskMain d = instance; if (d != null) d.status("Não foi possível guardar. Verifique o espaço no disco e tente de novo."); }
     static synchronized void log(String where, Throwable e) {
         try {
             java.io.File f = new java.io.File(DeskStore.home(), "erros.txt");
