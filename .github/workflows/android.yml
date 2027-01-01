@@ -47,11 +47,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Dependências dos testes (Maven Central, conferidas por SHA-256)
+      - name: Dependências dos testes (conferidas por SHA-256)
         run: |
-          mkdir -p "$RUNNER_TEMP/robolectric"; cd "$RUNNER_TEMP/robolectric"; M=https://repo1.maven.org/maven2
-          curl -fsSL --retry 5 -o ../ecj.jar $M/org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
-          for v in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do curl -fsSL --retry 5 -O $M/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar; done
+          mkdir -p "$RUNNER_TEMP/robolectric"; cd "$RUNNER_TEMP/robolectric"
+          # Primeiro o espelho da Google: o Maven Central recusa (429) quando as três partes pedem ao mesmo tempo.
+          baixar() { for M in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do curl -fsSL --retry 4 -o "$1" "$M/$2" && return; done; return 1; }
+          baixar ../ecj.jar org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
+          for v in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do baixar android-all-instrumented-$v.jar org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar; done
+          echo '<settings><mirrors><mirror><id>google</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > ../maven.xml
           sha256sum -c - <<'FIM'
           f7686c4960cf70c2ebc5c500a73a8cfc04541b730c18f1c5c21329889b137f45  ../ecj.jar
           1c3fd182c03d47626686ca3b39c4ec5bdb0898b1056f4eb8f96f32c6209a5c04  android-all-instrumented-13-robolectric-9030017-i7.jar
@@ -61,7 +64,7 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null || true
           python3 tools/build_apk.py --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" --build-tools "$ANDROID_HOME/build-tools/36.0.0" --unsigned
-          mvn -B -q -f tests/android_runtime/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/classpath.txt"
+          mvn -B -q -s "$RUNNER_TEMP/maven.xml" -f tests/android_runtime/pom.xml dependency:build-classpath -Dmdep.outputFile="$RUNNER_TEMP/classpath.txt"
       - name: Testes
         run: python3 tests/android_runtime/run.py --ecj "$RUNNER_TEMP/ecj.jar" --android-jar "$ANDROID_HOME/platforms/android-36/android.jar" --classpath-file "$RUNNER_TEMP/classpath.txt" --sdk-dir "$RUNNER_TEMP/robolectric" --parte ${{ matrix.parte }}/3
 
