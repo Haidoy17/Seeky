@@ -76,7 +76,7 @@ Estados usados: `POR VERIFICAR`, `CONFIRMADO`, `EM IMPLEMENTAÇÃO`, `CORRIGIDO 
 | BUILD-03 | P0/P1 | BLOQUEADO | Ver SEG-01 | — | Authenticode precisa de um certificado comprado |
 | BUILD-04 | P2 | CORRIGIDO E TESTADO | gradle-wrapper.properties | A compilação no GitHub descarregou e conferiu o Gradle | — |
 | BUILD-05 | P2 | CORRIGIDO E TESTADO | .github/workflows | CI | — |
-| BUILD-06 | P1 | CORRIGIDO MAS NÃO VALIDADO | android.yml (ecras), windows.yml | CI | Ver RELATORIO-TESTES |
+| BUILD-06 | P1 | CORRIGIDO E TESTADO | android.yml (ecras), windows.yml | As três partes correm no GitHub | — |
 | BUILD-07 | P1 | CORRIGIDO E TESTADO | sbom.py, sign_update.py, publicar.yml | run_tests.py | Aviso automático de vulnerabilidades por ligar |
 | BUILD-08 | P1 | BLOQUEADO | — | — | Precisa de um telemóvel e de um Windows reais |
 | BUILD-09 | P2 | CORRIGIDO E TESTADO | README.md | — | — |

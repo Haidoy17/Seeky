@@ -15,11 +15,13 @@ Data: 1 de Janeiro de 2027. Nada foi testado num telemóvel nem num computador c
 | Tarefas | Ambiente | Comando | Resultado |
 |---|---|---|---|
 | Núcleo, NOTE VAULT, PageWriter, assinatura, SBOM | Linux | `python3 tools/run_tests.py` | PASSOU |
-| DADOS, SEG-02/04/05, PDF, regressão | Linux, Robolectric, API 33 | `tests/android_runtime/run.py` (três partes) | PASSOU, @N@ testes |
+| DADOS, SEG-02/04/05, PDF, regressão | Linux, Robolectric, API 33 | `tests/android_runtime/run.py` (três partes) | PASSOU, 650 testes |
 | SEG-01, SEG-07, DADOS-03, PDF, ARQ-02 | Linux, JavaFX 21 | autoteste do Windows | PASSOU, 98 verificações |
 | SEG-06 | Node, fornecedor simulado | `seeky-ia.test.mjs`, `seeky-ia-limites.test.mjs` | PASSOU |
 | BUILD-01 | Gradle | `gradle lintDebug` | PASSOU: 0 erros novos, 44 antigos registados, 349 avisos |
 | BUILD-04 | GitHub, Ubuntu | `./gradlew assembleDebug lintDebug` | PASSOU |
+| Pacote do Windows, com o SQLite e o PDFBox novos | GitHub, Windows Server | workflow Windows | PASSOU |
+| BUILD-06 | GitHub, Ubuntu | workflow Android, três partes | PASSOU |
 
 ## Erros do Lint
 
@@ -29,7 +31,7 @@ Data: 1 de Janeiro de 2027. Nada foi testado num telemóvel nem num computador c
 | `MissingPermission` na biometria | 2 | Real: faltava a permissão. Corrigido |
 | `NewApi` em `styles.xml` | 1 | O Android 8.0 ignora o atributo. Anotado |
 | `ByteOrderMark` | 2 | Passou a escrever-se `\ufeff` |
-| `WrongConstant` | 33 | Falso: a constante vem de uma expressão. Registado |
+| `WrongConstant` | 33 | Sem efeito: o valor é válido, mas escrito como número (1 em vez de `VERTICAL`). Registado |
 | `ResourceType` | 9 | Falso: números próprios usados como identificadores. Registado |
 | `MissingPermission` em `VoiceNotes` | 1 | Falso: a permissão é vista antes de chegar ali. Registado |
 | `StartActivityAndCollapseDeprecated` | 1 | Falso: no Android 14 usa-se a forma nova. Registado |
