@@ -10,8 +10,8 @@ android {
         applicationId 'mz.bam.seeky.v51'
         minSdk 26
         targetSdk 36
-        versionCode 5017000
-        versionName '5.107.0'
+        versionCode 5018000
+        versionName '5.108.0'
         manifestPlaceholders = [appLabel: 'Seeky']
     }
 
@@ -57,9 +57,12 @@ android {
         resources { excludes += ['META-INF/**'] }
     }
 
+    // 5.108 (BUILD-01): um erro novo pára a compilação. Os antigos, vistos um a um, estão em lint-baseline.xml
+    // (ver docs/RELATORIO-TESTES.md); não se acrescentam lá outros sem os analisar.
     lint {
-        abortOnError false
-        checkReleaseBuilds false
+        abortOnError true
+        checkReleaseBuilds true
+        baseline file('lint-baseline.xml')
     }
 }
 

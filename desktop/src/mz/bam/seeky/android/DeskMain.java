@@ -116,6 +116,8 @@ public final class DeskMain extends Application {
     /** Example content for the build's screenshots only (a few verses written for the test, one note). */
     java.io.File demoBook;
     /** 5.71: errors go to %APPDATA%\\Seeky\\erros.txt (the last 200 KB), to know what happened. */
+    /** ARQ-02: something the person did could not be written to the database. It is logged and said, never swallowed. */
+    static void lost(Exception e) { log("gravar", e); DeskMain d = instance; if (d != null) d.status("Não foi possível guardar. Verifique o espaço no disco e tente de novo."); }
     static synchronized void log(String where, Throwable e) {
         try {
             java.io.File f = new java.io.File(DeskStore.home(), "erros.txt");

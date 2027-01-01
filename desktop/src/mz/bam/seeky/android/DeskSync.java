@@ -143,7 +143,7 @@ final class DeskSync implements SyncServer.Host {
     }
     /** Remembers a deleted note so the phone deletes it too. */
     static void deleted(DeskStore s, long note) {
-        try { List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) { s.update("INSERT OR REPLACE INTO sync_deleted(kind,uuid,at) VALUES('note',?,?)", r.get(0)[0], System.currentTimeMillis()); s.update("DELETE FROM sync_ids WHERE kind='note' AND local=?", note); } } catch (SQLException ignored) {}
+        try { List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) { s.update("INSERT OR REPLACE INTO sync_deleted(kind,uuid,at) VALUES('note',?,?)", r.get(0)[0], System.currentTimeMillis()); s.update("DELETE FROM sync_ids WHERE kind='note' AND local=?", note); } } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     static String uuidOf(DeskStore s, long note) throws SQLException {
         List<Object[]> r = s.rows("SELECT uuid FROM sync_ids WHERE kind='note' AND local=?", note); if (!r.isEmpty()) return r.get(0)[0] + "";
@@ -247,7 +247,7 @@ final class DeskSync implements SyncServer.Host {
     @Override public void received(File f, String device) { ui(() -> d.status("Recebido de " + device + ": " + f.getName() + " (Transferências\\Seeky)")); }
     @Override public List<String[]> outbox() { List<String[]> out = new ArrayList<>(); try { for (Object[] r : s.rows("SELECT id,name,size,path FROM sync_outbox ORDER BY added")) if (new File(r[3] + "").isFile()) out.add(new String[]{r[0] + "", r[1] + "", r[2] + ""}); } catch (SQLException ignored) {} return out; }
     @Override public File outboxFile(String id) { try { List<Object[]> r = s.rows("SELECT path FROM sync_outbox WHERE id=?", id); return r.isEmpty() ? null : new File(r.get(0)[0] + ""); } catch (SQLException e) { return null; } }
-    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException ignored) {} ui(() -> { try { if (d.current.equals("phone")) d.open("phone"); } catch (Exception e) { DeskMain.log("seeky-ligado: ecrã", e); } }); }
+    @Override public void taken(String id) { try { s.update("DELETE FROM sync_outbox WHERE id=?", id); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } ui(() -> { try { if (d.current.equals("phone")) d.open("phone"); } catch (Exception e) { DeskMain.log("seeky-ligado: ecrã", e); } }); }
     // ================================================================ 5.71 · livros em leitura
     /** Every book on this computer's shelf (key = name|size), so the phone sends only what is missing and gets what is being read. */
     @Override public List<String[]> books() {
@@ -317,7 +317,7 @@ final class DeskSync implements SyncServer.Host {
     }
 
     void send(List<File> files) {
-        int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException ignored) {}
+        int n = 0; for (File f : files) if (f.isFile()) try { s.update("INSERT INTO sync_outbox(id,path,name,size,added) VALUES(?,?,?,?,?)", SyncState.uuid(), f.getAbsolutePath(), f.getName(), f.length(), System.currentTimeMillis()); n++; } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         start(); d.status(n + (n == 1 ? " ficheiro vai" : " ficheiros vão") + " para o telemóvel na próxima sincronização.");
     }
     /**

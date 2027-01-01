@@ -1,5 +1,28 @@
 # Registo de alterações
 
+## 5.108.0 — 2027-01-01 · Segurança e estabilidade
+
+- **Notas bloqueadas.** Apareciam nos Estudos, nas pesquisas e nos pedidos à IA sem serem desbloqueadas. Todos os caminhos
+  passam agora pelo mesmo controlo.
+- **Cópia completa.** Levava as notas mas não o bloqueio, a cor, as pastas vazias, os lembretes e a lixeira; ao restaurar, uma
+  nota bloqueada ficava aberta. Agora leva tudo. Com palavra-passe a cópia fica cifrada (Argon2id e AES-256-GCM); sem
+  palavra-passe, as notas bloqueadas ficam de fora e o Seeky diz quantas. As cópias antigas continuam a abrir.
+- **Actualizações do Windows assinadas.** O aviso de versão nova é assinado com a chave do Seeky e conferido antes de qualquer
+  descarga. Se uma versão nova não abrir, o Seeky volta à anterior. A passagem para a 5.108 ainda é feita pela versão antiga.
+- **Ligar o telemóvel ao computador.** Um código errado revelava uma parte do código certo e podia tentar-se cinco vezes.
+  Agora cada código serve para uma tentativa e vale 5 minutos. O computador limita as ligações de desconhecidos.
+- **Organizar páginas.** Cada PDF novo é aberto e conferido antes de ser entregue; dividir guarda todas as partes ou nenhuma; o
+  original é reconhecido mesmo por outro nome; acções perigosas (programas, scripts, envio de formulários) não passam para o
+  PDF novo; formulários que não se conseguem fixar são avisados. Uma página em branco tinha às vezes o tamanho errado.
+  Windows: o que ficou por guardar volta depois de fechar.
+- **Apagar páginas não é tornar secreto.** O Seeky tira do PDF novo o que pertence só às páginas apagadas, mas um PDF pode
+  guardar restos de outras formas. Para dados confidenciais, confirme o ficheiro antes de o enviar.
+- **Bloqueio do Seeky (Android).** No Android 9 a aplicação fechava-se ao pedir o PIN. A impressão digital e o rosto passam a
+  ser pedidos directamente.
+- **Arquivos ZIP, 7z e TAR.** Param antes de encher o telemóvel e recusam os que crescem de forma anormal.
+- **Componentes.** SQLite, PDFBox e Commons Lang actualizados por causa de falhas conhecidas; inventário em
+  `docs/sbom.cdx.json`.
+
 ## 5.107.0 — 2026-12-31
 
 - **Organizar as páginas de um PDF (Android e Windows).** Miniaturas de todas as páginas: arrastar para mudar a ordem, mover
@@ -9,8 +32,8 @@
   em branco. No Windows também se podem largar ficheiros na janela.
 - **Extrair, dividir e numerar.** As páginas escolhidas para um PDF novo, o documento em vários ficheiros, e números de
   página ao guardar.
-- **O original nunca é alterado.** Guarda-se sempre um PDF novo, montado só com as páginas que ficam: o conteúdo de uma página
-  apagada não fica escondido no ficheiro. O índice e as ligações acompanham as páginas; os formulários ficam preenchidos como
+- **O original nunca é alterado.** Guarda-se sempre um PDF novo, montado só com as páginas que ficam. Apagar
+  páginas não serve para esconder dados confidenciais (ver 5.108.0). O índice e as ligações acompanham as páginas; os formulários ficam preenchidos como
   estão, sem campos para escrever.
 - **Digitalizador (Android).** «Fotografar de novo» substitui uma página já digitalizada, no mesmo lugar.
 - **Onde está.** Android: Ferramentas de PDF, menu do ficheiro e menu do leitor. Windows: Ficheiros, menu do livro e barra do

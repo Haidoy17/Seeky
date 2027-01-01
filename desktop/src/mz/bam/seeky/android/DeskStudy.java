@@ -18,7 +18,7 @@ final class DeskStudy {
     String plan() { return d.store.get("plan", "year"); }
     Set<String> read() { Set<String> out = new HashSet<>(); try { for (Object[] r : d.store.rows("SELECT book,chapter FROM readings")) out.add(r[0] + " " + r[1]); } catch (SQLException ignored) {} return out; }
     Set<String> days() { Set<String> out = new HashSet<>(); try { for (Object[] r : d.store.rows("SELECT DISTINCT day FROM readings")) out.add(r[0] + ""); } catch (SQLException ignored) {} return out; }
-    void markRead(String book, int chapter) { try { d.store.update("INSERT OR REPLACE INTO readings(day,book,chapter) VALUES(?,?,?)", BibleStudyCore.day(System.currentTimeMillis()), book, chapter); } catch (SQLException ignored) {} }
+    void markRead(String book, int chapter) { try { d.store.update("INSERT OR REPLACE INTO readings(day,book,chapter) VALUES(?,?,?)", BibleStudyCore.day(System.currentTimeMillis()), book, chapter); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
 
     /** "Leitura de hoje" on the home screen. */
     VBox todayCard() {
@@ -56,7 +56,7 @@ final class DeskStudy {
         page.getChildren().add(DeskUi.tile("game", "Jogo da Bíblia", "Quatro níveis, 60 s por pergunta, recordes", () -> d.open("game")));
         return DeskUi.scroll(page);
     }
-    void addCard(String ref, String text) { try { d.store.update("INSERT INTO cards(reference,text,due) VALUES(?,?,?)", ref, text, System.currentTimeMillis()); } catch (SQLException ignored) {} }
+    void addCard(String ref, String text) { try { d.store.update("INSERT INTO cards(reference,text,due) VALUES(?,?,?)", ref, text, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
     void addByReference() {
         String q = DeskUi.ask("Adicionar versículo para decorar", "Livro, capítulo e versículo (ex.: João 3:16)", ""); if (q == null) return;
         BibleReferences.Reference r = BibleReferences.lookup(q); if (r == null) { DeskUi.info("Passagem não reconhecida", "Indique o livro, o capítulo e o versículo."); return; }
@@ -79,7 +79,7 @@ final class DeskStudy {
         Button check = DeskUi.button("Verificar", true, () -> {
             int sim = BibleStudyCore.similarity(text, answer.getText()), grade = BibleStudyCore.grade(sim);
             long[] next = BibleStudyCore.schedule(((Number) c[3]).intValue(), ((Number) c[4]).intValue(), grade, System.currentTimeMillis());
-            try { d.store.update("UPDATE cards SET interval=?,ease=?,due=? WHERE id=?", next[0], next[1], next[2], c[0]); } catch (SQLException ignored) {}
+            try { d.store.update("UPDATE cards SET interval=?,ease=?,due=? WHERE id=?", next[0], next[1], next[2], c[0]); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             result.getChildren().setAll(DeskUi.heading("Lembrou " + sim + "% das palavras"), DeskUi.text(text), DeskUi.muted("Próxima revisão em " + BibleStudyCore.wait((int) next[0])), DeskUi.button(at + 1 < cards.size() ? "Seguinte" : "Ver resultado", true, () -> reviewCard(cards, at + 1)));
         });
         d.show(DeskUi.scroll(DeskUi.page(DeskUi.row(DeskUi.iconButton("back", "Voltar", () -> d.open("study")), DeskUi.title("Decorar · " + (at + 1) + "/" + cards.size())), DeskUi.card(DeskUi.heading(ref), answer, hint, DeskUi.row(check, DeskUi.button("Pista", false, () -> hint.setVisible(true)), DeskUi.button("Mostrar resposta", false, () -> answer.setText(text)))), result)));
@@ -146,7 +146,7 @@ final class DeskStudy {
     }
     void finish(int level, int[] score) {
         String name = DeskUi.ask("Resultado: " + score[0] + " pontos · " + score[1] + "/10 certas", "O seu nome para o Recorde", d.store.get("player", ""));
-        if (name != null) { d.store.put("player", name); try { d.store.update("INSERT INTO records(level,name,points,correct,played) VALUES(?,?,?,?,?)", level, name, score[0], score[1], System.currentTimeMillis()); } catch (SQLException ignored) {} }
+        if (name != null) { d.store.put("player", name); try { d.store.update("INSERT INTO records(level,name,points,correct,played) VALUES(?,?,?,?,?)", level, name, score[0], score[1], System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
         VBox page = DeskUi.page(DeskUi.title("Recordes · " + BibleGame.LEVELS[level]));
         try { int i = 1; for (Object[] r : d.store.rows("SELECT name,points,correct FROM records WHERE level=? ORDER BY points DESC LIMIT 10", level)) page.getChildren().add(DeskUi.text((i++) + ". " + r[0] + " — " + r[1] + " pontos (" + r[2] + "/10)")); } catch (SQLException ignored) {}
         page.getChildren().add(DeskUi.row(DeskUi.button("Jogar de novo", true, () -> play(level)), DeskUi.button("Outro nível", false, () -> d.open("game"))));

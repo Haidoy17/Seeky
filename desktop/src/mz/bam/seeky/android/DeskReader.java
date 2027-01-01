@@ -145,13 +145,13 @@ final class DeskReader {
         d.run("A ver os livros da estante…", () -> { List<String> gone = new ArrayList<>(); for (Object[] r : d.store.rows("SELECT path FROM books")) if (!new File(r[0] + "").isFile()) gone.add(r[0] + ""); return gone; }, gone -> {
             if (gone.isEmpty()) { DeskUi.info("Estante em ordem", "Todos os livros da estante estão no computador."); return; }
             if (!DeskUi.confirm("Tirar " + gone.size() + (gone.size() == 1 ? " livro em falta?" : " livros em falta?"), "Os ficheiros já não estão onde estavam (ou estão num disco desligado). Saem só da estante; as marcações ficam.")) return;
-            try { for (String g : gone) d.store.update("DELETE FROM books WHERE path=?", g); } catch (SQLException ignored) {}
+            try { for (String g : gone) d.store.update("DELETE FROM books WHERE path=?", g); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             page = 0; d.open("reader"); d.status(gone.size() + (gone.size() == 1 ? " livro tirado da estante." : " livros tirados da estante."));
         });
     }
     void rename(File f, String current) {
         String t = DeskUi.ask("Mudar o título", f.getName(), current); if (t == null || t.trim().isEmpty()) return;
-        try { d.store.update("UPDATE books SET title=? WHERE path=?", t.trim(), f.getPath()); } catch (SQLException ignored) {}
+        try { d.store.update("UPDATE books SET title=? WHERE path=?", t.trim(), f.getPath()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         d.open("reader");
     }
     double progress(Object[] b) { int total = ((Number) b[4]).intValue(), pos = ((Number) b[3]).intValue(); long opened = ((Number) b[5]).longValue(); return opened == 0 || total <= 0 ? 0 : Math.min(1, (pos + 1.0) / total); }
@@ -263,7 +263,7 @@ final class DeskReader {
         finally { store.db.setAutoCommit(auto); }
         return n;
     }
-    void forget(File f) { if (DeskUi.confirm("Tirar da estante?", f.getName() + "\nO ficheiro não é apagado.")) { try { d.store.update("DELETE FROM books WHERE path=?", f.getPath()); } catch (SQLException ignored) {} d.open("reader"); } }
+    void forget(File f) { if (DeskUi.confirm("Tirar da estante?", f.getName() + "\nO ficheiro não é apagado.")) { try { d.store.update("DELETE FROM books WHERE path=?", f.getPath()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("reader"); } }
     void choose() {
         FileChooser fc = new FileChooser(); fc.setTitle("Abrir livro"); fc.getExtensionFilters().addAll(new FileChooser.ExtensionFilter("Livros", TYPES), new FileChooser.ExtensionFilter("Todos os ficheiros", "*.*"));
         File f = fc.showOpenDialog(d.stage); if (f != null) open(f);
@@ -291,7 +291,7 @@ final class DeskReader {
         else d.run("A abrir " + f.getName() + "…", () -> chapters(f), book -> text(f, book, start, mark));
     }
     void remember(File f, String title, String kind, int position, int total) {
-        try { d.store.update("INSERT OR REPLACE INTO books(path,title,kind,position,total,opened) VALUES(?,?,?,?,?,?)", f.getPath(), title, kind, position, total, System.currentTimeMillis()); } catch (SQLException ignored) {}
+        try { d.store.update("INSERT OR REPLACE INTO books(path,title,kind,position,total,opened) VALUES(?,?,?,?,?,?)", f.getPath(), title, kind, position, total, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     /** The reading bar: back, title, extra controls, previous/next, listen, mark, Seeky IA, note. */
     HBox bar(String title, Label where, Runnable prev, Runnable next, Runnable listen, Node... extra) {

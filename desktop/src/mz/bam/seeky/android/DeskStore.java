@@ -85,7 +85,7 @@ final class DeskStore implements AutoCloseable {
         if (v.equals(settings.put(key, v))) return; // unchanged: nothing to write
         try { writer.execute(() -> write(key, v)); } catch (java.util.concurrent.RejectedExecutionException closed) { write(key, v); }
     }
-    synchronized void write(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value); p.executeUpdate(); } catch (SQLException ignored) {} }
+    synchronized void write(String key, String value) { try (PreparedStatement p = db.prepareStatement("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)")) { p.setString(1, key); p.setString(2, value); p.executeUpdate(); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
     /** Waits for the settings still being saved (tests and closing). */
     void flush() { try { writer.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception ignored) {} }
 

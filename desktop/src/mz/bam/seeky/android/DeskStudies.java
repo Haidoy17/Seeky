@@ -51,10 +51,10 @@ final class DeskStudies {
                 long cid = c.isEmpty() ? s.update("INSERT INTO st_courses(title,description,created,updated) VALUES(?,?,?,?)", name, "", now, now) : ((Number) c.get(0)[0]).longValue();
                 s.update("UPDATE st_subjects SET course_id=?,course='' WHERE id=?", cid, r[0]);
             }
-        } catch (SQLException ignored) {}
+        } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     /** Something deleted here is deleted on the phone too at the next sync. */
-    static void gone(DeskStore s, String key) { try { s.update("INSERT OR REPLACE INTO sync_gone(key,at) VALUES(?,?)", key, System.currentTimeMillis()); } catch (SQLException ignored) {} }
+    static void gone(DeskStore s, String key) { try { s.update("INSERT OR REPLACE INTO sync_gone(key,at) VALUES(?,?)", key, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } }
     static String courseTitle(DeskStore s, long id) { try { List<Object[]> r = s.rows("SELECT title FROM st_courses WHERE id=?", id); return r.isEmpty() ? "" : r.get(0)[0] + ""; } catch (SQLException e) { return ""; } }
     static String kindLabel(Object kind) { return "module".equals(kind + "") ? "Módulo" : "Disciplina"; }
     static String subjectTitle(DeskStore s, long id) { try { List<Object[]> r = s.rows("SELECT title FROM st_subjects WHERE id=?", id); return r.isEmpty() ? "" : r.get(0)[0] + ""; } catch (SQLException e) { return ""; } }
@@ -74,7 +74,7 @@ final class DeskStudies {
             for (String t : new String[]{"st_cards", "st_questions", "st_tasks", "st_quiz"}) d.store.update("UPDATE " + t + " SET subject=0 WHERE subject=?", id);
             d.store.update("UPDATE notes SET subject=0 WHERE subject=?", id); d.store.update("DELETE FROM st_materials WHERE subject=?", id); d.store.update("DELETE FROM st_subjects WHERE id=?", id);
             gone(d.store, "subject:" + SyncState.norm(title));
-        } catch (SQLException ignored) {}
+        } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
 
     // ================================================================ ecrã
@@ -224,7 +224,7 @@ final class DeskStudies {
             try {
                 if (id > 0) { d.store.update("UPDATE st_courses SET title=?,description=?,updated=? WHERE id=?", t, desc.getText().trim(), now, id); if (!SyncState.norm(before).equals(SyncState.norm(t))) gone(d.store, "course:" + SyncState.norm(before)); }
                 else { course = d.store.update("INSERT INTO st_courses(title,description,created,updated) VALUES(?,?,?,?)", t, desc.getText().trim(), now, now); subject = 0; }
-            } catch (SQLException ignored) {}
+            } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             d.open("studies");
         });
     }
@@ -254,13 +254,13 @@ final class DeskStudies {
                 if (id > 0) { d.store.update("UPDATE st_subjects SET title=?,kind=?,course_id=?,updated=? WHERE id=?", t, kind, cid, now, id); if (!SyncState.norm(before).equals(SyncState.norm(t))) gone(d.store, "subject:" + SyncState.norm(before)); }
                 else { long n = count("SELECT COUNT(*) FROM st_subjects"); subject = d.store.update("INSERT INTO st_subjects(title,color,created,updated,course_id,kind) VALUES(?,?,?,?,?,?)", t, COLORS[(int) (n % COLORS.length)], now, now, cid, kind); subjectTab = "Materiais"; }
                 course = cid > 0 ? cid : NO_COURSE;
-            } catch (SQLException ignored) {}
+            } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             d.open("studies");
         });
     }
     void deleteCourse(long id) {
         String title = courseTitle(d.store, id);
-        try { d.store.update("UPDATE st_subjects SET course_id=0,updated=? WHERE course_id=?", System.currentTimeMillis(), id); d.store.update("DELETE FROM st_courses WHERE id=?", id); gone(d.store, "course:" + SyncState.norm(title)); } catch (SQLException ignored) {}
+        try { d.store.update("UPDATE st_subjects SET course_id=0,updated=? WHERE course_id=?", System.currentTimeMillis(), id); d.store.update("DELETE FROM st_courses WHERE id=?", id); gone(d.store, "course:" + SyncState.norm(title)); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
     }
     long chooseSubject(String why) {
         List<Object[]> all = rows("SELECT st_subjects.id,CASE WHEN st_courses.title IS NULL THEN st_subjects.title ELSE st_courses.title || ' › ' || st_subjects.title END FROM st_subjects LEFT JOIN st_courses ON st_courses.id=st_subjects.course_id ORDER BY 2 COLLATE NOCASE"); if (all.isEmpty()) return 0;
@@ -276,7 +276,7 @@ final class DeskStudies {
         for (Object[] m : rows("SELECT id,path,title FROM st_materials WHERE subject=? ORDER BY added DESC", id)) {
             File f = new File(m[1] + ""); long mid = ((Number) m[0]).longValue();
             HBox row = DeskUi.row(DeskCovers.view(f, m[2] + "", 40), new VBox(2, DeskUi.heading(m[2] + ""), DeskUi.muted(f.exists() ? f.getParent() : "Ficheiro em falta")), DeskUi.grow(),
-                DeskUi.button("Abrir", true, () -> openMaterial(f)), DeskUi.button("Criar cartões", false, () -> generateFrom(id, f)), DeskUi.iconButton("trash", "Tirar da disciplina", () -> { try { d.store.update("DELETE FROM st_materials WHERE id=?", mid); } catch (SQLException ignored) {} d.open("studies"); }));
+                DeskUi.button("Abrir", true, () -> openMaterial(f)), DeskUi.button("Criar cartões", false, () -> generateFrom(id, f)), DeskUi.iconButton("trash", "Tirar da disciplina", () -> { try { d.store.update("DELETE FROM st_materials WHERE id=?", mid); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("studies"); }));
             row.getStyleClass().add("card"); row.setPadding(new Insets(10)); list.getChildren().add(row);
         }
         if (list.getChildren().isEmpty()) list.getChildren().add(DeskUi.muted("Junte livros, apontamentos em PDF ou Word e outros ficheiros desta disciplina."));
@@ -284,13 +284,13 @@ final class DeskStudies {
     }
     void addMaterials(long id) {
         FileChooser fc = new FileChooser(); fc.setTitle("Materiais da disciplina"); List<File> files = fc.showOpenMultipleDialog(d.stage); if (files == null) return;
-        try { DeskReader.importBooks(d.store, files); for (File f : files) d.store.update("INSERT OR IGNORE INTO st_materials(subject,path,title,added) VALUES(?,?,?,?)", id, f.getPath(), f.getName().replaceFirst("\\.[^.]+$", ""), System.currentTimeMillis()); } catch (SQLException ignored) {}
+        try { DeskReader.importBooks(d.store, files); for (File f : files) d.store.update("INSERT OR IGNORE INTO st_materials(subject,path,title,added) VALUES(?,?,?,?)", id, f.getPath(), f.getName().replaceFirst("\\.[^.]+$", ""), System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         d.open("studies");
     }
     void fromShelf(long id) {
         List<Object[]> books = rows("SELECT path,title FROM books ORDER BY opened DESC, title COLLATE NOCASE LIMIT 300"); if (books.isEmpty()) { DeskUi.info("A estante está vazia", "Importe livros em Livros primeiro."); return; }
         ChoiceDialog<String> c = new ChoiceDialog<>(); for (Object[] b : books) c.getItems().add(b[1] + ""); c.setSelectedItem(c.getItems().get(0)); c.setHeaderText("Livro da estante"); c.setTitle("Seeky"); DeskUi.style(c.getDialogPane());
-        c.showAndWait().ifPresent(t -> { for (Object[] b : books) if ((b[1] + "").equals(t)) try { d.store.update("INSERT OR IGNORE INTO st_materials(subject,path,title,added) VALUES(?,?,?,?)", id, b[0], b[1], System.currentTimeMillis()); } catch (SQLException ignored) {} d.open("studies"); });
+        c.showAndWait().ifPresent(t -> { for (Object[] b : books) if ((b[1] + "").equals(t)) try { d.store.update("INSERT OR IGNORE INTO st_materials(subject,path,title,added) VALUES(?,?,?,?)", id, b[0], b[1], System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("studies"); });
     }
     void openMaterial(File f) { if (DeskReader.accepts(f.getName())) { d.open("reader"); d.reader.open(f); } else DeskFiles.system(f); }
 
@@ -317,7 +317,7 @@ final class DeskStudies {
         VBox box = new VBox(8, front, back); box.setPrefWidth(520); dlg.getDialogPane().setContent(box); dlg.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
         dlg.showAndWait().filter(b -> b == ButtonType.OK).ifPresent(b -> {
             String f = front.getText().trim(), k = back.getText().trim(); if (f.isEmpty() || k.isEmpty()) return; long now = System.currentTimeMillis();
-            try { if (cid == 0) d.store.update("INSERT INTO st_cards(subject,front,back,due,updated) VALUES(?,?,?,?,?)", sid, f, k, now, now); else d.store.update("UPDATE st_cards SET front=?,back=?,updated=? WHERE id=?", f, k, now, cid); } catch (SQLException ignored) {}
+            try { if (cid == 0) d.store.update("INSERT INTO st_cards(subject,front,back,due,updated) VALUES(?,?,?,?,?)", sid, f, k, now, now); else d.store.update("UPDATE st_cards SET front=?,back=?,updated=? WHERE id=?", f, k, now, cid); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             d.open("studies");
         });
     }
@@ -339,7 +339,7 @@ final class DeskStudies {
             final int gg = g; StudySchedule.Next n = StudySchedule.next(System.currentTimeMillis(), ((Number) c[3]).intValue(), ((Number) c[4]).intValue(), ((Number) c[5]).intValue(), g);
             Button b = DeskUi.button(names[g] + "\n" + (g == 0 ? "1 min" : n.interval + (n.interval == 1 ? " dia" : " dias")), g == 2, () -> {
                 StudySchedule.Next next = StudySchedule.next(System.currentTimeMillis(), ((Number) c[3]).intValue(), ((Number) c[4]).intValue(), ((Number) c[5]).intValue(), gg);
-                try { d.store.update("UPDATE st_cards SET due=?,interval=?,reps=?,lapses=?,updated=? WHERE id=?", next.due, next.interval, next.reps, next.lapses, System.currentTimeMillis(), id); } catch (SQLException ignored) {}
+                try { d.store.update("UPDATE st_cards SET due=?,interval=?,reps=?,lapses=?,updated=? WHERE id=?", next.due, next.interval, next.reps, next.lapses, System.currentTimeMillis(), id); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
                 grades[gg]++; showCard(q, at + 1, grades);
             });
             b.setTextAlignment(javafx.scene.text.TextAlignment.CENTER); b.setMinWidth(110); grade.getChildren().add(b);
@@ -364,7 +364,7 @@ final class DeskStudies {
     }
     void newQuestion(long sid) {
         String p = DeskUi.ask("Nova pergunta", "Pergunta", ""); if (p == null) return; String a = DeskUi.ask("Resposta", p, ""); if (a == null) return;
-        try { d.store.update("INSERT INTO st_questions(subject,prompt,answer,updated) VALUES(?,?,?,?)", sid, p, a, System.currentTimeMillis()); } catch (SQLException ignored) {}
+        try { d.store.update("INSERT INTO st_questions(subject,prompt,answer,updated) VALUES(?,?,?,?)", sid, p, a, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         d.open("studies");
     }
     /** Treinar: up to 10 questions; choose an option or show the answer and say if it was right. */
@@ -375,7 +375,7 @@ final class DeskStudies {
     }
     void askQuestion(long sid, List<Object[]> q, int at, int[] right) {
         if (at >= q.size()) {
-            try { d.store.update("INSERT INTO st_quiz(subject,total,correct,created) VALUES(?,?,?,?)", sid, q.size(), right[0], System.currentTimeMillis()); } catch (SQLException ignored) {}
+            try { d.store.update("INSERT INTO st_quiz(subject,total,correct,created) VALUES(?,?,?,?)", sid, q.size(), right[0], System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             d.show(DeskUi.scroll(DeskUi.page(DeskUi.title("Resultado: " + right[0] + " de " + q.size()), DeskUi.button("Voltar aos Estudos", true, () -> d.open("studies"))))); return;
         }
         Object[] x = q.get(at); VBox after = new VBox(8), options = new VBox(8);
@@ -397,7 +397,7 @@ final class DeskStudies {
     // ---- tarefas (agenda) ----
     Node taskRow(Object[] t, boolean showSubject) {
         long id = ((Number) t[0]).longValue(), due = ((Number) t[2]).longValue(); boolean late = due > 0 && due < startOfDay(System.currentTimeMillis());
-        CheckBox done = new CheckBox(); done.setOnAction(e -> { try { d.store.update("UPDATE st_tasks SET done=1,updated=? WHERE id=?", System.currentTimeMillis(), id); } catch (SQLException ignored) {} d.open("studies"); });
+        CheckBox done = new CheckBox(); done.setOnAction(e -> { try { d.store.update("UPDATE st_tasks SET done=1,updated=? WHERE id=?", System.currentTimeMillis(), id); } catch (SQLException unsaved) { DeskMain.lost(unsaved); } d.open("studies"); });
         Label when = DeskUi.muted((late ? "Atrasada · " : "") + date(due) + (showSubject ? subjectLabel(((Number) t[3]).longValue()) : "") + (((Number) t[4]).intValue() >= 2 ? " · prioridade alta" : ""));
         if (late) when.setStyle("-fx-text-fill: #d9534f;");
         VBox words = new VBox(2, DeskUi.text(t[1] + ""), when); HBox.setHgrow(words, Priority.ALWAYS);
@@ -423,7 +423,7 @@ final class DeskStudies {
             if (title.getText().trim().isEmpty()) return;
             long when = none.isSelected() || due.getValue() == null ? 0 : due.getValue().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
             int pick = subj.getSelectionModel().getSelectedIndex(); long s = pick <= 0 ? 0 : ((Number) all.get(pick - 1)[0]).longValue();
-            try { d.store.update("INSERT INTO st_tasks(subject,title,due,priority,updated) VALUES(?,?,?,?,?)", s, title.getText().trim(), when, prio.getSelectionModel().getSelectedIndex() == 1 ? 2 : 1, System.currentTimeMillis()); } catch (SQLException ignored) {}
+            try { d.store.update("INSERT INTO st_tasks(subject,title,due,priority,updated) VALUES(?,?,?,?,?)", s, title.getText().trim(), when, prio.getSelectionModel().getSelectedIndex() == 1 ? 2 : 1, System.currentTimeMillis()); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
             d.open("studies");
         });
     }
@@ -438,7 +438,7 @@ final class DeskStudies {
         }
         if (list.getChildren().isEmpty()) list.getChildren().add(DeskUi.muted("As notas criadas aqui ficam no Bloco de notas, na pasta " + title + "."));
         return new VBox(10, DeskUi.button("Nova nota", true, () -> {
-            try { long now = System.currentTimeMillis(); long id = d.store.update("INSERT INTO notes(title,body,folder,subject,created,updated) VALUES(?,?,?,?,?,?)", "", "", title, sid, now, now); d.open("notes"); d.notes.edit(id, "", ""); } catch (SQLException ignored) {}
+            try { long now = System.currentTimeMillis(); long id = d.store.update("INSERT INTO notes(title,body,folder,subject,created,updated) VALUES(?,?,?,?,?,?)", "", "", title, sid, now, now); d.open("notes"); d.notes.edit(id, "", ""); } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         }), list);
     }
 
@@ -500,13 +500,13 @@ final class DeskStudies {
     static int[] save(DeskStore s, long sid, String answer) {
         String[] parts = answer.split("(?im)^\\s*PERGUNTAS\\s*$", 2);
         List<StudyCards.Card> cards = StudyCards.parse(parts[0]); long now = System.currentTimeMillis(); int nc = 0, nq = 0;
-        for (StudyCards.Card c : cards) try { s.update("INSERT INTO st_cards(subject,front,back,refs,due,updated) VALUES(?,?,?,?,?,?)", sid, c.front, c.back, c.refs, now, now); nc++; } catch (SQLException ignored) {}
+        for (StudyCards.Card c : cards) try { s.update("INSERT INTO st_cards(subject,front,back,refs,due,updated) VALUES(?,?,?,?,?,?)", sid, c.front, c.back, c.refs, now, now); nc++; } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
         if (parts.length > 1) {
             String q = null, why = ""; List<String> opts = new ArrayList<>(); int right = -1;
             for (String raw : (parts[1] + "\nQ: ").split("\\r?\\n")) {
                 String line = raw.trim().replace("**", "");
                 if (line.matches("(?i)^Q\\s*:.*")) {
-                    if (q != null && opts.size() >= 2 && right >= 0 && right < opts.size()) try { s.update("INSERT INTO st_questions(subject,prompt,answer,choices,correct,explanation,updated) VALUES(?,?,?,?,?,?,?)", sid, q, opts.get(right), new JSONArray(opts).toString(), right, why, now); nq++; } catch (SQLException ignored) {}
+                    if (q != null && opts.size() >= 2 && right >= 0 && right < opts.size()) try { s.update("INSERT INTO st_questions(subject,prompt,answer,choices,correct,explanation,updated) VALUES(?,?,?,?,?,?,?)", sid, q, opts.get(right), new JSONArray(opts).toString(), right, why, now); nq++; } catch (SQLException unsaved) { DeskMain.lost(unsaved); }
                     q = line.substring(line.indexOf(':') + 1).trim(); opts = new ArrayList<>(); right = -1; why = ""; if (q.isEmpty()) q = null;
                 } else if (line.matches("(?i)^[A-F]\\s*[)\\.].*")) opts.add(line.substring(2).trim());
                 else if (line.matches("(?i)^Certa\\s*:.*")) { String l = line.substring(line.indexOf(':') + 1).trim().toUpperCase(Locale.ROOT); if (!l.isEmpty()) right = l.charAt(0) - 'A'; }

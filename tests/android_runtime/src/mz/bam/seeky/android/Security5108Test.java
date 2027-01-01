@@ -80,4 +80,13 @@ public class Security5108Test {
         SharedPreferences p = app.getSharedPreferences("studies", 0); p.edit().putString("note_draft_note_" + open, "[\"rascunho\"]").putString("export_note", "texto").commit();
         NotepadStore.Note n = NotepadStore.load(app, open); n.locked = true; NotepadStore.save(app, n); assertFalse(p.contains("note_draft_note_" + open)); assertFalse(p.contains("export_note"));
     }
+    /** ARQ-02: a damaged entry in the bin used to be skipped, and the pictures it might use were deleted for good. */
+    @Test public void aDamagedBinNeverCostsAPicture() throws Exception {
+        File image = NotepadStore.media(app, "note-antiga.jpg"); try (FileOutputStream out = new FileOutputStream(image)) { out.write(7); } assertTrue(image.setLastModified(System.currentTimeMillis() - 7200000L));
+        ContentValues v = new ContentValues(); v.put("data", "{estragado"); v.put("deleted", 1L);
+        try (NotepadStore pad = new NotepadStore(app)) { pad.getWritableDatabase().insertOrThrow("trash", null, v); }
+        NotepadStore.cleanMedia(app); assertTrue("na dúvida fica", image.isFile());
+        try (NotepadStore pad = new NotepadStore(app)) { pad.getWritableDatabase().delete("trash", null, null); }
+        NotepadStore.cleanMedia(app); assertFalse("sem uso sai", image.isFile());
+    }
 }

@@ -93,7 +93,7 @@ final class BibleCatalog {
         List<Version> out = new ArrayList<>();
         if (rows.isEmpty()) return out;
         Map<String, Integer> col = new HashMap<>();
-        for (int i = 0; i < rows.get(0).size(); i++) col.put(rows.get(0).get(i).replace("﻿", "").trim(), i);
+        for (int i = 0; i < rows.get(0).size(); i++) col.put(rows.get(0).get(i).replace("\ufeff", "").trim(), i);
         for (int r = 1; r < rows.size(); r++) {
             List<String> row = rows.get(r);
             if (!"True".equalsIgnoreCase(get(row, col, "downloadable"))) continue;

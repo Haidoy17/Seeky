@@ -165,6 +165,7 @@ final class DeskSelfTest {
             for (int i = 0; i < 2; i++) DeskStore.column(c, "marks", "kind", "TEXT NOT NULL DEFAULT ''"); boolean kept; try (java.sql.ResultSet r = t.executeQuery("SELECT text,kind FROM marks")) { kept = r.next() && r.getString(1).equals("fica") && r.getString(2).isEmpty(); }
             boolean said; try { DeskStore.column(c, "nao_existe", "kind", "TEXT"); said = false; } catch (java.sql.SQLException e) { said = true; } check(kept && said, "migração de uma base antiga sem perder dados, e falhas à vista");
         }
+        File log = new File(DeskStore.home(), "erros.txt"); long before = log.length(); DeskMain.lost(new java.sql.SQLException("disco cheio (teste)")); check(log.length() > before, "o que não se consegue gravar fica registado e é dito");
     }
     static boolean syncTest(DeskStore s, File home) throws Exception {
         String realHome = System.getProperty("user.home"); System.setProperty("user.home", home.getPath());

@@ -21,14 +21,16 @@ subprocess.run([sys.executable,str(root/'tests/reader_store_test.py')],check=Tru
 subprocess.run([sys.executable,str(root/'tests/pdf_host_check.py')]+(['--ecj',str(a.ecj.resolve())] if a.ecj else []),check=True)
 subprocess.run([sys.executable,str(root/'tests/study_store_test.py')],check=True)
 subprocess.run([sys.executable,str(root/'tests/sign_update_test.py')],check=True)
+subprocess.run([sys.executable,str(root/'tools/sbom.py'),'--check'],check=True)
 subprocess.run([sys.executable,str(root/'tests/cloud_state_test.py')],check=True)
 desk=(root/'desktop/src/mz/bam/seeky/android/PageWriter.java').read_text(encoding='utf-8');phone=(src/'PageWriter.java').read_text(encoding='utf-8').replace('com.tom_roush.pdfbox','org.apache.pdfbox')
 if desk!=phone:sys.exit('PageWriter: as copias do telemovel e do computador sao diferentes')
 print('PAGE WRITER TWINS PASS',flush=True)
 # DADOS-01: o texto das notas so se le pelo NotepadStore; todas as outras classes passam pelo NoteVault.
+# BackupInventory lê as notas para a cópia, e é ela que tira as bloqueadas quando não há palavra-passe.
 import re
 direct=re.compile(r'raw\("notes"|write\("notes"|\b(?:query|rawQuery)\("notes"|FROM notes\b(?! WHERE "\+)')
-leaks=[f.name for f in sorted(src.glob('*.java')) if f.name not in ('NotepadStore.java','NoteVault.java','StudyStore.java') and direct.search(f.read_text(encoding='utf-8'))]
+leaks=[f.name for f in sorted(src.glob('*.java')) if f.name not in ('NotepadStore.java','NoteVault.java','StudyStore.java','BackupInventory.java') and direct.search(f.read_text(encoding='utf-8'))]
 if leaks:sys.exit('Notas lidas sem passar pelo NoteVault: '+', '.join(leaks))
 print('NOTE VAULT PASS',flush=True)
 print('ALL CHECKS COMPLETED',flush=True)

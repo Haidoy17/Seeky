@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import java.util.*;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -178,8 +179,9 @@ final class NotepadStore extends SQLiteOpenHelper {
     /** Removes pictures and recordings that no note (nor the bin) uses any more. */
     static void cleanMedia(Context c) {
         Set<String> used = new HashSet<>();
-        try (StudyStore db = new StudyStore(c)) { for (StudyStore.Row r : db.raw("notes", "body LIKE ?", new String[]{"%note-%"}, null, 10000)) used.addAll(NotepadDoc.media(r.s("body"))); }
-        try (NotepadStore pad = new NotepadStore(c); Cursor cur = pad.getReadableDatabase().rawQuery("SELECT data FROM trash", null)) { while (cur.moveToNext()) try { used.addAll(NotepadDoc.media(new JSONObject(cur.getString(0)).optString("body"))); } catch (Exception ignored) {} }
+        try (StudyStore db = new StudyStore(c); Cursor cur = db.getReadableDatabase().rawQuery("SELECT body FROM notes WHERE body LIKE '%note-%'", null)) { while (cur.moveToNext()) used.addAll(NotepadDoc.media(cur.getString(0))); } // every note: a limit here would delete pictures still in use
+        try (NotepadStore pad = new NotepadStore(c); Cursor cur = pad.getReadableDatabase().rawQuery("SELECT data FROM trash", null)) { while (cur.moveToNext()) used.addAll(NotepadDoc.media(new JSONObject(cur.getString(0)).optString("body"))); }
+        catch (JSONException e) { AppDiagnostics.record(c, "notepad-media", e); return; } // 5.108 (ARQ-02): an unreadable note in the bin may use any of them: nothing is deleted
         java.io.File[] files = media(c).listFiles();
         if (files != null) for (java.io.File f : files) if (!used.contains(f.getName()) && System.currentTimeMillis() - f.lastModified() > 3600000L) f.delete();
     }

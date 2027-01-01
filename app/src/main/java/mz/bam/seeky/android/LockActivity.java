@@ -97,7 +97,7 @@ public final class LockActivity extends Activity {
         }
         asking = true;
         String title = AppLanguage.text(this, "Desbloquear o Seeky");
-        if (Build.VERSION.SDK_INT >= 28) {
+        if (Build.VERSION.SDK_INT >= 29) { // 5.108: Android 9 uses the phone's own screen (the PIN cannot be allowed here)
             BiometricPrompt.Builder builder = new BiometricPrompt.Builder(this).setTitle(title)
                     .setSubtitle(AppLanguage.text(this, "Os seus ficheiros, livros e estudos estão protegidos."));
             if (Build.VERSION.SDK_INT >= 30) builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
@@ -108,6 +108,7 @@ public final class LockActivity extends Activity {
                     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) { asking = false; success(); }
                     @Override public void onAuthenticationError(int code, CharSequence error) {
                         asking = false;
+                        if (Auth.unavailable(code)) { legacy(title); return; }
                         if (error != null) message.setText(error);
                     }
                 });
