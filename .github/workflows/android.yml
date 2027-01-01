@@ -54,7 +54,7 @@ jobs:
           baixar() { for M in https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do curl -fsSL --retry 4 -o "$1" "$M/$2" && return; done; return 1; }
           baixar ../ecj.jar org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
           for v in 13-robolectric-9030017-i7 15-robolectric-12650502-i7; do baixar android-all-instrumented-$v.jar org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.jar; done
-          echo '<settings><mirrors><mirror><id>google</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > ../maven.xml
+          echo '<settings><mirrors><mirror><id>espelho-central</id><mirrorOf>central</mirrorOf><url>https://maven-central.storage-download.googleapis.com/maven2</url></mirror></mirrors></settings>' > ../maven.xml
           sha256sum -c - <<'FIM'
           f7686c4960cf70c2ebc5c500a73a8cfc04541b730c18f1c5c21329889b137f45  ../ecj.jar
           1c3fd182c03d47626686ca3b39c4ec5bdb0898b1056f4eb8f96f32c6209a5c04  android-all-instrumented-13-robolectric-9030017-i7.jar

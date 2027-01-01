@@ -77,4 +77,9 @@ public class Pages5108Test {
         File zip = new File(dir, "mau.zip"); try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) { z.putNextEntry(new ZipEntry("../fora.txt")); z.write(1); z.closeEntry(); } try { ArchiveFiles.extract(zip, dir, "saida", null, () -> false, (n, b, e) -> {}); fail(); } catch (IOException expected) { } assertFalse(new File(dir, "saida").exists()); assertFalse(new File(dir.getParentFile(), "fora.txt").exists());
         for (File x : dir.listFiles()) assertFalse(x.getName().startsWith(".seeky-extract")); w = new ArchiveFiles.Work(() -> false, (n, b, e) -> {}); w.packed = 1000; w.bytes = (1L << 30) + 1; try { w.copy(new ByteArrayInputStream(new byte[1]), new ByteArrayOutputStream(), "x"); fail(); } catch (IOException expected) { assertTrue(expected.getMessage().contains("malicioso")); }
     }
+    /** PDF-16: the warning shows when a page was left out, and only then. */
+    @Test public void leavingPagesOutIsSaid() {
+        PageDeck d = new PageDeck(0, 3); assertFalse(PageDeck.leavesOut(d.all(), 3)); assertTrue(PageDeck.leavesOut(d.all().subList(0, 2), 3));
+        assertNotEquals(PageDeck.SECRET, Translations.EN.get(PageDeck.SECRET)); assertNotNull(Translations.EN.get(PageDeck.SECRET));
+    }
 }

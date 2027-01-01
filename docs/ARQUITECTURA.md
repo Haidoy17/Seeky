@@ -29,7 +29,10 @@ Regras gerais do código:
 | Vozes do Google | `NaturalVoicesActivity` (vozes naturais do Google online/offline), `GoogleVoiceSetup` (motor por omissão e migração de motores retirados), `VoiceEngines` |
 | Livros e Bíblia | `BookLibrary`, `BookQuery`, `BookCovers`, `BookCategories`, `Bible*` (MyBible, USX, USFM, EPUB, texto), `ImportWork` |
 | Estudos | `StudyHub`, `StudyStore`, `StudyCards`, `StudySchedule`, `StudyTimerService`, `FocusClock`, `ReadingPlan`, `StudyAssistantActivity` + `SeekyAi*` (chave pessoal cifrada) |
-| Cópias de segurança | `WorkspaceBackup`, `BackupTransfers`, `BackupExtras`, `StudyBackup`, `NotebookBackup`, `AutoBackup` + `AutoBackupJob` (JobScheduler, pasta SAF) |
+| Notas | `NotepadActivity`, `NotepadStore`, `NotepadDoc`, **`NoteVault`** (único acesso ao texto; recusa as bloqueadas) |
+| Páginas de PDF | `PagesActivity`, `PageDeck` (ordem e desfazer), `PageWriter` (igual no Windows, comparado nos testes) |
+| Ligação ao computador | `PhoneSync`, `SyncClient`, `SyncWire`, `SyncState`; no Windows `SyncServer`, `DeskSync` |
+| Cópias de segurança | `WorkspaceBackup`, `BackupInventory` (o que entra), `BackupCrypt` (palavra-passe), `BackupTransfers`, `BackupExtras`, `StudyBackup`, `NotebookBackup`, `AutoBackup` + `AutoBackupJob` (JobScheduler, pasta SAF) |
 | Bloqueio | `AppLock` (ciclo de vida das actividades, tempo limite), `LockActivity` (BiometricPrompt / credencial do ecrã de bloqueio) |
 | Novidades | `WhatsNew` |
 | OCR | `OcrEngine` (Tesseract), `OcrWork`, `OcrCache` |
@@ -60,3 +63,8 @@ O serviço desenha `FlashBubbleView` numa janela `TYPE_APPLICATION_OVERLAY`; toq
 `IncomingActivity` → `IncomingUris.acceptable` (recusa área privada e providers próprios)
 → abrir, importar (`ImportWork`) ou extrair (Intent assinado com `IncomingUris.sign`,
 verificado na `MainActivity`).
+
+## Windows
+
+`desktop/src` tem o mesmo pacote e usa as classes do Android que não dependem dele (`tools/build_desktop.py` escolhe-as). Persistência em `DeskStore` (SQLite).
+`DeskUpdates` e `UpdateManifest` tratam das actualizações assinadas; `DeskMain.lost` diz e regista o que não se conseguiu gravar.

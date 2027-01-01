@@ -1,9 +1,9 @@
 # Seeky
 
-Aplicativo Android multitarefas de **ficheiros, livros, leitura e estudos**, com pesquisa
+Aplicativo Android (e Windows) multitarefas de **ficheiros, livros, leitura e estudos**, com pesquisa
 instantânea (Flash), leitura em voz alta, importação bíblica, OCR e cópias de segurança.
 
-Crédito: **Haidoy Carlos Mautempo** · Versão **5.19.0** (`versionCode 5004300`) ·
+Crédito: **Haidoy Carlos Mautempo** · Versão **5.108.0** (`versionCode 5018000`) ·
 Android 8.0+ (API 26), alvo API 36.
 
 ## Funcionalidades
@@ -25,9 +25,12 @@ app/                    Aplicação Android (código, recursos, assets, JARs e b
   src/main/java/mz/bam/seeky/android/   Código da aplicação (pacote único, ver docs/ARQUITECTURA.md)
 backend/                Esquema Supabase (histórico; o login social foi retirado)
 tests/                  Testes JVM do núcleo, testes host e testes Robolectric (android_runtime/)
+desktop/                Aplicação Windows (JavaFX), com o núcleo partilhado
+entrega/                O que os aparelhos lêem para saber se há versão nova
+server/                 Serviços opcionais, desligados
 tools/                  Compilação offline (aapt/d8), entrega e execução dos testes
 docs/                   Guia do utilizador, arquitectura, terceiros, validações e histórico
-.github/workflows/      CI: compilação Gradle + testes do núcleo
+.github/workflows/      CI: compilação, Lint, núcleo, testes Android e Windows, publicação
 ```
 
 ## Compilar
@@ -47,10 +50,10 @@ sem desinstalar é obrigatório assinar com o mesmo certificado da versão insta
 1. Em **Settings → Secrets and variables → Actions**, crie `SEEKY_KEYSTORE_BASE64`
    (a chave em base64), `SEEKY_SIGN_ALIAS` e `SEEKY_SIGN_PASSWORD`. Use a mesma chave da
    versão instalada.
-2. Crie uma etiqueta com a versão de `app/build.gradle`, por exemplo `v5.19.0`
-   (Releases → Draft a new release → Choose a tag, ou `git tag v5.19.0 && git push origin v5.19.0`).
+2. Crie uma etiqueta com a versão de `app/build.gradle`, por exemplo `v5.108.0`
+   (Releases → Draft a new release → Choose a tag, ou `git tag v5.108.0 && git push origin v5.108.0`).
 3. O workflow "Android" compila, assina, verifica e publica o Release com
-   `Seeky_5.19.0.apk` e `SHA256SUMS.txt`. As notas vêm de `docs/RELEASE_NOTES.md`.
+   `Seeky_5.108.0.apk` e `SHA256SUMS.txt`. As notas vêm de `docs/RELEASE_NOTES.md`.
 
 Sem a chave, a publicação falha de propósito: um APK sem a assinatura original não
 actualiza a instalação existente nem liga ao módulo de vozes naturais.
@@ -91,6 +94,9 @@ O manifesto final é gerado a partir de `app/build.gradle` (fonte única de vers
 identidade) por `tools/app_manifest.py`. `tools/build_delivery.py` reempacota com outra
 identidade de entrega, se necessário.
 
+Ferramentas: JDK 17 (Android) e 21 (Windows e testes), SDK 36 com build-tools 36.0.0, Gradle pelo *wrapper*, Python 3.11+ e
+Node 20+ para os testes do serviço de IA.
+
 ## Testes
 
 ```sh
@@ -98,18 +104,21 @@ python3 tools/run_tests.py                  # núcleo JVM + verificações host 
 python3 tests/android_runtime/run.py ...    # Robolectric, ver tests/android_runtime/README.md
 ```
 
-## Novidades da 5.19.0
+## Novidades
 
-Ver [CHANGELOG.md](CHANGELOG.md). Em resumo: bloqueio da aplicação, cópia automática, tom de voz ajustável, ecrã de Novidades, correcção de segurança na recepção de
-ficheiros de outras aplicações, voz mais natural (normalização de texto e variante regional),
-botão Flash com resposta táctil e gestos, mosaico Flash como interruptor real, tema
-"Sistema" e repositório reorganizado com build Gradle funcional.
+Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Documentação
 
 - [docs/GUIA.md](docs/GUIA.md) — guia de utilização
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) — mapa dos módulos e fluxos principais
 - [SECURITY.md](SECURITY.md) — modelo de ameaças e controlos
+- [docs/SEGURANCA-E-PRIVACIDADE.md](docs/SEGURANCA-E-PRIVACIDADE.md) — que dados existem, permissões e o que usa a Internet
+- [docs/MIGRACAO-E-RECUPERACAO.md](docs/MIGRACAO-E-RECUPERACAO.md) — actualizar, copiar e restaurar
+- [docs/WINDOWS.md](docs/WINDOWS.md) — a versão para computador
+- [docs/DEPENDENCIAS.md](docs/DEPENDENCIAS.md) — inventário e falhas conhecidas
+- [docs/PLANO-ACTUALIZACAO.md](docs/PLANO-ACTUALIZACAO.md) — auditoria da 5.107.0, tarefas e decisões
+- [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) — antes de publicar
 - [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md) — bibliotecas e licenças
 - [docs/historico/](docs/historico/) — revisões, guias e relatórios das edições anteriores
 
