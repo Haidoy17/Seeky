@@ -38,12 +38,12 @@ final class DeskStudies {
             st.execute("CREATE TABLE IF NOT EXISTS st_tasks(id INTEGER PRIMARY KEY,subject INTEGER NOT NULL DEFAULT 0,title TEXT NOT NULL,due INTEGER NOT NULL DEFAULT 0,estimate INTEGER NOT NULL DEFAULT 25,priority INTEGER NOT NULL DEFAULT 1,done INTEGER NOT NULL DEFAULT 0,updated INTEGER NOT NULL)");
             st.execute("CREATE TABLE IF NOT EXISTS st_quiz(id INTEGER PRIMARY KEY,subject INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,correct INTEGER NOT NULL,created INTEGER NOT NULL)");
             st.execute("CREATE TABLE IF NOT EXISTS sync_gone(key TEXT PRIMARY KEY,at INTEGER NOT NULL)");
-            try { st.execute("ALTER TABLE notes ADD COLUMN subject INTEGER NOT NULL DEFAULT 0"); } catch (SQLException exists) {}
+            DeskStore.column(s.db, "notes", "subject", "INTEGER NOT NULL DEFAULT 0");
             // 5.52: Curso › Módulo ou Disciplina, as on the phone.
             st.execute("CREATE TABLE IF NOT EXISTS st_courses(id INTEGER PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',created INTEGER NOT NULL,updated INTEGER NOT NULL)");
-            try { st.execute("ALTER TABLE st_subjects ADD COLUMN course_id INTEGER NOT NULL DEFAULT 0"); } catch (SQLException exists) {}
-            try { st.execute("ALTER TABLE st_subjects ADD COLUMN kind TEXT NOT NULL DEFAULT 'subject'"); } catch (SQLException exists) {}
-        } catch (SQLException ignored) {}
+            DeskStore.column(s.db, "st_subjects", "course_id", "INTEGER NOT NULL DEFAULT 0");
+            DeskStore.column(s.db, "st_subjects", "kind", "TEXT NOT NULL DEFAULT 'subject'");
+        } catch (SQLException e) { DeskMain.log("dados-estudos", e); }
         try { // the old free-text course of 5.50 becomes a real course
             for (Object[] r : s.rows("SELECT id,course FROM st_subjects WHERE course<>'' AND course_id=0")) {
                 String name = (r[1] + "").trim(); long now = System.currentTimeMillis();

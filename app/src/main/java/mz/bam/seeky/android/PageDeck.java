@@ -19,7 +19,7 @@ final class PageDeck {
     private final ArrayDeque<Step> past = new ArrayDeque<>(), future = new ArrayDeque<>();
 
     PageDeck() {}
-    PageDeck(int source, int count) { for (int i = 0; i < count; i++) pages.add(new Page(source, i, 0)); }
+    PageDeck(int source, int count) { if (count > MAX) throw new IllegalArgumentException("São páginas a mais: o máximo é " + MAX + "."); for (int i = 0; i < count; i++) pages.add(new Page(source, i, 0)); }
 
     int size() { return pages.size(); }
     Page get(int i) { return pages.get(i); }

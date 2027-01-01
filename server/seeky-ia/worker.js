@@ -113,6 +113,29 @@ async function panel(request, env, path) {
   return reply({ ok: true, message: r.ok ? 'A chave funciona.' : r.status === 429 ? 'A chave é válida, mas agora está sem quota.' : `A Google respondeu com o erro ${r.status}. Teste de novo daqui a pouco.` });
 }
 
+/** Lê o corpo até ao limite e pára aí, mesmo que o pedido não diga o tamanho. */
+async function bounded(request, max) {
+  if (!request.body) return '';
+  const reader = request.body.getReader(), decoder = new TextDecoder(); let size = 0, text = '';
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) return text + decoder.decode();
+    size += value.length; if (size > max) { await reader.cancel(); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+/** Só texto e som curto dentro do pedido; nunca endereços para a Google ir buscar, nem outras opções. */
+function plainTurn(x) {
+  if (!x || typeof x !== 'object' || !Array.isArray(x.parts) || x.parts.length === 0 || x.parts.length > 20) return null;
+  const parts = [];
+  for (const p of x.parts) {
+    const media = p?.inline_data ?? p?.inlineData;
+    if (typeof p?.text === 'string') parts.push({ text: p.text });
+    else if (media && typeof media.data === 'string' && /^audio\/[a-z0-9.+-]{1,40}$/i.test(media.mime_type ?? media.mimeType ?? '')) parts.push({ inline_data: { mime_type: media.mime_type ?? media.mimeType, data: media.data } });
+    else return null;
+  }
+  return { ...(x.role === 'user' || x.role === 'model' ? { role: x.role } : {}), parts };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -127,15 +150,17 @@ export default {
     const install = request.headers.get('X-Seeky-Install') || '';
     if (!/^[a-f0-9]{32}$/.test(install)) return error(403, 'PERMISSION_DENIED', 'Seeky IA: pedido sem identificação da aplicação.');
     if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return error(413, 'INVALID_ARGUMENT', 'Seeky IA: pedido demasiado grande.');
-    const raw = await request.text();
-    if (raw.length > MAX_BODY) return error(413, 'INVALID_ARGUMENT', 'Seeky IA: pedido demasiado grande.');
+    const raw = await bounded(request, MAX_BODY * 4); // bytes: um carácter ocupa até quatro
+    if (raw === null || raw.length > MAX_BODY) return error(413, 'INVALID_ARGUMENT', 'Seeky IA: pedido demasiado grande.');
     let body; try { body = JSON.parse(raw); } catch { return error(400, 'INVALID_ARGUMENT', 'Seeky IA: pedido inválido.'); }
     if (!Array.isArray(body.contents) || body.contents.length === 0 || body.contents.length > 20) return error(400, 'INVALID_ARGUMENT', 'Seeky IA: pedido inválido.');
+    const contents = body.contents.map(plainTurn), system = body.systemInstruction ? plainTurn(body.systemInstruction) : null;
+    if (contents.includes(null) || (body.systemInstruction && !system)) return error(400, 'INVALID_ARGUMENT', 'Seeky IA: pedido inválido.');
     // Only what the apps send: the conversation, the instructions and a bounded configuration. No tools, no files.
     const config = body.generationConfig || {};
     const clean = {
-      contents: body.contents,
-      ...(body.systemInstruction ? { systemInstruction: body.systemInstruction } : {}),
+      contents,
+      ...(system ? { systemInstruction: system } : {}),
       generationConfig: {
         temperature: Math.min(1, Math.max(0, Number(config.temperature ?? 0.35))),
         maxOutputTokens: Math.min(MAX_OUTPUT, Math.max(16, Number(config.maxOutputTokens ?? 2048))),

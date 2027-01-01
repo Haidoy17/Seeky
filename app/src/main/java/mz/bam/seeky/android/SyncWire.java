@@ -70,14 +70,17 @@ final class SyncWire {
     }
 
     static void frame(DataOutputStream out, byte[] b) throws IOException { if (b.length > MAX_FRAME) throw new IOException("Mensagem demasiado grande."); out.writeInt(b.length); out.write(b); out.flush(); }
-    static byte[] frame(DataInputStream in) throws IOException { int n = in.readInt(); if (n < 0 || n > MAX_FRAME) throw new IOException("Mensagem inválida."); byte[] b = new byte[n]; in.readFully(b); return b; }
+    /** 5.108: whoever has not proved yet who they are never makes this side reserve megabytes. */
+    static final int MAX_PLAIN = 16 << 10;
+    static byte[] frame(DataInputStream in) throws IOException { return frame(in, MAX_FRAME); }
+    static byte[] frame(DataInputStream in, int max) throws IOException { int n = in.readInt(); if (n < 0 || n > max) throw new IOException("Mensagem inválida."); byte[] b = new byte[n]; in.readFully(b); return b; }
 
     /** One side of a conversation: plain frames for the opening, sealed frames afterwards. */
     static final class Channel implements Closeable {
         final DataInputStream in; final DataOutputStream out; final Closeable socket; byte[] key;
         Channel(InputStream in, OutputStream out, Closeable socket) { this.in = new DataInputStream(new BufferedInputStream(in, 65536)); this.out = new DataOutputStream(new BufferedOutputStream(out, 65536)); this.socket = socket; }
         void plain(String json) throws IOException { frame(out, json.getBytes(StandardCharsets.UTF_8)); }
-        String plain() throws IOException { return new String(frame(in), StandardCharsets.UTF_8); }
+        String plain() throws IOException { return new String(frame(in, MAX_PLAIN), StandardCharsets.UTF_8); }
         void send(byte[] b) throws Exception { frame(out, seal(key, b)); }
         byte[] receive() throws Exception { return SyncWire.open(key, frame(in)); }
         void send(String json) throws Exception { send(json.getBytes(StandardCharsets.UTF_8)); }

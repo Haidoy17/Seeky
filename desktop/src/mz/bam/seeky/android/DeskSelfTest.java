@@ -157,6 +157,15 @@ final class DeskSelfTest {
         check(OnlineBox.parse("{\"enabled\":true,\"url\":\"https://evil.example.com\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") == null && OnlineBox.parse("{\"enabled\":false,\"url\":\"https://abcdefghijklmnopqrst.supabase.co\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") == null && OnlineBox.parse("{\"enabled\":true,\"url\":\"https://abcdefghijklmnopqrst.supabase.co\",\"key\":\"sb_publishable_aaaaaaaaaaaa\"}") != null, "só o servidor do Seeky");
         for (String t : new String[]{"marks", "verse_marks", "sync_marks"}) s.update("DELETE FROM " + t); s.update("DELETE FROM notes WHERE title='Segredo em viagem'"); s.update("DELETE FROM books WHERE path=?", txt.getPath());
     }
+    /** 5.108 (DADOS-03): an old database gets its columns once; a real failure is not taken for "it is already there". */
+    static void migrations(File home) throws Exception {
+        File f = new File(home, "antiga.db"); f.delete();
+        try (java.sql.Connection c = java.sql.DriverManager.getConnection("jdbc:sqlite:" + f.getPath()); java.sql.Statement t = c.createStatement()) {
+            t.execute("CREATE TABLE marks(id INTEGER PRIMARY KEY,text TEXT)"); t.execute("INSERT INTO marks(text) VALUES('fica')");
+            for (int i = 0; i < 2; i++) DeskStore.column(c, "marks", "kind", "TEXT NOT NULL DEFAULT ''"); boolean kept; try (java.sql.ResultSet r = t.executeQuery("SELECT text,kind FROM marks")) { kept = r.next() && r.getString(1).equals("fica") && r.getString(2).isEmpty(); }
+            boolean said; try { DeskStore.column(c, "nao_existe", "kind", "TEXT"); said = false; } catch (java.sql.SQLException e) { said = true; } check(kept && said, "migração de uma base antiga sem perder dados, e falhas à vista");
+        }
+    }
     static boolean syncTest(DeskStore s, File home) throws Exception {
         String realHome = System.getProperty("user.home"); System.setProperty("user.home", home.getPath());
         DeskSync host = new DeskSync(null, s); DeskSync.schema(s);
@@ -165,8 +174,9 @@ final class DeskSelfTest {
             String phoneId = SyncState.uuid(); FakePhone phone = new FakePhone();
             host.newCode(); String code = host.code(), wrong = code.equals("000000") ? "111111" : "000000";
             boolean refused; try { SyncClient.pair("127.0.0.1", server.port(), phoneId, "Telemóvel de teste", wrong); refused = false; } catch (IOException e) { refused = e.getMessage().contains("Código errado"); }
-            SyncClient.Computer pc = SyncClient.pair("127.0.0.1", server.port(), phoneId, "Telemóvel de teste", code);
-            boolean codeGone = host.code() == null && pc.token.length == 32;
+            boolean afterWrong = !code.equals(host.code()); // a code that was tried never comes back
+            SyncClient.Computer pc = SyncClient.pair("127.0.0.1", server.port(), phoneId, "Telemóvel de teste", host.code());
+            boolean codeGone = host.code() == null && pc.token.length == 32 && !code.equals("") && afterWrong;
             // PC has a note and a book read to page 5; the phone has its own note, the same book at page 8 (later) and a chapter read.
             long pcNote = s.update("INSERT INTO notes(title,body,created,updated) VALUES(?,?,?,?)", "Do computador", "Texto PC", 1000, 2000);
             File book = new File(home, "Livro sincronizado.pdf"); Files.write(book.toPath(), new byte[3000]);
@@ -442,7 +452,7 @@ final class DeskSelfTest {
                   boolean stopped = false; int[] calls = {0}; try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length, null, () -> ++calls[0] > 3); } catch (IOException e) { stopped = e.getMessage().contains("Cancelado"); }
                   boolean cut = false, more = false; try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length + 1, null, () -> false); } catch (IOException e) { cut = true; } try { DeskUpdates.read(new ByteArrayInputStream(pkg), new ByteArrayOutputStream(), pkg.length - 1, null, () -> false); } catch (IOException e) { more = true; }
                   check(Arrays.equals(got.toByteArray(), pkg) && steps.get(0).equals("0/1000000") && steps.get(steps.size() - 1).equals("1000000/1000000") && steps.size() > 10 && stopped && cut && more, "actualização: tamanho e progresso até ao fim, com Cancelar"); }
-                DeskUpdatesTest.run();
+                DeskUpdatesTest.run(); migrations(DeskStore.home());
                 { DeskSync link = new DeskSync(null, s); link.transfer("t1", "video.mp4", true, 50, 100, "Telemóvel"); boolean listed = link.transfers.get("t1") != null && link.transfers.get("t1").done == 50;
                   link.stop.add("t1"); boolean stops = link.cancelled("t1"); link.transferEnded("t1", false, "Parado no computador."); 
                   check(listed && stops && link.transfers.get("t1").state == 2 && !link.cancelled("t1"), "Seeky ligado: transferências à vista, com Parar"); }

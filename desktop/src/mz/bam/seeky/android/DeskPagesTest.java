@@ -1,6 +1,7 @@
 package mz.bam.seeky.android;
 
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.File;
 import java.util.*;
 import org.apache.pdfbox.cos.*;
@@ -65,5 +66,15 @@ final class DeskPagesTest {
             DeskSelfTest.check(t.size() == 7 && t.get(0).endsWith("5") && t.get(1).contains("ALFA2") && t.get(1).endsWith("6") && t.get(2).contains("ALFA2") && t.get(2).endsWith("7") && !t.get(2).contains("6") && t.get(6).endsWith("11") && ink > 5, "numerar páginas, direito mesmo numa página rodada (" + ink + ") " + t); }
         boolean stopped; try { PageWriter.write(deck.all(), src, out, 0, DeskPages.PICTURES, (x, n) -> x < 2); stopped = false; } catch (PageWriter.Stopped e) { stopped = true; }
         DeskSelfTest.check(stopped && Arrays.equals(before, java.nio.file.Files.readAllBytes(a.toPath())), "cancelar; o original não muda");
+        // 5.108 · PDF-05: another name of the original; PDF-09: all the parts or none; PDF-10: the draft; PDF-03: nobody watching.
+        File link = new File(home, "atalho.pdf"); boolean linked; try { java.nio.file.Files.createLink(link.toPath(), a.toPath()); linked = true; } catch (IOException | UnsupportedOperationException none) { linked = false; }
+        boolean kept = !linked || DeskPages.original(link, src); try { if (linked) { DeskPages.write(deck.all(), src, link, 0); kept = false; } } catch (IOException refused) { }
+        DeskSelfTest.check(kept && DeskPages.original(new File(a.getParentFile(), "./a.pdf"), src) && !DeskPages.original(new File(home, "novo.pdf"), src) && Arrays.equals(before, java.nio.file.Files.readAllBytes(a.toPath())), "o original nunca é o destino, nem por outro nome");
+        File parts = new File(home, "partes"); parts.mkdirs(); deck = new PageDeck(0, 6); List<File> made = DeskPages.split(deck.all(), src, parts, "a", PageDeck.parts(6, 4)); int good = parts.list().length;
+        List<PageDeck.Page> bad = new ArrayList<>(deck.all()); bad.add(new PageDeck.Page(3, 0, 0)); List<PageWriter.Source> with = new ArrayList<>(src); with.add(source(new File(home, "desaparecido.pdf"), 1)); boolean failed; try { DeskPages.split(bad, with, parts, "b", PageDeck.parts(7, 3)); failed = false; } catch (IOException e) { failed = true; }
+        DeskSelfTest.check(made.size() == 2 && good == 2 && failed && parts.list().length == 2, "dividir: todas as partes ou nenhuma");
+        org.json.JSONObject draft = new org.json.JSONObject().put("deck", "0:5:90 -1:0:0 0:1:0").put("sources", new org.json.JSONArray().put(new org.json.JSONObject().put("path", a.getPath()).put("bytes", a.length()).put("at", a.lastModified()).put("picture", false).put("pages", 6)));
+        boolean back = DeskPages.recover(draft, a) != null, other = DeskPages.recover(draft, b) == null; draft.put("deck", "0:9:0"); boolean outside = DeskPages.recover(draft, a) == null; draft.put("deck", "0:1:0").getJSONArray("sources").getJSONObject(0).put("bytes", 1);
+        DeskSelfTest.check(back && other && outside && DeskPages.recover(draft, a) == null, "rascunho: volta igual, e nunca para um ficheiro que mudou");
     }
 }

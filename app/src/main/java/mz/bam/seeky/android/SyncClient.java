@@ -72,8 +72,11 @@ final class SyncClient {
      * checked bit by bit with commitments, so nobody can test codes away from the connection. The phone keeps the
      * computer's own public key and refuses any other computer afterwards.
      */
+    /** 5.108: a code is for one try. Typing it again after it failed would let somebody in the middle find it bit by bit. */
+    private static String spent = ""; static final String SPENT = "Código errado. No computador, escolha Código novo e escreva o que aparecer.";
     static Computer pair(String host, int port, String device, String deviceName, String code) throws Exception {
         int value; try { value = SyncWire.codeValue(code); } catch (IllegalArgumentException e) { throw new IOException("Escreva os 6 números que aparecem no computador."); }
+        synchronized (SyncClient.class) { if (code.replaceAll("\\D", "").equals(spent)) throw new IOException(SPENT); }
         try (SyncWire.Channel ch = connect(host, port)) {
             java.security.KeyPair mine = SyncWire.ephemeral(); byte[] myPub = mine.getPublic().getEncoded();
             ch.plain(new JSONObject().put("op", "pair2").put("device", device).put("name", deviceName).put("epk", SyncWire.b64(myPub)).toString());
@@ -84,10 +87,12 @@ final class SyncClient {
                 byte[] nc = SyncWire.random(16); int b = SyncWire.bit(value, i);
                 ch.plain(new JSONObject().put("c", SyncWire.b64(SyncWire.commit(nc, "phone", i, b, transcript))).toString());
                 JSONObject cb = new JSONObject(ch.plain()); if (cb.has("error")) throw new IOException(cb.optString("error"));
+                synchronized (SyncClient.class) { spent = code.replaceAll("\\D", ""); } // from here on the other side may know part of the code
                 ch.plain(new JSONObject().put("n", SyncWire.b64(nc)).toString());
                 JSONObject nb = new JSONObject(ch.plain()); if (nb.has("error")) throw new IOException(nb.optString("error"));
-                if (!SyncWire.same(SyncWire.commit(SyncWire.unb64(nb.getString("n")), "pc", i, b, transcript), SyncWire.unb64(cb.getString("c")))) throw new IOException("Código errado.");
+                if (!SyncWire.same(SyncWire.commit(SyncWire.unb64(nb.getString("n")), "pc", i, b, transcript), SyncWire.unb64(cb.getString("c")))) throw new IOException(SPENT);
             }
+            synchronized (SyncClient.class) { spent = ""; }
             java.security.PublicKey eph = SyncWire.publicKey(theirEph), stat = SyncWire.publicKey(theirStatic);
             ch.key = SyncWire.hkdf(transcript, SyncWire.concat(SyncWire.agree(mine.getPrivate(), eph), SyncWire.agree(mine.getPrivate(), stat)), "seeky-pair-key-2");
             JSONObject o = new JSONObject(ch.text());

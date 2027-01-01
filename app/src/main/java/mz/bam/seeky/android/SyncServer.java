@@ -41,15 +41,22 @@ final class SyncServer implements Closeable {
     }
     final Host host; final int tcpPort, udpPort;
     ServerSocket tcp; DatagramSocket udp; volatile boolean closed;
-    final ExecutorService pool = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "seeky-ligado"); t.setDaemon(true); return t; });
-    int failures;
+    /** 5.108: a fixed number of conversations and a short line; whatever comes beyond that is closed at once. */
+    static final int TALKS = 8, LINE = 16, STRANGERS = 4, HANDSHAKE_SECONDS = 60;
+    static Thread daemon(Runnable r) { Thread t = new Thread(r, "seeky-ligado"); t.setDaemon(true); return t; }
+    final ThreadPoolExecutor pool = new ThreadPoolExecutor(TALKS, TALKS, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(LINE), SyncServer::daemon); { pool.allowCoreThreadTimeOut(true); }
+    final ScheduledExecutorService clock = Executors.newSingleThreadScheduledExecutor(SyncServer::daemon);
+    /** Conversations of each address that did not prove yet to be a paired phone. */
+    final Map<InetAddress, Integer> strangers = new HashMap<>();
+    /** One phone pairs at a time, and a code that failed once is never accepted again: each try shows one bit of it. */
+    final Semaphore pairing = new Semaphore(1); private String spent = ""; int failures;
 
     SyncServer(Host host, int tcpPort, int udpPort) { this.host = host; this.tcpPort = tcpPort; this.udpPort = udpPort; }
     int port() { return tcp == null ? tcpPort : tcp.getLocalPort(); }
 
     void start() throws IOException {
         tcp = new ServerSocket(); tcp.setReuseAddress(true); tcp.bind(new InetSocketAddress(tcpPort), 8);
-        Thread accept = new Thread(() -> { while (!closed) { try { Socket s = tcp.accept(); s.setSoTimeout(120000); pool.execute(() -> handle(s)); } catch (IOException e) { if (closed) return; } } }, "seeky-ligado-tcp");
+        Thread accept = new Thread(() -> { while (!closed) { try { welcome(tcp.accept()); } catch (IOException e) { if (closed) return; try { Thread.sleep(200); } catch (InterruptedException stop) { return; } } } }, "seeky-ligado-tcp");
         accept.setDaemon(true); accept.start();
         try {
             udp = new DatagramSocket(null); udp.setReuseAddress(true); udp.bind(new InetSocketAddress(udpPort));
@@ -68,17 +75,27 @@ final class SyncServer implements Closeable {
             } catch (Exception e) { if (closed) return; }
         }
     }
-    void handle(Socket s) {
+    void welcome(Socket s) {
+        InetAddress from = s.getInetAddress(); synchronized (strangers) { int n = strangers.getOrDefault(from, 0); if (n >= STRANGERS) { shut(s); return; } strangers.put(from, n + 1); }
+        boolean[] known = {false}; Runnable trusted = () -> { synchronized (strangers) { if (known[0]) return; known[0] = true; int n = strangers.getOrDefault(from, 1) - 1; if (n <= 0) strangers.remove(from); else strangers.put(from, n); } };
+        try {
+            s.setSoTimeout(15000); ScheduledFuture<?> end = clock.schedule(() -> shut(s), HANDSHAKE_SECONDS, TimeUnit.SECONDS);
+            pool.execute(() -> { try { handle(s, () -> { end.cancel(false); trusted.run(); try { s.setSoTimeout(120000); } catch (SocketException gone) { shut(s); } }); } finally { end.cancel(false); trusted.run(); } });
+        } catch (IOException | RejectedExecutionException full) { trusted.run(); shut(s); }
+    }
+    static void shut(Socket s) { try { s.close(); } catch (IOException ignored) {} }
+    void handle(Socket s, Runnable trusted) {
         try (SyncWire.Channel ch = new SyncWire.Channel(s.getInputStream(), s.getOutputStream(), s)) {
             JSONObject open = new JSONObject(ch.plain()); String op = open.optString("op"), device = open.optString("device", "");
             // 5.71: "Is this a Seeky?" over TCP, for networks that drop the UDP question (the phone then looks address by address)
             if (op.equals("hello")) { ch.plain(new JSONObject().put("seeky", true).put("id", host.id()).put("name", host.name()).put("port", port()).toString()); return; }
             if (!device.matches("[a-f0-9-]{8,64}")) { ch.plain(error("Telemóvel desconhecido.")); return; }
-            if (op.equals("pair2")) pair(ch, open, device);
-            else if (op.equals("session2")) session(ch, open, device, open.optString("name", "Telemóvel"));
+            if (op.equals("pair2")) { if (!pairing.tryAcquire()) ch.plain(error("Outro telemóvel está a ligar-se. Tente daqui a pouco.")); else try { pair(ch, open, device); } finally { pairing.release(); } }
+            else if (op.equals("session2")) session(ch, open, device, open.optString("name", "Telemóvel"), trusted);
             else if (op.equals("pair") || op.equals("session")) ch.plain(error("Actualize o Seeky no telemóvel para a versão 5.55 ou mais recente e volte a ligá-lo."));
         } catch (Throwable ignored) {} // 5.71: nothing a phone sends can take the Seeky down
     }
+    static final String WRONG = "Código errado. O computador mostra agora um código novo.";
     static String error(String m) { return "{\"error\":" + JSONObject.quote(m) + "}"; }
     /** 5.72: progress of one file for the computer's screen; "Parar" there stops it. */
     SyncWire.Progress watch(String key, String name, boolean toPhone, String device) {
@@ -100,6 +117,7 @@ final class SyncServer implements Closeable {
         String code = host.code();
         if (code == null) { ch.plain(error("No computador, abra Ligar telemóvel para ver o código.")); return; }
         if (tooMany()) { ch.plain(error("Demasiadas tentativas. No computador, mostre um código novo.")); return; }
+        synchronized (this) { if (code.equals(spent)) { ch.plain(error("Esse código já não serve. No computador, mostre um código novo.")); return; } }
         int value = SyncWire.codeValue(code);
         byte[] theirPub = SyncWire.unb64(open.getString("epk")); java.security.PublicKey theirs = SyncWire.publicKey(theirPub);
         java.security.KeyPair eph = SyncWire.ephemeral(), id = host.identity(); byte[] ephPub = eph.getPublic().getEncoded(), idPub = id.getPublic().getEncoded();
@@ -110,7 +128,7 @@ final class SyncServer implements Closeable {
             byte[] ns = SyncWire.random(16); int b = SyncWire.bit(value, i);
             ch.plain(new JSONObject().put("c", SyncWire.b64(SyncWire.commit(ns, "pc", i, b, transcript))).toString());
             byte[] nc = SyncWire.unb64(new JSONObject(ch.plain()).getString("n"));
-            if (!SyncWire.same(SyncWire.commit(nc, "phone", i, b, transcript), commitment)) { synchronized (this) { failures++; } host.codeFailed(); ch.plain(error("Código errado.")); return; }
+            if (!SyncWire.same(SyncWire.commit(nc, "phone", i, b, transcript), commitment)) { synchronized (this) { failures++; spent = code; } host.codeFailed(); ch.plain(error(WRONG)); return; }
             ch.plain(new JSONObject().put("n", SyncWire.b64(ns)).toString());
         }
         synchronized (this) { failures = 0; }
@@ -120,7 +138,7 @@ final class SyncServer implements Closeable {
         ch.send(new JSONObject().put("token", SyncWire.b64(token)).put("id", host.id()).put("name", host.name()).toString());
     }
     /** 5.55: fresh ECDH keys every session, bound to this computer's key, the pairing secret and both nonces. */
-    void session(SyncWire.Channel ch, JSONObject open, String device, String deviceName) throws Exception {
+    void session(SyncWire.Channel ch, JSONObject open, String device, String deviceName, Runnable trusted) throws Exception {
         byte[] token = host.token(device);
         if (token == null) { ch.plain(error("Este telemóvel já não está ligado a este computador. Ligue-o outra vez.")); return; }
         byte[] theirPub = SyncWire.unb64(open.getString("epk")), nc = SyncWire.unb64(open.getString("n")); if (nc.length != 16) return;
@@ -130,7 +148,7 @@ final class SyncServer implements Closeable {
         byte[] transcript = SyncWire.sha(SyncWire.ascii("seeky-session-2"), SyncWire.ascii(device), theirPub, ephPub, id.getPublic().getEncoded(), nc, ns);
         ch.key = SyncWire.hkdf(transcript, SyncWire.concat(SyncWire.concat(SyncWire.agree(eph.getPrivate(), theirs), SyncWire.agree(id.getPrivate(), theirs)), token), "seeky-session-key-2");
         if (!"seeky".equals(new JSONObject(ch.text()).optString("hello"))) return;
-        ch.send("{\"ok\":true}");
+        trusted.run(); ch.send("{\"ok\":true}");
         for (;;) {
             JSONObject r = new JSONObject(ch.text()); String req = r.optString("req");
             switch (req) {
@@ -169,7 +187,7 @@ final class SyncServer implements Closeable {
                 case "putbook": {
                     long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
                     if (size < 0 || size > (1L << 30)) { ch.send(error("Tamanho inválido.")); return; }
-                    File target = host.bookTarget(name), part = new File(target.getPath() + ".parte"); String key = "book-in:" + target.getName() + ":" + System.nanoTime();
+                    File target = host.bookTarget(name); if (full(target, size)) { ch.send(error(NO_ROOM)); return; } File part = new File(target.getPath() + ".parte"); String key = "book-in:" + target.getName() + ":" + System.nanoTime();
                     transfer(key, "📖 " + name, false, deviceName, () -> { try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size, watch(key, "📖 " + name, false, deviceName)); } catch (Exception e) { part.delete(); throw e; } return null; });
                     if (!part.renameTo(target)) { part.delete(); ch.send(error("Não foi possível guardar o livro.")); break; }
                     host.receivedBook(target, r.optString("kind"), r.optInt("position"), r.optInt("total"), r.optLong("at"), deviceName);
@@ -178,7 +196,7 @@ final class SyncServer implements Closeable {
                 case "put": {
                     long size = r.optLong("size", -1); String name = SyncWire.cleanName(r.optString("name"));
                     if (size < 0 || size > (8L << 30)) { ch.send(error("Tamanho inválido.")); return; }
-                    File target = host.incoming(name), part = new File(target.getPath() + ".parte"); String key = "in:" + target.getName() + ":" + System.nanoTime();
+                    File target = host.incoming(name); if (full(target, size)) { ch.send(error(NO_ROOM)); return; } File part = new File(target.getPath() + ".parte"); String key = "in:" + target.getName() + ":" + System.nanoTime();
                     transfer(key, name, false, deviceName, () -> { try (OutputStream out = new BufferedOutputStream(new FileOutputStream(part))) { SyncWire.receiveFile(ch, out, size, watch(key, name, false, deviceName)); } catch (Exception e) { part.delete(); throw e; } return null; });
                     if (!part.renameTo(target)) { part.delete(); ch.send(error("Não foi possível guardar.")); break; }
                     host.received(target, deviceName);
@@ -188,5 +206,7 @@ final class SyncServer implements Closeable {
             }
         }
     }
-    @Override public void close() { closed = true; try { if (tcp != null) tcp.close(); } catch (IOException ignored) {} if (udp != null) udp.close(); pool.shutdownNow(); }
+    static final String NO_ROOM = "Não há espaço livre no computador para este ficheiro.";
+    static boolean full(File target, long size) { File dir = target.getAbsoluteFile().getParentFile(); long room = dir == null ? 0 : dir.getUsableSpace(); return room > 0 && room - (64L << 20) < size; }
+    @Override public void close() { closed = true; clock.shutdownNow(); try { if (tcp != null) tcp.close(); } catch (IOException ignored) {} if (udp != null) udp.close(); pool.shutdownNow(); }
 }
